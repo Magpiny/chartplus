@@ -1,0 +1,144 @@
+# .clang-tidy — Magpiny C++23 Security, Performance & Style Enforcement
+# SPDX-License-Identifier: Apache-2.0
+
+Checks: >
+  -*,
+  clang-diagnostic-*,
+  clang-analyzer-*,
+  clang-analyzer-security.*,
+  clang-analyzer-cplusplus.*,
+  clang-analyzer-core.*,
+  bugprone-*,
+  cert-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -readability-magic-numbers,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -bugprone-easily-swappable-parameters
+
+WarningsAsErrors: '*'
+
+# Only lint Chartra's own headers; never fail on third-party Boost/wx headers
+HeaderFilterRegex: '^(include|src|ui|tests)/.*'
+
+CheckOptions:
+  # Types, Structs, Enums, Concepts, Template Params -> PascalCase
+  - key:   readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key:   readability-identifier-naming.StructCase
+    value: CamelCase
+  - key:   readability-identifier-naming.UnionCase
+    value: CamelCase
+  - key:   readability-identifier-naming.EnumCase
+    value: CamelCase
+  - key:   readability-identifier-naming.ConceptCase
+    value: CamelCase
+  - key:   readability-identifier-naming.TemplateParameterCase
+    value: CamelCase
+
+  # Pure Abstract Interfaces -> IPascalCase
+  - key:   readability-identifier-naming.AbstractClassCase
+    value: CamelCase
+  - key:   readability-identifier-naming.AbstractClassPrefix
+    value: I
+
+  # Methods -> PascalCase()
+  - key:   readability-identifier-naming.MethodCase
+    value: CamelCase
+
+  # Free Functions -> snake_case()
+  - key:   readability-identifier-naming.FunctionCase
+    value: lower_case
+
+  # Variables & Parameters -> snake_case
+  - key:   readability-identifier-naming.VariableCase
+    value: lower_case
+  - key:   readability-identifier-naming.ParameterCase
+    value: lower_case
+
+  # Non-static Members -> m_snake_case
+  - key:   readability-identifier-naming.MemberCase
+    value: lower_case
+  - key:   readability-identifier-naming.MemberPrefix
+    value: m_
+  - key:   readability-identifier-naming.PrivateMemberCase
+    value: lower_case
+  - key:   readability-identifier-naming.PrivateMemberPrefix
+    value: m_
+  - key:   readability-identifier-naming.ProtectedMemberCase
+    value: lower_case
+  - key:   readability-identifier-naming.ProtectedMemberPrefix
+    value: m_
+
+  # Static Members -> s_snake_case
+  - key:   readability-identifier-naming.StaticVariableCase
+    value: lower_case
+  - key:   readability-identifier-naming.StaticVariablePrefix
+    value: s_
+  - key:   readability-identifier-naming.ClassMemberCase
+    value: lower_case
+  - key:   readability-identifier-naming.ClassMemberPrefix
+    value: s_
+
+  # Constants & Enum Values -> ALL_CAPS
+  - key:   readability-identifier-naming.EnumConstantCase
+    value: UPPER_CASE
+  - key:   readability-identifier-naming.ConstantCase
+    value: UPPER_CASE
+  - key:   readability-identifier-naming.ConstexprVariableCase
+    value: UPPER_CASE
+  - key:   readability-identifier-naming.GlobalConstantCase
+    value: UPPER_CASE
+  - key:   readability-identifier-naming.StaticConstantCase
+    value: UPPER_CASE
+  - key:   readability-identifier-naming.ClassConstantCase
+    value: UPPER_CASE
+
+  # Cognitive complexity thresh-hold
+  - key:   readability-function-cognitive-complexity.Threshold
+    value: '25'
+
+  # Trailing commas on all enum definitions and initializer lists (Clang 22+)
+  - key:   readability-trailing-comma.SingleLineCommaPolicy
+    value: Append
+  - key:   readability-trailing-comma.MultiLineCommaPolicy
+    value: Append
+
+  # Enforce >= 3 character names across variables, params, loops, bindings & exceptions
+  - key:   readability-identifier-length.MinimumVariableNameLength
+    value: '3'
+  - key:   readability-identifier-length.MinimumParameterNameLength
+    value: '3'
+  - key:   readability-identifier-length.MinimumLoopCounterNameLength
+    value: '3'
+  - key:   readability-identifier-length.MinimumExceptionNameLength
+    value: '3'
+  - key:   readability-identifier-length.MinimumBindingNameLength
+    value: '3'
+  - key:   readability-identifier-length.IgnoredParameterNames
+    value: '^$'
+  - key:   readability-identifier-length.IgnoredLoopCounterNames
+    value: '^$'
+  - key:   readability-identifier-length.IgnoredExceptionVariableNames
+    value: '^$'
+
+  # Ban thread-unsafe libc/POSIX/C++ functions across all platforms
+  - key:   concurrency-mt-unsafe.FunctionSet
+    value: any
+
+  # Namespaces -> lowercase
+  - key:   readability-identifier-naming.NamespaceCase
+    value: lower_case
+
+  # Performance & Security Check Tuning
+  - key:   performance-for-range-copy.WarnOnAllAutoCopies
+    value: 'true'
+  - key:   performance-unnecessary-value-param.AllowedTypes
+    value: 'std::span;std::string_view;std::stop_token'
+  - key:   cppcoreguidelines-init-variables.IncludeStyle
+    value: llvm

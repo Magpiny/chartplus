@@ -1,0 +1,71 @@
+{
+  "version": 8,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 2,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "cachyos-clang-dev",
+      "displayName": "CachyOS Clang 22 Dev (ASan + UBSan + Zen 4)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/clang-dev",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CHARTPLUS_NATIVE_ARCH": "ON",
+        "CHARTPLUS_ENABLE_ASAN": "ON"
+      }
+    },
+    {
+      "name": "cachyos-clang-tsan",
+      "displayName": "CachyOS Clang 22 ThreadSanitizer",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/clang-tsan",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CHARTPLUS_NATIVE_ARCH": "ON",
+        "CHARTPLUS_ENABLE_TSAN": "ON"
+      }
+    },
+    {
+      "name": "cachyos-gcc-release",
+      "displayName": "CachyOS GCC 16 Release (Zen 4 + LTO)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/gcc-release",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+        "CHARTPLUS_NATIVE_ARCH": "ON"
+      }
+    },
+    {
+      "name": "portable-release",
+      "displayName": "Cross-Platform Portable Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/portable-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+        "CHARTPLUS_NATIVE_ARCH": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "cachyos-clang-dev"
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "cachyos-clang-tsan"
+    },
+    {
+      "name": "release",
+      "configurePreset": "cachyos-gcc-release"
+    }
+  ]
+}

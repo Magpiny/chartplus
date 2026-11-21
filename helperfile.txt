@@ -1,0 +1,10 @@
+OUT AND ABOUT DESCRIPTIONS
+
+**GitHub "About" Descriptions**
+
+* High-performance, deterministic C++23 charting engine for real-time medical telemetry, live financial trading, and scientific analytics with wxWidgets 3.3 and C ABI bindings.
+* Zero-allocation, memory-safe C++23 charting core featuring a decoupled wxWidgets 3.3 frontend and a portable C ABI for Rust, Python, Go, Kotlin, and WebAssembly.
+* Modern C++23 real-time and analytical charting library engineered for sub-millisecond data streams, scientific visualization, and cross-language portability.
+
+**GitHub Topics (`#tags`)**
+`#cpp23` `#wxwidgets` `#charting-library` `#data-visualization` `#real-time` `#telemetry` `#financial-charts` `#scientific-computing` `#high-performance` `#lock-free` `#boost` `#ffi` `#webassembly` `#cmake` `#apache-2`

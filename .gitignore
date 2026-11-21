@@ -1,0 +1,88 @@
+# ==============================================================================
+# Chartra .gitignore
+# SPDX-License-Identifier: Apache-2.0
+# ==============================================================================
+
+# Build directories & CMake artifacts
+build/
+build-*/
+cmake-build-*/
+out/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+*.cmake
+!cmake/*.cmake
+
+# FetchContent & vendored dependencies
+_deps/
+libs/
+
+# Compiled objects, static/shared libraries, and executables
+*.o
+*.obj
+*.lo
+*.a
+*.lib
+*.la
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.app
+*.gch
+*.pch
+*.pcm
+
+# Sanitizer, profiler, and code coverage outputs
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata
+coverage/
+vgcore.*
+core
+core.*
+asan.log*
+tsan.log*
+ubsan.log*
+
+# Doxygen generated documentation
+docs/html/
+docs/latex/
+docs/xml/
+docs/man/
+docs/rtf/
+
+# Editors, LSP, and OS metadata
+.clangd/
+.cache/
+.nvim/
+*.swp
+*.swo
+*~
+*.bak
+Session.vim
+.vscode/
+.idea/
+.directory
+.DS_Store
+Thumbs.db
+
+# Cross-language bindings (Rust, Python, Go, Wasm)
+bindings/rust/target/
+bindings/rust/**/*.rs.bk
+bindings/python/__pycache__/
+bindings/python/*.py[cod]
+bindings/python/*.egg-info/
+bindings/python/.venv/
+bindings/wasm/*.wasm
+bindings/wasm/*.js
+bindings/wasm/*.worker.js

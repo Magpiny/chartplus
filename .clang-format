@@ -1,0 +1,59 @@
+# .clang-format — Magpiny C++23 Style (Chartra)
+# SPDX-License-Identifier: Apache-2.0
+
+Language:                              Cpp
+BasedOnStyle:                          Google
+Standard:                              c++23
+
+# Indentation & Line Width
+IndentWidth:                           4
+TabWidth:                              4
+UseTab:                                Never
+ColumnLimit:                           100
+AccessModifierOffset:                  -4
+NamespaceIndentation:                  None
+IndentCaseLabels:                      true
+
+# Braces & Spacing
+BreakBeforeBraces:                     Attach
+AllowShortFunctionsOnASingleLine:      Inline
+AllowShortIfStatementsOnASingleLine:   Never
+AllowShortLoopsOnASingleLine:          false
+AllowShortBlocksOnASingleLine:         Never
+SpaceAfterTemplateKeyword:             false
+SpaceBeforeParens:                     ControlStatements
+
+# Pointers & References (Right / Variable-Side Binding)
+PointerAlignment:                      Right
+ReferenceAlignment:                    Right
+
+# Include Regrouping & Sorting (4-Group Standard)
+SortIncludes:                          CaseInsensitive
+IncludeBlocks:                         Regroup
+IncludeCategories:
+  # Group 1: Paired header (handled automatically via IncludeIsMainRegex)
+  # Group 2: Project headers (<chartra/...> or "chartra/...")
+  - Regex:           '^["<](chartra|kernel|ds|render|geometry|adapters|ffi|utilities)/'
+    Priority:        2
+    SortPriority:    2
+  # Group 3: Third-party libraries (Boost, wxWidgets, etc.)
+  - Regex:           '^["<](boost|wx)/'
+    Priority:        3
+    SortPriority:    3
+  # Group 4: C++23 & C Standard Library headers
+  - Regex:           '^<[a-zA-Z0-9_]+(\.h)?>$'
+    Priority:        4
+    SortPriority:    4
+  # Catch-all for remaining third-party headers
+  - Regex:           '.*'
+    Priority:        3
+    SortPriority:    3
+IncludeIsMainRegex:                    '(_test|_tests)?$'
+
+# Alignment & Wrapping
+AlignConsecutiveAssignments:           None
+AlignConsecutiveDeclarations:          None
+AlignOperands:                         Align
+BinPackArguments:                      false
+BinPackParameters:                     false
+PenaltyBreakBeforeFirstCallParameter:  100
