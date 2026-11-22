@@ -24,13 +24,21 @@
 
 ***Charts, and more...***
 
-    --Chartplus is a charting engine I'm writing in C++23. I wanted one that could handle two very different jobs without being mediocre at either.
+    Chartplus is a charting engine I'm writing in C++23. I wanted one that could handle two very 
+    different jobs without being mediocre at either.
 
-    -- The first job is data that can't wait: an ECG trace on a hospital monitor, a price feed on a trading screen. Samples keep arriving, and the picture has to keep up with no tearing and no lag. The second is the slow, careful kind of chart that ends up in a bank report, a research paper, or the last stage of a data pipeline, where it has to look right on a printed page.
+    The first job is data that can't wait: an ECG trace on a hospital monitor, a price feed on 
+    a trading screen. Samples keep arriving, and the picture has to keep up with no tearing and no 
+    lag. The second is the slow, careful kind of chart that ends up in a bank report, a research paper, 
+    or the last stage of a data pipeline, where it has to look right on a printed page.
 
-    -- What makes both possible is how it's split up. The Core is pure math and data, with no windows, no GPU assumptions and no opinions about UI. Adapters connect it to a platform, and UI toolkits sit on top. Underneath everything is a flat C ABI, so the same engine can power a native desktop app, or be called from Rust, Python, Go, Kotlin and WebAssembly without being rewritten.
+    What makes both possible is how it's split up. The Core is pure math and data, with no windows, 
+    no GPU assumptions and no opinions about UI. Adapters connect it to a platform, and UI toolkits sit 
+    on top. Underneath everything is a flat C ABI, so the same engine can power a native desktop app, or 
+    be called from Rust, Python, Go, Kotlin and WebAssembly without being rewritten.
 
-    -- The namespace is chartplus, and the name is the whole idea: chart, plus everything you'll want to build around it.
+    The namespace is chartplus, and the name is the whole idea: chart, plus everything you'll want to 
+    build around it.
 
 ## Architecture: Core · Adapter · UI
 
