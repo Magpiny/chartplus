@@ -17,6 +17,7 @@ CTestTestfile.cmake
 Testing/
 *.cmake
 !cmake/*.cmake
+helperfile.txt
 
 # FetchContent & vendored dependencies
 _deps/

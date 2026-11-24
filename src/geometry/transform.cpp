@@ -99,7 +99,7 @@ void pad_degenerate_range(double &min_val, double &max_val) noexcept {
     if (delta == 0.0) {
         return edge_offset >= 0.0;
     }
-    const double RATIO = -edge_offset / delta;
+    const double RATIO = edge_offset / delta;
     if (delta < 0.0) {
         if (RATIO > param_max) {
             return false;
@@ -113,7 +113,6 @@ void pad_degenerate_range(double &min_val, double &max_val) noexcept {
     }
     return true;
 }
-
 }  // namespace
 
 auto DataBounds::Create(double min_x, double max_x, double min_y, double max_y) noexcept

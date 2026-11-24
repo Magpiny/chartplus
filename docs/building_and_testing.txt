@@ -1,0 +1,5 @@
+cmake --preset cachyos-clang-dev -DCHARTPLUS_BUILD_WX=OFF -DCHARTPLUS_BUILD_EXAMPLES=OFF -DCHARTPLUS_BUILD_TEST=ON
+cmake --build --preset dev
+cmake --build build --parallel $(nproc)
+
+ctest --test-dir build/clang-tsan --output-on-failure

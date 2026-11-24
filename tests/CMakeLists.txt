@@ -16,3 +16,36 @@ add_test(
     NAME chartplus_ds_tests
     COMMAND chartplus_ds_tests
 )
+
+add_executable(chartplus_geometry_render_tests
+    geometry_render_tests.cpp
+)
+
+target_link_libraries(chartplus_geometry_render_tests PRIVATE
+    chartplus::core
+)
+
+chartplus_apply_compiler_flags(chartplus_geometry_render_tests)
+chartplus_apply_sanitizers(chartplus_geometry_render_tests)
+
+add_test(
+    NAME chartplus_geometry_render_tests
+    COMMAND chartplus_geometry_render_tests
+)
+
+## kernel tests
+add_executable(chartplus_kernel_tests
+    kernel_tests.cpp
+)
+
+target_link_libraries(chartplus_kernel_tests PRIVATE
+    chartplus::core
+)
+
+chartplus_apply_compiler_flags(chartplus_kernel_tests)
+chartplus_apply_sanitizers(chartplus_kernel_tests)
+
+add_test(
+    NAME chartplus_kernel_tests
+    COMMAND chartplus_kernel_tests
+)

@@ -13,7 +13,22 @@ set(CHARTPLUS_GEOMETRY_SOURCES
     geometry/transform.cpp
 )
 
-set(CHARTPLUS_KERNEL_SOURCES)
+set(CHARTPLUS_KERNEL_SOURCES
+    kernel/theme.cpp
+    kernel/axis_scale.cpp
+    kernel/projection_3d.cpp
+    kernel/chart_base.cpp
+    kernel/decimation.cpp
+    kernel/chart_line.cpp
+    kernel/chart_scatter.cpp
+    kernel/chart_column_graph.cpp
+    kernel/chart_bar_graph.cpp
+    kernel/chart_combo.cpp
+    kernel/chart_candlestick.cpp
+    kernel/chart_pie.cpp
+    kernel/chart_heatmap.cpp
+    kernel/chart_histogram.cpp
+)
 
 set(CHARTPLUS_RENDER_SOURCES
     render/frame_list.cpp
