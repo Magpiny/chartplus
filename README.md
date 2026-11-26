@@ -77,7 +77,7 @@ All 10 core chart types running natively in `wx_chartplus_showcase` (`wxWidgets 
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/showcase/chat_doughnut.png" alt="Pie & Doughnut Chart" width="100%" /><br />
+      <img src="assets/showcase/chart_doughnut.png" alt="Pie & Doughnut Chart" width="100%" /><br />
       <strong>7. Radial Pie & Annular Doughnut</strong><br />
       <sub>Proportional dominance breakdown with exploded slices & interactive legend</sub>
     </td>
