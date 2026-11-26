@@ -1,17 +1,3 @@
-# Phase 4 Commit Message
-
-```text
-feat(ui-wx): implement WxRenderer, WxChartCtrl, and 10-chart 2D/3D showcase app
-
-- Add WxRenderer adapter executing FrameList draw commands on wxGraphicsContext
-- Implement embeddable WxChartCtrl widget with HiDPI scaling, hover crosshair readouts, wheel/drag zoom-pan, pause-on-inspect live streaming, and interactive legend toggling
-- Build multi-tab wx_chartplus_showcase app demonstrating all 10 chart types (Line/Area, Scatter, Column, Bar, Combo, Candlestick, Pie/Doughnut, Histogram, Heatmap, and 1 kHz SPSC Live Telemetry) in 2D/3D with Material 3 themes
-```
-
----
-
-# Updated `README.md`
-
 <div align="center">
   <img src="assets/chartplus.png" alt="Chartplus Logo" width="180" />
 
