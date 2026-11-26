@@ -70,14 +70,14 @@ All 10 core chart types running natively in `wx_chartplus_showcase` (`wxWidgets 
       <sub>Precipitation columns (left Y) overlaid with temperature curve (right Y)</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_candlestick.png" alt="Candlestick & OHLC Chart" width="100%" /><br />
+      <img src="assets/showcase/chart_candle.png" alt="Candlestick & OHLC Chart" width="100%" /><br />
       <strong>6. Financial Candlestick & OHLC</strong><br />
       <sub>Daily BTC/USD price action with bullish/bearish wicks & bodies</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_pie.png" alt="Pie & Doughnut Chart" width="100%" /><br />
+      <img src="assets/showcase/chat_doughnut.png" alt="Pie & Doughnut Chart" width="100%" /><br />
       <strong>7. Radial Pie & Annular Doughnut</strong><br />
       <sub>Proportional dominance breakdown with exploded slices & interactive legend</sub>
     </td>
