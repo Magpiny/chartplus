@@ -41,7 +41,7 @@ All 10 core chart types running natively in `wx_chartplus_showcase` (`wxWidgets 
 <table align="center">
   <tr>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_line.png" alt="Line & Area Chart" width="100%" /><br />
+      <img src="assets/showcase/chart_line_area.png" alt="Line & Area Chart" width="100%" /><br />
       <strong>1. Line & Area Chart</strong><br />
       <sub>72-hour microclimate forecast with area fill & dashed overlay</sub>
     </td>
