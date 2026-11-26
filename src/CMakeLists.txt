@@ -1,6 +1,8 @@
 # src/CMakeLists.txt
 # SPDX-License-Identifier: Apache-2.0
 
+include(GNUInstallDirs)
+
 set(CHARTPLUS_UTILITIES_SOURCES
     utilities/logger.cpp
 )
@@ -13,9 +15,14 @@ set(CHARTPLUS_GEOMETRY_SOURCES
     geometry/transform.cpp
 )
 
+set(CHARTPLUS_RENDER_SOURCES
+    render/frame_list.cpp
+)
+
 set(CHARTPLUS_KERNEL_SOURCES
     kernel/theme.cpp
     kernel/axis_scale.cpp
+    kernel/live_stream_bounds.cpp
     kernel/projection_3d.cpp
     kernel/chart_base.cpp
     kernel/decimation.cpp
@@ -28,10 +35,6 @@ set(CHARTPLUS_KERNEL_SOURCES
     kernel/chart_pie.cpp
     kernel/chart_heatmap.cpp
     kernel/chart_histogram.cpp
-)
-
-set(CHARTPLUS_RENDER_SOURCES
-    render/frame_list.cpp
 )
 
 add_library(chartplus_core STATIC
@@ -55,13 +58,33 @@ target_compile_features(chartplus_core PUBLIC cxx_std_23)
 target_include_directories(chartplus_core
     PUBLIC
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# Isolate Boost 1.92 inside src/ so public headers and C ABI remain dependency-free
-target_link_libraries(chartplus_core PRIVATE Boost::headers)
+# Isolate Boost headers to build-time only so installed targets remain self-contained
+target_link_libraries(chartplus_core PRIVATE $<BUILD_INTERFACE:Boost::headers>)
 
 chartplus_apply_compiler_flags(chartplus_core)
 chartplus_apply_sanitizers(chartplus_core)
+
+# Export chartplus_core so downstream packages (wxChartPlus, chartplus_ffi) can link it
+install(TARGETS chartplus_core
+    EXPORT chartplusTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/chartplus
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    PATTERN "wx" EXCLUDE
+    PATTERN "ffi" EXCLUDE
+)
+
+install(EXPORT chartplusTargets
+    FILE chartplusTargets.cmake
+    NAMESPACE chartplus::
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/chartplus"
+)

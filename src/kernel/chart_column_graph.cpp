@@ -540,7 +540,7 @@ auto ChartColumnGraph::RenderPlotContent(const ChartFrameContext &ctx,
         frame.PushResetClip();
         const auto LABEL_RES =
             render_x_category_labels(std::span<const std::string>{m_categories}, ctx, frame);
-        frame.PushClip(ctx.m_effective_viewport.GetPlotRect());
+
         if (!LABEL_RES) {
             return std::unexpected(LABEL_RES.error());
         }

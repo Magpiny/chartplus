@@ -102,9 +102,9 @@ private:
     void RebuildLegendEntries();
 
     HistogramOptions m_options = HistogramOptions{};
-    std::vector<double> m_samples = {};
-    std::vector<HistogramBin> m_bins = {};
-    std::vector<LegendEntry> m_legend_entries = {};
+    std::vector<double> m_samples;
+    std::vector<HistogramBin> m_bins;
+    std::vector<LegendEntry> m_legend_entries;
 };
 
 }  // namespace chartplus::kernel

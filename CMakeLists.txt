@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.2)
 
 project(chartplus
     VERSION 0.1.0
-    DESCRIPTION "High-performance deterministic C++23 charting engine"
+    DESCRIPTION "High-performance deterministic chart library"
     LANGUAGES CXX
 )
 

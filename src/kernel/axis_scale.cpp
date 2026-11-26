@@ -19,7 +19,9 @@ namespace chartplus::kernel {
 
 namespace {
 
-constexpr std::size_t MAX_GENERATED_TICKS = 64U;
+constexpr std::size_t MAX_GENERATED_TICKS = 96U;
+constexpr double ZERO_BOUND_EPSILON = 1e-12;
+constexpr double TERMINAL_TICK_GAP_RATIO = 0.35;
 
 /// @brief Heckbert nice-number rounding to {1, 2, 5, 10} * 10^exponent.
 [[nodiscard]] double compute_nice_step(double raw_range, std::size_t target_ticks) noexcept {
@@ -64,9 +66,24 @@ constexpr std::size_t MAX_GENERATED_TICKS = 64U;
     }
 
     const double RAW_SPAN = effective_max - effective_min;
-    const double TICK_STEP = compute_nice_step(RAW_SPAN, config.m_target_tick_count);
-    const double NICE_MIN = std::floor(effective_min / TICK_STEP) * TICK_STEP;
-    const double NICE_MAX = std::ceil(effective_max / TICK_STEP) * TICK_STEP;
+    const bool PIN_LOWER_ZERO = (std::abs(effective_min) <= ZERO_BOUND_EPSILON) ||
+                                (config.m_anchor_zero && effective_min >= 0.0);
+    const bool PIN_UPPER_ZERO = (std::abs(effective_max) <= ZERO_BOUND_EPSILON) ||
+                                (config.m_anchor_zero && effective_max <= 0.0);
+
+    const double LOWER_HEADROOM =
+        PIN_LOWER_ZERO ? 0.0 : (RAW_SPAN * std::max(0.0, config.m_lower_headroom_ratio));
+    const double UPPER_HEADROOM =
+        PIN_UPPER_ZERO ? 0.0 : (RAW_SPAN * std::max(0.0, config.m_upper_headroom_ratio));
+
+    const double PADDED_MIN = effective_min - LOWER_HEADROOM;
+    const double PADDED_MAX = effective_max + UPPER_HEADROOM;
+
+    const double TICK_STEP =
+        compute_nice_step(config.m_snap_bounds_to_ticks ? (PADDED_MAX - PADDED_MIN) : RAW_SPAN,
+                          config.m_target_tick_count);
+    const double NICE_MIN = std::floor(PADDED_MIN / TICK_STEP) * TICK_STEP;
+    const double NICE_MAX = std::ceil(PADDED_MAX / TICK_STEP) * TICK_STEP;
 
     const double AXIS_MIN = config.m_snap_bounds_to_ticks ? NICE_MIN : effective_min;
     const double AXIS_MAX = config.m_snap_bounds_to_ticks ? NICE_MAX : effective_max;
@@ -81,6 +98,15 @@ constexpr std::size_t MAX_GENERATED_TICKS = 64U;
     const double FIRST_TICK = std::ceil((AXIS_MIN - (TICK_STEP * 1e-9)) / TICK_STEP) * TICK_STEP;
     const double LAST_TICK_LIMIT = AXIS_MAX + (TICK_STEP * 1e-9);
 
+    if (!config.m_snap_bounds_to_ticks &&
+        (FIRST_TICK - AXIS_MIN) > (TICK_STEP * TERMINAL_TICK_GAP_RATIO)) {
+        result.m_ticks.push_back(AxisTick{
+            .m_data_value = AXIS_MIN,
+            .m_label = AxisScale::FormatTickValue(AXIS_MIN, TICK_STEP),
+            .m_is_major = true,
+        });
+    }
+
     for (std::size_t tick_idx = 0U; tick_idx < MAX_GENERATED_TICKS; ++tick_idx) {
         const double TICK_VAL = FIRST_TICK + (static_cast<double>(tick_idx) * TICK_STEP);
         if (TICK_VAL > LAST_TICK_LIMIT) {
@@ -93,6 +119,18 @@ constexpr std::size_t MAX_GENERATED_TICKS = 64U;
         });
     }
 
+    if (!config.m_snap_bounds_to_ticks) {
+        const double LAST_GENERATED =
+            result.m_ticks.empty() ? AXIS_MIN : result.m_ticks.back().m_data_value;
+        if ((AXIS_MAX - LAST_GENERATED) > (TICK_STEP * TERMINAL_TICK_GAP_RATIO)) {
+            result.m_ticks.push_back(AxisTick{
+                .m_data_value = AXIS_MAX,
+                .m_label = AxisScale::FormatTickValue(AXIS_MAX, TICK_STEP),
+                .m_is_major = true,
+            });
+        }
+    }
+
     return result;
 }
 
@@ -102,8 +140,13 @@ constexpr std::size_t MAX_GENERATED_TICKS = 64U;
         return std::unexpected(geometry::GeometryError::INVALID_LOG_DOMAIN);
     }
 
-    const double MIN_EXP = std::floor(std::log10(raw_min));
-    const double MAX_EXP = std::ceil(std::log10(raw_max));
+    const double LOWER_FACTOR = 1.0 + std::max(0.0, config.m_lower_headroom_ratio);
+    const double UPPER_FACTOR = 1.0 + std::max(0.0, config.m_upper_headroom_ratio);
+    const double PADDED_MIN = config.m_snap_bounds_to_ticks ? (raw_min / LOWER_FACTOR) : raw_min;
+    const double PADDED_MAX = config.m_snap_bounds_to_ticks ? (raw_max * UPPER_FACTOR) : raw_max;
+
+    const double MIN_EXP = std::floor(std::log10(PADDED_MIN));
+    const double MAX_EXP = std::ceil(std::log10(PADDED_MAX));
     const double AXIS_MIN = config.m_snap_bounds_to_ticks ? std::pow(10.0, MIN_EXP) : raw_min;
     const double AXIS_MAX = config.m_snap_bounds_to_ticks ? std::pow(10.0, MAX_EXP) : raw_max;
 

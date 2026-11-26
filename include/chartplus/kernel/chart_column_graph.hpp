@@ -112,6 +112,8 @@ protected:
         return std::span<const LegendEntry>{m_legend_entries};
     }
 
+    [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
+
     /// @brief Emits 2D or 3D vertical column geometry and X-axis category labels into the frame
     /// list.
     /// @param ctx Resolved per-frame viewport, transforms, theme, and 3D projection.

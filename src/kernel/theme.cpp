@@ -1,6 +1,6 @@
 // /////////////////////////////////////////////////////////////////////////////
 // Name:        src/kernel/theme.cpp
-// Purpose:     Implementation of ChartTheme presets and color shading helpers
+// Purpose:     Implementation of ChartTheme presets, scaling & Golden-Angle colors
 // Author:      Wanjare <samuelwanjare@protonmail.com>
 // Created:     2026-11-22
 // Copyright:   (c) 2026 Magpiny. All rights reserved.
@@ -12,6 +12,7 @@
 #include "chartplus/kernel/theme.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace chartplus::kernel {
@@ -23,12 +24,59 @@ namespace {
     return static_cast<std::uint8_t>(std::lround(SCALED));
 }
 
+[[nodiscard]] std::uint8_t unit_to_byte(double normalized) noexcept {
+    const double CLAMPED = std::clamp(normalized * 255.0, 0.0, 255.0);
+    return static_cast<std::uint8_t>(std::lround(CLAMPED));
+}
+
+[[nodiscard]] render::ColorRgba hsl_to_rgb(double hue_deg,
+                                           double saturation,
+                                           double lightness) noexcept {
+    const double WRAPPED_HUE = std::fmod(std::fmod(hue_deg, 360.0) + 360.0, 360.0);
+    const double CLAMPED_SAT = std::clamp(saturation, 0.0, 1.0);
+    const double CLAMPED_LIGHT = std::clamp(lightness, 0.0, 1.0);
+
+    const double CHROMA = (1.0 - std::abs((2.0 * CLAMPED_LIGHT) - 1.0)) * CLAMPED_SAT;
+    const double HUE_SECTOR = WRAPPED_HUE / 60.0;
+    const double SECOND_COMP = CHROMA * (1.0 - std::abs(std::fmod(HUE_SECTOR, 2.0) - 1.0));
+    const double MATCH_OFFSET = CLAMPED_LIGHT - (CHROMA * 0.5);
+
+    double red_unit = 0.0;
+    double green_unit = 0.0;
+    double blue_unit = 0.0;
+
+    if (HUE_SECTOR < 1.0) {
+        red_unit = CHROMA;
+        green_unit = SECOND_COMP;
+    } else if (HUE_SECTOR < 2.0) {
+        red_unit = SECOND_COMP;
+        green_unit = CHROMA;
+    } else if (HUE_SECTOR < 3.0) {
+        green_unit = CHROMA;
+        blue_unit = SECOND_COMP;
+    } else if (HUE_SECTOR < 4.0) {
+        green_unit = SECOND_COMP;
+        blue_unit = CHROMA;
+    } else if (HUE_SECTOR < 5.0) {
+        red_unit = SECOND_COMP;
+        blue_unit = CHROMA;
+    } else {
+        red_unit = CHROMA;
+        blue_unit = SECOND_COMP;
+    }
+
+    return render::ColorRgba::Rgb(unit_to_byte(red_unit + MATCH_OFFSET),
+                                  unit_to_byte(green_unit + MATCH_OFFSET),
+                                  unit_to_byte(blue_unit + MATCH_OFFSET));
+}
+
 [[nodiscard]] ChartTheme build_midnight_pro() noexcept {
     using render::ColorRgba;
     using render::LineDashStyle;
     using render::StrokeStyle;
 
     return ChartTheme{
+        .m_is_dark_surface = true,
         .m_background_color = ColorRgba::Rgb(13U, 17U, 23U),
         .m_plot_background_color = ColorRgba::Rgb(20U, 26U, 36U),
         .m_plot_border_stroke =
@@ -97,6 +145,7 @@ namespace {
     using render::StrokeStyle;
 
     return ChartTheme{
+        .m_is_dark_surface = false,
         .m_background_color = ColorRgba::Rgb(255U, 255U, 255U),
         .m_plot_background_color = ColorRgba::Rgb(248U, 250U, 252U),
         .m_plot_border_stroke =
@@ -165,6 +214,7 @@ namespace {
     using render::StrokeStyle;
 
     return ChartTheme{
+        .m_is_dark_surface = true,
         .m_background_color = ColorRgba::Rgb(36U, 41U, 51U),
         .m_plot_background_color = ColorRgba::Rgb(46U, 52U, 64U),
         .m_plot_border_stroke =
@@ -233,6 +283,7 @@ namespace {
     using render::StrokeStyle;
 
     return ChartTheme{
+        .m_is_dark_surface = true,
         .m_background_color = ColorRgba::Rgb(10U, 10U, 12U),
         .m_plot_background_color = ColorRgba::Rgb(18U, 18U, 22U),
         .m_plot_border_stroke =
@@ -309,6 +360,67 @@ ChartTheme ChartTheme::FromPreset(ThemePreset preset) noexcept {
             return build_terminal_amber();
     }
     return build_midnight_pro();
+}
+
+ChartTheme ChartTheme::ScaledForViewport(double viewport_width_px,
+                                         double viewport_height_px) const noexcept {
+    constexpr double BASELINE_AREA_PX = 960.0 * 600.0;
+    constexpr double MIN_VIEWPORT_WIDTH = 240.0;
+    constexpr double MIN_VIEWPORT_HEIGHT = 180.0;
+
+    const double SAFE_WIDTH = std::max(viewport_width_px, MIN_VIEWPORT_WIDTH);
+    const double SAFE_HEIGHT = std::max(viewport_height_px, MIN_VIEWPORT_HEIGHT);
+    const double VIEWPORT_RATIO = std::sqrt((SAFE_WIDTH * SAFE_HEIGHT) / BASELINE_AREA_PX);
+
+    const double FONT_SCALE = std::clamp(VIEWPORT_RATIO, 0.84, 1.42);
+    const double GEOM_SCALE = std::clamp(VIEWPORT_RATIO, 0.88, 1.30);
+
+    ChartTheme scaled = *this;
+    scaled.m_title_font_pt = std::max(10.5, m_title_font_pt * FONT_SCALE);
+    scaled.m_subtitle_font_pt = std::max(8.5, m_subtitle_font_pt * FONT_SCALE);
+    scaled.m_axis_title_font_pt = std::max(8.5, m_axis_title_font_pt * FONT_SCALE);
+    scaled.m_axis_label_font_pt = std::max(8.0, m_axis_label_font_pt * FONT_SCALE);
+    scaled.m_legend_font_pt = std::max(8.0, m_legend_font_pt * FONT_SCALE);
+    scaled.m_marker_radius = std::max(2.5, m_marker_radius * GEOM_SCALE);
+    scaled.m_series_line_width = std::max(1.4, m_series_line_width * GEOM_SCALE);
+    return scaled;
+}
+
+render::ColorRgba ChartTheme::GenerateGoldenAngleColor(std::size_t series_idx,
+                                                       bool is_dark_surface) noexcept {
+    constexpr double GOLDEN_ANGLE_DEG = 137.50776405003785;
+    constexpr double INITIAL_OFFSET_DEG = 24.0;
+    constexpr std::array<double, 3> DARK_LIGHTNESS_BANDS{
+        0.64,
+        0.74,
+        0.56,
+    };
+    constexpr std::array<double, 3> DARK_SATURATION_BANDS{
+        0.82,
+        0.72,
+        0.88,
+    };
+    constexpr std::array<double, 3> LIGHT_LIGHTNESS_BANDS{
+        0.42,
+        0.34,
+        0.48,
+    };
+    constexpr std::array<double, 3> LIGHT_SATURATION_BANDS{
+        0.84,
+        0.76,
+        0.90,
+    };
+
+    const double HUE_DEG =
+        INITIAL_OFFSET_DEG + (static_cast<double>(series_idx) * GOLDEN_ANGLE_DEG);
+    const std::size_t BAND_IDX = (series_idx / 12U) % 3U;
+
+    const double SATURATION =
+        is_dark_surface ? DARK_SATURATION_BANDS.at(BAND_IDX) : LIGHT_SATURATION_BANDS.at(BAND_IDX);
+    const double LIGHTNESS =
+        is_dark_surface ? DARK_LIGHTNESS_BANDS.at(BAND_IDX) : LIGHT_LIGHTNESS_BANDS.at(BAND_IDX);
+
+    return hsl_to_rgb(HUE_DEG, SATURATION, LIGHTNESS);
 }
 
 render::ColorRgba ChartTheme::AdjustBrightness(render::ColorRgba color, double factor) noexcept {

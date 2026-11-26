@@ -521,6 +521,21 @@ auto ChartBarGraph::ComputePrimaryBounds() const
     return *BOUNDS_RES;
 }
 
+double ChartBarGraph::ComputeAdditionalLeftMarginPx(const ChartTheme &scaled_theme) const noexcept {
+    if (!m_options.m_show_category_labels || m_categories.empty()) {
+        return 0.0;
+    }
+    constexpr double PT_TO_DIP = 96.0 / 72.0;
+    constexpr double CHAR_WIDTH_FACTOR = 0.58;
+    std::size_t max_chars = 0U;
+    for (const std::string &label : m_categories) {
+        max_chars = std::max(max_chars, label.size());
+    }
+    const double MAX_LABEL_W = static_cast<double>(max_chars) * scaled_theme.m_axis_label_font_pt *
+                               PT_TO_DIP * CHAR_WIDTH_FACTOR;
+    return std::max(0.0, MAX_LABEL_W - 28.0);
+}
+
 auto ChartBarGraph::RenderPlotContent(const ChartFrameContext &ctx, render::FrameList &frame) const
     -> std::expected<void, ChartError> {
     const std::size_t CAT_COUNT =
@@ -543,7 +558,6 @@ auto ChartBarGraph::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
         frame.PushResetClip();
         const auto LABEL_RES =
             render_y_category_labels(std::span<const std::string>{m_categories}, ctx, frame);
-        frame.PushClip(ctx.m_effective_viewport.GetPlotRect());
         if (!LABEL_RES) {
             return std::unexpected(LABEL_RES.error());
         }

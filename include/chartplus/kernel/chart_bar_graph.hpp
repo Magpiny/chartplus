@@ -120,6 +120,11 @@ protected:
                                          render::FrameList &frame) const
         -> std::expected<void, ChartError> override;
 
+    [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
+
+    [[nodiscard]] double ComputeAdditionalLeftMarginPx(
+        const ChartTheme &scaled_theme) const noexcept override;
+
 private:
     /// @brief Synchronizes @ref m_legend_entries with current series names, colors, and visibility.
     void RebuildLegendEntries();

@@ -31,6 +31,10 @@ enum class ThemePreset : std::uint8_t {
 struct ChartTheme {
     static constexpr std::size_t PALETTE_SIZE = 8U;
 
+    bool m_is_dark_surface{
+        true,
+    };
+
     render::ColorRgba m_background_color{};
     render::ColorRgba m_plot_background_color{};
     render::StrokeStyle m_plot_border_stroke{};
@@ -76,20 +80,30 @@ struct ChartTheme {
     render::ColorRgba m_bullish_color{};
     render::ColorRgba m_bearish_color{};
 
-    // Multi-series categorical/telemetry color palette
+    // Curated primary 8-slot categorical/telemetry color palette
     std::array<render::ColorRgba, PALETTE_SIZE> m_series_palette{};
 
     /// @brief Constructs one of the built-in publication-grade chart themes.
     [[nodiscard]] static ChartTheme FromPreset(ThemePreset preset) noexcept;
 
-    /// @brief Returns the cyclic palette color for a given series index.
-    [[nodiscard]] constexpr render::ColorRgba SeriesColor(std::size_t series_idx) const noexcept {
-        return m_series_palette.at(series_idx % PALETTE_SIZE);
+    /// @brief Returns a copy of this theme with typography and strokes scaled to viewport size.
+    [[nodiscard]] ChartTheme ScaledForViewport(double viewport_width_px,
+                                               double viewport_height_px) const noexcept;
+
+    /// @brief Generates a perceptually distinct Golden-Angle color for arbitrary series indices.
+    [[nodiscard]] static render::ColorRgba GenerateGoldenAngleColor(std::size_t series_idx,
+                                                                    bool is_dark_surface) noexcept;
+
+    /// @brief Returns the series color (curated palette for 0..7, Golden-Angle procedural for 8+).
+    [[nodiscard]] render::ColorRgba SeriesColor(std::size_t series_idx) const noexcept {
+        if (series_idx < PALETTE_SIZE) {
+            return m_series_palette.at(series_idx);
+        }
+        return GenerateGoldenAngleColor(series_idx, m_is_dark_surface);
     }
 
     /// @brief Returns a translucent area fill derived from the series color.
-    [[nodiscard]] constexpr render::FillStyle SeriesAreaFill(
-        std::size_t series_idx) const noexcept {
+    [[nodiscard]] render::FillStyle SeriesAreaFill(std::size_t series_idx) const noexcept {
         const render::ColorRgba BASE_COLOR = SeriesColor(series_idx);
         return render::FillStyle{
             .m_color = render::ColorRgba::Rgba(

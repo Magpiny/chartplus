@@ -46,6 +46,12 @@ struct AxisScaleConfig {
     bool m_anchor_zero{
         false,
     };
+    double m_lower_headroom_ratio{
+        0.04,
+    };
+    double m_upper_headroom_ratio{
+        0.04,
+    };
 };
 
 /// @brief Computed axis domain range and formatted tick marks for rendering.
