@@ -94,7 +94,7 @@ All 10 core chart types running natively in `wx_chartplus_showcase` (`wxWidgets 
       <sub>7-day × 24-hour thermal matrix with Plasma color ramp</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_live_telemetry.png" alt="1,000 Hz Live Sliding Telemetry Stream" width="100%" /><br />
+      <img src="assets/showcase/chart_line_live.png" alt="1,000 Hz Live Sliding Telemetry Stream" width="100%" /><br />
       <strong>10. 1,000 Hz Live SPSC Telemetry Stream</strong><br />
       <sub>Lock-free SPSC ingestion, LTTB decimation & pause-on-inspect</sub>
     </td>
