@@ -46,62 +46,62 @@ enum class ChartScaleMode : std::uint8_t {
 
 /// @brief Legend item descriptor emitted in the chart header bar.
 struct LegendEntry {
-    std::string m_label{};
-    render::ColorRgba m_color{};
-    bool m_visible{true};
+    std::string m_label;
+    render::ColorRgba m_color;
+    bool m_visible = true;
 };
 
 /// @brief Resolved screen coordinates for a single wrapped legend item.
 struct LegendItemLayout {
-    std::size_t m_series_idx{0U};
-    geometry::RectBounds m_swatch_rect{};
-    geometry::ScreenPoint m_label_anchor{};
-    geometry::RectBounds m_hit_rect{};
-    std::string m_display_label{};
-    render::ColorRgba m_color{};
-    bool m_visible{true};
+    std::size_t m_series_idx = 0U;
+    geometry::RectBounds m_swatch_rect;
+    geometry::ScreenPoint m_label_anchor;
+    geometry::RectBounds m_hit_rect;
+    std::string m_display_label;
+    render::ColorRgba m_color;
+    bool m_visible = true;
 };
 
 /// @brief Complete header and multi-row wrapped legend layout for a frame.
 struct LegendLayout {
-    bool m_has_title{false};
-    geometry::ScreenPoint m_title_anchor{};
-    bool m_has_subtitle{false};
-    geometry::ScreenPoint m_subtitle_anchor{};
-    std::vector<LegendItemLayout> m_items{};
-    std::size_t m_overflow_count{0U};
-    geometry::ScreenPoint m_overflow_anchor{};
-    double m_reserved_top_px{24.0};
+    bool m_has_title = false;
+    geometry::ScreenPoint m_title_anchor;
+    bool m_has_subtitle = false;
+    geometry::ScreenPoint m_subtitle_anchor;
+    std::vector<LegendItemLayout> m_items;
+    std::size_t m_overflow_count = 0U;
+    geometry::ScreenPoint m_overflow_anchor;
+    double m_reserved_top_px = 24.0;
 };
 
 /// @brief Interactive hover crosshair and floating tooltip readout state.
 struct HoverOverlay {
-    bool m_active{false};
-    geometry::ScreenPoint m_cursor_pos{};
-    std::string m_readout_text{};
+    bool m_active = false;
+    geometry::ScreenPoint m_cursor_pos;
+    std::string m_readout_text;
 };
 
 /// @brief Visual and structural configuration shared across all Chartplus charts.
 struct ChartConfig {
-    std::string m_title{};
-    std::string m_subtitle{};
-    std::string m_x_axis_title{};
-    std::string m_y_axis_title{};
-    std::string m_secondary_y_axis_title{};
+    std::string m_title;
+    std::string m_subtitle;
+    std::string m_x_axis_title;
+    std::string m_y_axis_title;
+    std::string m_secondary_y_axis_title;
 
-    bool m_has_secondary_y_axis{false};
-    bool m_show_grid{true};
-    bool m_show_legend{true};
-    bool m_highlight_zero_origin{true};
+    bool m_has_secondary_y_axis = false;
+    bool m_show_grid = true;
+    bool m_show_legend = true;
+    bool m_highlight_zero_origin = true;
 
-    ChartScaleMode m_scale_mode{ChartScaleMode::STATIC_FIT};
-    LiveStreamConfig m_live_stream_config{};
+    ChartScaleMode m_scale_mode = ChartScaleMode::STATIC_FIT;
+    LiveStreamConfig m_live_stream_config;
 
-    ThemePreset m_theme_preset{ThemePreset::MIDNIGHT_PRO};
-    Extrusion3DConfig m_projection_3d{};
-    AxisScaleConfig m_x_axis_config{};
-    AxisScaleConfig m_y_axis_config{};
-    AxisScaleConfig m_secondary_y_axis_config{};
+    ThemePreset m_theme_preset = ThemePreset::MIDNIGHT_PRO;
+    Extrusion3DConfig m_projection_3d;
+    AxisScaleConfig m_x_axis_config;
+    AxisScaleConfig m_y_axis_config;
+    AxisScaleConfig m_secondary_y_axis_config;
 };
 
 /// @brief Resolved per-frame layout, transforms, and theme passed to chart kernels.
@@ -111,12 +111,12 @@ struct ChartFrameContext {
     geometry::DataBounds m_secondary_bounds;
     geometry::CoordinateTransform m_primary_transform;
     geometry::CoordinateTransform m_secondary_transform;
-    ComputedAxis m_x_axis{};
-    ComputedAxis m_y_axis{};
-    ComputedAxis m_secondary_y_axis{};
-    AdaptiveGridMetrics m_grid_metrics{};
-    ChartTheme m_theme{};
-    Projection3D m_projection{};
+    ComputedAxis m_x_axis;
+    ComputedAxis m_y_axis;
+    ComputedAxis m_secondary_y_axis;
+    AdaptiveGridMetrics m_grid_metrics;
+    ChartTheme m_theme;
+    Projection3D m_projection;
 };
 
 /// @brief Base class orchestrating publication-grade layout, axes, 2D/3D stage,
@@ -148,6 +148,9 @@ public:
     /// @brief Clears any active hover crosshair overlay.
     void ClearHoverOverlay() noexcept { m_hover.m_active = false; }
 
+    /// @brief Returns legend entries for all configured series.
+    [[nodiscard]] virtual std::span<const LegendEntry> GetLegendEntries() const noexcept = 0;
+
     /// @brief Builds a complete, backend-agnostic FrameList for the given viewport.
     [[nodiscard]] auto BuildFrame(const geometry::Viewport &base_viewport,
                                   render::FrameList &frame) const
@@ -171,21 +174,17 @@ protected:
     /// @brief Returns active sample count used for adaptive live grid density scaling.
     [[nodiscard]] virtual std::size_t ActiveSampleCount() const noexcept { return 0U; }
 
-    /// @brief Returns legend entries for all configured series.
-    [[nodiscard]] virtual std::span<const LegendEntry> GetLegendEntries() const noexcept = 0;
-
     /// @brief Emits chart-specific data primitives (lines, columns, candles, pies, etc.).
     [[nodiscard]] virtual auto RenderPlotContent(const ChartFrameContext &ctx,
                                                  render::FrameList &frame) const
         -> std::expected<void, ChartError> = 0;
-
-    /// @brief Returns true if numeric ticks should be drawn along the horizontal X-axis.
+    /// @brief Controls whether ChartBase emits numeric X-axis tick labels.
     [[nodiscard]] virtual bool ShouldRenderNumericXTicks() const noexcept { return true; }
 
-    /// @brief Returns true if numeric ticks should be drawn along the vertical Y-axis.
+    /// @brief Controls whether ChartBase emits numeric Y-axis tick labels.
     [[nodiscard]] virtual bool ShouldRenderNumericYTicks() const noexcept { return true; }
 
-    /// @brief Returns extra left margin pixels needed for categorical Y-axis labels.
+    /// @brief Returns extra left margin in pixels needed for custom category Y-axis labels.
     [[nodiscard]] virtual double ComputeAdditionalLeftMarginPx(
         const ChartTheme &scaled_theme) const noexcept {
         static_cast<void>(scaled_theme);
@@ -216,8 +215,8 @@ private:
                                           render::FrameList &frame) const
         -> std::expected<void, ChartError>;
 
-    ChartConfig m_config{};
-    HoverOverlay m_hover{};
+    ChartConfig m_config;
+    HoverOverlay m_hover;
 };
 
 using IChartBase = ChartBase;

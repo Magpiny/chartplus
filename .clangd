@@ -1,0 +1,29 @@
+# .clangd — Language & diagnostic routing for C11 FFI headers vs C++23 core
+# SPDX-License-Identifier: Apache-2.0
+
+If:
+  PathMatch:
+    - include/chartplus/ffi/.*\.h
+    - .*\.c
+
+CompileFlags:
+  Remove:
+    - -std=c++*
+    - -xc++
+    - -xc++-header
+    - -fvisibility-inlines-hidden
+    - -D_LIBCPP_HARDENING_MODE=*
+  Add:
+    - -xc
+    - -std=c11
+    - -Wall
+    - -Wextra
+    - -Wpedantic
+
+Diagnostics:
+  ClangTidy:
+    Remove:
+      - modernize-*
+      - cppcoreguidelines-*
+      - readability-identifier-naming
+      - bugprone-easily-swappable-parameters

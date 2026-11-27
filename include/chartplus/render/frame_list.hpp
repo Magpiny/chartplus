@@ -119,6 +119,16 @@ public:
         return std::span<const DrawCommand>{m_commands};
     }
 
+    [[nodiscard]] std::span<const geometry::ScreenPoint> Points() const noexcept {
+        return std::span<const geometry::ScreenPoint>{m_point_arena};
+    }
+
+    [[nodiscard]] std::string_view TextArena() const noexcept {
+        return std::string_view{
+            m_text_arena,
+        };
+    }
+
 private:
     [[nodiscard]] auto AppendVertices(std::span<const geometry::ScreenPoint> points)
         -> std::expected<std::size_t, RenderError>;

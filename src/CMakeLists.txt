@@ -15,10 +15,6 @@ set(CHARTPLUS_GEOMETRY_SOURCES
     geometry/transform.cpp
 )
 
-set(CHARTPLUS_RENDER_SOURCES
-    render/frame_list.cpp
-)
-
 set(CHARTPLUS_KERNEL_SOURCES
     kernel/theme.cpp
     kernel/axis_scale.cpp
@@ -35,6 +31,10 @@ set(CHARTPLUS_KERNEL_SOURCES
     kernel/chart_pie.cpp
     kernel/chart_heatmap.cpp
     kernel/chart_histogram.cpp
+)
+
+set(CHARTPLUS_RENDER_SOURCES
+    render/frame_list.cpp
 )
 
 add_library(chartplus_core STATIC
@@ -88,3 +88,50 @@ install(EXPORT chartplusTargets
     NAMESPACE chartplus::
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/chartplus"
 )
+
+if(CHARTPLUS_BUILD_FFI)
+    set(CHARTPLUS_FFI_SOURCES
+        ffi/cp_status.cpp
+        ffi/cp_types.cpp
+        ffi/cp_config.cpp
+        ffi/cp_telemetry.cpp
+        ffi/cp_render.cpp
+        ffi/cp_charts.cpp
+    )
+
+    add_library(chartplus_ffi SHARED
+        ${CHARTPLUS_FFI_SOURCES}
+    )
+
+    add_library(chartplus::ffi ALIAS chartplus_ffi)
+
+    set_target_properties(chartplus_ffi PROPERTIES
+        OUTPUT_NAME "chartplus"
+        VERSION ${PROJECT_VERSION}
+        SOVERSION ${PROJECT_VERSION_MAJOR}
+    )
+
+    target_compile_features(chartplus_ffi PUBLIC cxx_std_23)
+
+    target_compile_definitions(chartplus_ffi
+        PRIVATE
+            CHARTPLUS_FFI_EXPORTS
+    )
+
+    target_include_directories(chartplus_ffi
+        PUBLIC
+            $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    target_link_libraries(chartplus_ffi
+        PRIVATE
+            chartplus::core
+            $<BUILD_INTERFACE:Boost::headers>
+    )
+
+    chartplus_apply_compiler_flags(chartplus_ffi)
+    chartplus_apply_sanitizers(chartplus_ffi)
+endif()

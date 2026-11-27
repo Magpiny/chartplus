@@ -279,6 +279,9 @@ public:
         .m_has_secondary_y_axis = secondary_y,
         .m_show_grid = true,
         .m_show_legend = true,
+        .m_highlight_zero_origin = true,
+        .m_scale_mode = chartplus::kernel::ChartScaleMode::STATIC_FIT,
+        .m_live_stream_config = chartplus::kernel::LiveStreamConfig{},
         .m_theme_preset = theme,
         .m_projection_3d =
             Extrusion3DConfig{
@@ -386,15 +389,20 @@ void test_theme_and_axis_scale(TestRunner &runner) {
         ThemePreset::NORDIC_SLATE,
         ThemePreset::TERMINAL_AMBER,
     };
+
     for (const ThemePreset PRESET : PRESETS) {
         const ChartTheme THEME = ChartTheme::FromPreset(PRESET);
         const ColorRgba C_0 = THEME.SeriesColor(0U);
         const ColorRgba C_8 = THEME.SeriesColor(ChartTheme::PALETTE_SIZE);
-        runner.Expect(C_0.m_red == C_8.m_red && C_0.m_green == C_8.m_green &&
-                          C_0.m_blue == C_8.m_blue,
-                      "ChartTheme::SeriesColor wraps cleanly at PALETTE_SIZE");
+        const ColorRgba C_9 = THEME.SeriesColor(ChartTheme::PALETTE_SIZE + 1U);
+        const bool DIFFERS_FROM_BASE =
+            (C_8.m_red != C_0.m_red) || (C_8.m_green != C_0.m_green) || (C_8.m_blue != C_0.m_blue);
+        const bool DIFFERS_FROM_NEXT =
+            (C_8.m_red != C_9.m_red) || (C_8.m_green != C_9.m_green) || (C_8.m_blue != C_9.m_blue);
+        runner.Expect(
+            DIFFERS_FROM_BASE && DIFFERS_FROM_NEXT,
+            "ChartTheme::SeriesColor generates distinct Golden-Angle colors beyond PALETTE_SIZE");
     }
-
     const auto LINEAR_AXIS = AxisScale::Compute(0.13, 9.87);
     runner.Expect(LINEAR_AXIS.has_value() && (LINEAR_AXIS->m_axis_min <= 0.13) &&
                       (LINEAR_AXIS->m_axis_max >= 9.87) && (LINEAR_AXIS->m_ticks.size() >= 3U),

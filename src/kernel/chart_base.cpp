@@ -117,9 +117,24 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const geometry::ScreenPoint BBR = ctx.m_projection.ProjectPoint(FBR, TOTAL_DEPTH);
     const geometry::ScreenPoint BBL = ctx.m_projection.ProjectPoint(FBL, TOTAL_DEPTH);
 
-    const std::array<geometry::ScreenPoint, 4U> BACK_WALL{BTL, BTR, BBR, BBL};
-    const std::array<geometry::ScreenPoint, 4U> LEFT_WALL{FTL, BTL, BBL, FBL};
-    const std::array<geometry::ScreenPoint, 4U> FLOOR_WALL{FBL, FBR, BBR, BBL};
+    const std::array<geometry::ScreenPoint, 4U> BACK_WALL{
+        BTL,
+        BTR,
+        BBR,
+        BBL,
+    };
+    const std::array<geometry::ScreenPoint, 4U> LEFT_WALL{
+        FTL,
+        BTL,
+        BBL,
+        FBL,
+    };
+    const std::array<geometry::ScreenPoint, 4U> FLOOR_WALL{
+        FBL,
+        FBR,
+        BBR,
+        BBL,
+    };
 
     const render::FillStyle BACK_FILL{
         .m_color = ChartTheme::AdjustBrightness(ctx.m_theme.m_plot_background_color, 0.92),
@@ -134,16 +149,16 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
         .m_mode = render::FillMode::SOLID,
     };
 
-    const render::StrokeStyle &BORDER_STROKE = ctx.m_theme.m_plot_border_stroke;
-    if (const auto RES = frame.PushPolygon(BACK_WALL, BACK_FILL, BORDER_STROKE); !RES)
+    const render::StrokeStyle &border_stroke = ctx.m_theme.m_plot_border_stroke;
+    if (const auto RES = frame.PushPolygon(BACK_WALL, BACK_FILL, border_stroke); !RES)
         [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
     }
-    if (const auto RES = frame.PushPolygon(LEFT_WALL, LEFT_FILL, BORDER_STROKE); !RES)
+    if (const auto RES = frame.PushPolygon(LEFT_WALL, LEFT_FILL, border_stroke); !RES)
         [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
     }
-    if (const auto RES = frame.PushPolygon(FLOOR_WALL, FLOOR_FILL, BORDER_STROKE); !RES)
+    if (const auto RES = frame.PushPolygon(FLOOR_WALL, FLOOR_FILL, border_stroke); !RES)
         [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
     }
@@ -156,9 +171,9 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const double TOTAL_DEPTH = ctx.m_projection.Config().m_depth_pixels;
     const double MID_Y = 0.5 * (ctx.m_primary_bounds.MinY() + ctx.m_primary_bounds.MaxY());
 
-    for (const AxisTick &TICK : ctx.m_x_axis.m_ticks) {
+    for (const AxisTick &tick : ctx.m_x_axis.m_ticks) {
         const auto SCREEN_PT = ctx.m_primary_transform.DataToScreen(ds::DataPoint2D{
-            .m_x = TICK.m_data_value,
+            .m_x = tick.m_data_value,
             .m_y = MID_Y,
         });
         if (!SCREEN_PT) {
@@ -169,18 +184,27 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
             continue;
         }
 
-        const render::StrokeStyle &GRID_STROKE =
-            TICK.m_is_major ? ctx.m_theme.m_major_grid_stroke : ctx.m_theme.m_minor_grid_stroke;
+        const render::StrokeStyle &grid_stroke =
+            tick.m_is_major ? ctx.m_theme.m_major_grid_stroke : ctx.m_theme.m_minor_grid_stroke;
 
-        geometry::ScreenPoint top_pt{.m_x_coord = X_PX, .m_y_coord = PLOT_RECT.m_top};
-        geometry::ScreenPoint bot_pt{.m_x_coord = X_PX, .m_y_coord = PLOT_RECT.Bottom()};
+        geometry::ScreenPoint top_pt{
+            .m_x_coord = X_PX,
+            .m_y_coord = PLOT_RECT.m_top,
+        };
+        geometry::ScreenPoint bot_pt{
+            .m_x_coord = X_PX,
+            .m_y_coord = PLOT_RECT.Bottom(),
+        };
         if (ctx.m_projection.Is3D()) {
             top_pt = ctx.m_projection.ProjectPoint(top_pt, TOTAL_DEPTH);
             bot_pt = ctx.m_projection.ProjectPoint(bot_pt, TOTAL_DEPTH);
         }
 
-        const geometry::ScreenSegment GRID_SEG{.m_start = top_pt, .m_end = bot_pt};
-        if (const auto RES = frame.PushLine(GRID_SEG, GRID_STROKE); !RES) [[unlikely]] {
+        const geometry::ScreenSegment GRID_SEG{
+            .m_start = top_pt,
+            .m_end = bot_pt,
+        };
+        if (const auto RES = frame.PushLine(GRID_SEG, grid_stroke); !RES) [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
     }
@@ -194,10 +218,10 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const double TOTAL_DEPTH = ctx.m_projection.Config().m_depth_pixels;
     const double MID_X = 0.5 * (ctx.m_primary_bounds.MinX() + ctx.m_primary_bounds.MaxX());
 
-    for (const AxisTick &TICK : ctx.m_y_axis.m_ticks) {
+    for (const AxisTick &tick : ctx.m_y_axis.m_ticks) {
         const auto SCREEN_PT = ctx.m_primary_transform.DataToScreen(ds::DataPoint2D{
             .m_x = MID_X,
-            .m_y = TICK.m_data_value,
+            .m_y = tick.m_data_value,
         });
         if (!SCREEN_PT) {
             continue;
@@ -207,18 +231,27 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
             continue;
         }
 
-        const render::StrokeStyle &GRID_STROKE =
-            TICK.m_is_major ? ctx.m_theme.m_major_grid_stroke : ctx.m_theme.m_minor_grid_stroke;
+        const render::StrokeStyle &grid_stroke =
+            tick.m_is_major ? ctx.m_theme.m_major_grid_stroke : ctx.m_theme.m_minor_grid_stroke;
 
-        geometry::ScreenPoint left_pt{.m_x_coord = PLOT_RECT.m_left, .m_y_coord = Y_PX};
-        geometry::ScreenPoint right_pt{.m_x_coord = PLOT_RECT.Right(), .m_y_coord = Y_PX};
+        geometry::ScreenPoint left_pt{
+            .m_x_coord = PLOT_RECT.m_left,
+            .m_y_coord = Y_PX,
+        };
+        geometry::ScreenPoint right_pt{
+            .m_x_coord = PLOT_RECT.Right(),
+            .m_y_coord = Y_PX,
+        };
         if (ctx.m_projection.Is3D()) {
             left_pt = ctx.m_projection.ProjectPoint(left_pt, TOTAL_DEPTH);
             right_pt = ctx.m_projection.ProjectPoint(right_pt, TOTAL_DEPTH);
         }
 
-        const geometry::ScreenSegment GRID_SEG{.m_start = left_pt, .m_end = right_pt};
-        if (const auto RES = frame.PushLine(GRID_SEG, GRID_STROKE); !RES) [[unlikely]] {
+        const geometry::ScreenSegment GRID_SEG{
+            .m_start = left_pt,
+            .m_end = right_pt,
+        };
+        if (const auto RES = frame.PushLine(GRID_SEG, grid_stroke); !RES) [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
     }
@@ -252,8 +285,16 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
         .m_dash = render::LineDashStyle::DASHED,
     };
     const geometry::ScreenSegment ZERO_SEG{
-        .m_start = geometry::ScreenPoint{.m_x_coord = PLOT_RECT.m_left, .m_y_coord = ZERO_Y},
-        .m_end = geometry::ScreenPoint{.m_x_coord = PLOT_RECT.Right(), .m_y_coord = ZERO_Y},
+        .m_start =
+            geometry::ScreenPoint{
+                .m_x_coord = PLOT_RECT.m_left,
+                .m_y_coord = ZERO_Y,
+            },
+        .m_end =
+            geometry::ScreenPoint{
+                .m_x_coord = PLOT_RECT.Right(),
+                .m_y_coord = ZERO_Y,
+            },
     };
     if (const auto RES = frame.PushLine(ZERO_SEG, ZERO_STROKE); !RES) [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
@@ -266,8 +307,16 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
     const double BASELINE_Y = PLOT_RECT.Bottom();
     const geometry::ScreenSegment X_BASELINE{
-        .m_start = geometry::ScreenPoint{.m_x_coord = PLOT_RECT.m_left, .m_y_coord = BASELINE_Y},
-        .m_end = geometry::ScreenPoint{.m_x_coord = PLOT_RECT.Right(), .m_y_coord = BASELINE_Y},
+        .m_start =
+            geometry::ScreenPoint{
+                .m_x_coord = PLOT_RECT.m_left,
+                .m_y_coord = BASELINE_Y,
+            },
+        .m_end =
+            geometry::ScreenPoint{
+                .m_x_coord = PLOT_RECT.Right(),
+                .m_y_coord = BASELINE_Y,
+            },
     };
     if (const auto RES = frame.PushLine(X_BASELINE, ctx.m_theme.m_axis_stroke); !RES) [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
@@ -278,9 +327,9 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const double MIN_GAP_PX = ctx.m_grid_metrics.m_min_x_label_gap_px;
     double last_label_right_px = PLOT_RECT.m_left - 100.0;
 
-    for (const AxisTick &TICK : ctx.m_x_axis.m_ticks) {
+    for (const AxisTick &tick : ctx.m_x_axis.m_ticks) {
         const auto SCREEN_PT = ctx.m_primary_transform.DataToScreen(ds::DataPoint2D{
-            .m_x = TICK.m_data_value,
+            .m_x = tick.m_data_value,
             .m_y = MID_Y,
         });
         if (!SCREEN_PT) {
@@ -292,7 +341,11 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
         }
 
         const geometry::ScreenSegment TICK_SEG{
-            .m_start = geometry::ScreenPoint{.m_x_coord = X_PX, .m_y_coord = BASELINE_Y},
+            .m_start =
+                geometry::ScreenPoint{
+                    .m_x_coord = X_PX,
+                    .m_y_coord = BASELINE_Y,
+                },
             .m_end =
                 geometry::ScreenPoint{
                     .m_x_coord = X_PX,
@@ -304,10 +357,10 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
 
-        if (TICK.m_label.empty()) {
+        if (tick.m_label.empty()) {
             continue;
         }
-        const double LABEL_HALF_W = 0.5 * estimate_text_width_px(TICK.m_label, LABEL_FONT_PT);
+        const double LABEL_HALF_W = 0.5 * estimate_text_width_px(tick.m_label, LABEL_FONT_PT);
         if ((X_PX - LABEL_HALF_W) < (last_label_right_px + MIN_GAP_PX)) {
             continue;
         }
@@ -317,7 +370,7 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
             .m_y_coord = BASELINE_Y + TICK_MARK_LEN_PX + TICK_LABEL_GAP_PX,
         };
         if (const auto RES = frame.PushText(LABEL_ANCHOR,
-                                            TICK.m_label,
+                                            tick.m_label,
                                             LABEL_FONT_PT,
                                             ctx.m_theme.m_axis_label_color,
                                             render::TextAlign::CENTER,
@@ -336,8 +389,16 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
     const double AXIS_X = PLOT_RECT.m_left;
     const geometry::ScreenSegment Y_BASELINE{
-        .m_start = geometry::ScreenPoint{.m_x_coord = AXIS_X, .m_y_coord = PLOT_RECT.m_top},
-        .m_end = geometry::ScreenPoint{.m_x_coord = AXIS_X, .m_y_coord = PLOT_RECT.Bottom()},
+        .m_start =
+            geometry::ScreenPoint{
+                .m_x_coord = AXIS_X,
+                .m_y_coord = PLOT_RECT.m_top,
+            },
+        .m_end =
+            geometry::ScreenPoint{
+                .m_x_coord = AXIS_X,
+                .m_y_coord = PLOT_RECT.Bottom(),
+            },
     };
     if (const auto RES = frame.PushLine(Y_BASELINE, ctx.m_theme.m_axis_stroke); !RES) [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
@@ -349,10 +410,10 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const double MIN_GAP_PX = ctx.m_grid_metrics.m_min_y_label_gap_px;
     double last_label_top_px = PLOT_RECT.Bottom() + 100.0;
 
-    for (const AxisTick &TICK : ctx.m_y_axis.m_ticks) {
+    for (const AxisTick &tick : ctx.m_y_axis.m_ticks) {
         const auto SCREEN_PT = ctx.m_primary_transform.DataToScreen(ds::DataPoint2D{
             .m_x = MID_X,
-            .m_y = TICK.m_data_value,
+            .m_y = tick.m_data_value,
         });
         if (!SCREEN_PT) {
             continue;
@@ -364,15 +425,22 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
 
         const geometry::ScreenSegment TICK_SEG{
             .m_start =
-                geometry::ScreenPoint{.m_x_coord = AXIS_X - TICK_MARK_LEN_PX, .m_y_coord = Y_PX},
-            .m_end = geometry::ScreenPoint{.m_x_coord = AXIS_X, .m_y_coord = Y_PX},
+                geometry::ScreenPoint{
+                    .m_x_coord = AXIS_X - TICK_MARK_LEN_PX,
+                    .m_y_coord = Y_PX,
+                },
+            .m_end =
+                geometry::ScreenPoint{
+                    .m_x_coord = AXIS_X,
+                    .m_y_coord = Y_PX,
+                },
         };
         if (const auto RES = frame.PushLine(TICK_SEG, ctx.m_theme.m_axis_stroke); !RES)
             [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
 
-        if (TICK.m_label.empty()) {
+        if (tick.m_label.empty()) {
             continue;
         }
         if ((Y_PX + LABEL_HALF_H) > (last_label_top_px - MIN_GAP_PX)) {
@@ -384,7 +452,7 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
             .m_y_coord = Y_PX,
         };
         if (const auto RES = frame.PushText(LABEL_ANCHOR,
-                                            TICK.m_label,
+                                            tick.m_label,
                                             LABEL_FONT_PT,
                                             ctx.m_theme.m_axis_label_color,
                                             render::TextAlign::RIGHT,
@@ -403,8 +471,16 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
     const double AXIS_X = PLOT_RECT.Right();
     const geometry::ScreenSegment SEC_BASELINE{
-        .m_start = geometry::ScreenPoint{.m_x_coord = AXIS_X, .m_y_coord = PLOT_RECT.m_top},
-        .m_end = geometry::ScreenPoint{.m_x_coord = AXIS_X, .m_y_coord = PLOT_RECT.Bottom()},
+        .m_start =
+            geometry::ScreenPoint{
+                .m_x_coord = AXIS_X,
+                .m_y_coord = PLOT_RECT.m_top,
+            },
+        .m_end =
+            geometry::ScreenPoint{
+                .m_x_coord = AXIS_X,
+                .m_y_coord = PLOT_RECT.Bottom(),
+            },
     };
     if (const auto RES = frame.PushLine(SEC_BASELINE, ctx.m_theme.m_axis_stroke); !RES)
         [[unlikely]] {
@@ -417,10 +493,10 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     const double MIN_GAP_PX = ctx.m_grid_metrics.m_min_y_label_gap_px;
     double last_label_top_px = PLOT_RECT.Bottom() + 100.0;
 
-    for (const AxisTick &TICK : ctx.m_secondary_y_axis.m_ticks) {
+    for (const AxisTick &tick : ctx.m_secondary_y_axis.m_ticks) {
         const auto SCREEN_PT = ctx.m_secondary_transform.DataToScreen(ds::DataPoint2D{
             .m_x = MID_X,
-            .m_y = TICK.m_data_value,
+            .m_y = tick.m_data_value,
         });
         if (!SCREEN_PT) {
             continue;
@@ -431,16 +507,23 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
         }
 
         const geometry::ScreenSegment TICK_SEG{
-            .m_start = geometry::ScreenPoint{.m_x_coord = AXIS_X, .m_y_coord = Y_PX},
+            .m_start =
+                geometry::ScreenPoint{
+                    .m_x_coord = AXIS_X,
+                    .m_y_coord = Y_PX,
+                },
             .m_end =
-                geometry::ScreenPoint{.m_x_coord = AXIS_X + TICK_MARK_LEN_PX, .m_y_coord = Y_PX},
+                geometry::ScreenPoint{
+                    .m_x_coord = AXIS_X + TICK_MARK_LEN_PX,
+                    .m_y_coord = Y_PX,
+                },
         };
         if (const auto RES = frame.PushLine(TICK_SEG, ctx.m_theme.m_axis_stroke); !RES)
             [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
 
-        if (TICK.m_label.empty()) {
+        if (tick.m_label.empty()) {
             continue;
         }
         if ((Y_PX + LABEL_HALF_H) > (last_label_top_px - MIN_GAP_PX)) {
@@ -452,7 +535,7 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
             .m_y_coord = Y_PX,
         };
         if (const auto RES = frame.PushText(LABEL_ANCHOR,
-                                            TICK.m_label,
+                                            tick.m_label,
                                             LABEL_FONT_PT,
                                             ctx.m_theme.m_axis_label_color,
                                             render::TextAlign::LEFT,
@@ -585,8 +668,8 @@ LegendLayout ChartBase::ComputeLegendLayout(const geometry::Viewport &base_viewp
         double cursor_x = CONTENT_LEFT;
         std::size_t row_idx = 0U;
 
-        for (const auto &[ENTRY_IDX, ENTRY] : std::views::zip(std::views::iota(0UZ), entries)) {
-            const std::string DISPLAY_LABEL = truncate_legend_label(ENTRY.m_label,
+        for (const auto &[ENTRY_IDX, entry] : std::views::zip(std::views::iota(0UZ), entries)) {
+            const std::string DISPLAY_LABEL = truncate_legend_label(entry.m_label,
                                                                     MAX_ITEM_LABEL_W,
                                                                     scaled_theme.m_legend_font_pt);
             const double LABEL_W =
@@ -634,8 +717,8 @@ LegendLayout ChartBase::ComputeLegendLayout(const geometry::Viewport &base_viewp
                         .m_height = ROW_H,
                     },
                 .m_display_label = DISPLAY_LABEL,
-                .m_color = ENTRY.m_color,
-                .m_visible = ENTRY.m_visible,
+                .m_color = entry.m_color,
+                .m_visible = entry.m_visible,
             });
 
             cursor_x += ITEM_W + LEGEND_ITEM_GAP_PX;
@@ -915,31 +998,31 @@ auto ChartBase::RenderHeaderAndLegend(const LegendLayout &legend_layout,
         }
     }
 
-    for (const LegendItemLayout &ITEM : legend_layout.m_items) {
-        const render::ColorRgba SWATCH_COLOR = ITEM.m_visible
-                                                   ? ITEM.m_color
-                                                   : render::ColorRgba::Rgba(ITEM.m_color.m_red,
-                                                                             ITEM.m_color.m_green,
-                                                                             ITEM.m_color.m_blue,
+    for (const LegendItemLayout &item : legend_layout.m_items) {
+        const render::ColorRgba SWATCH_COLOR = item.m_visible
+                                                   ? item.m_color
+                                                   : render::ColorRgba::Rgba(item.m_color.m_red,
+                                                                             item.m_color.m_green,
+                                                                             item.m_color.m_blue,
                                                                              72U);
         const render::FillStyle SWATCH_FILL{
             .m_color = SWATCH_COLOR,
-            .m_mode = ITEM.m_visible ? render::FillMode::SOLID : render::FillMode::NONE,
+            .m_mode = item.m_visible ? render::FillMode::SOLID : render::FillMode::NONE,
         };
         const render::StrokeStyle SWATCH_STROKE{
-            .m_color = ITEM.m_color,
+            .m_color = item.m_color,
             .m_width = 1.2,
             .m_dash = render::LineDashStyle::SOLID,
         };
-        if (const auto RES = frame.PushRect(ITEM.m_swatch_rect, SWATCH_FILL, SWATCH_STROKE); !RES)
+        if (const auto RES = frame.PushRect(item.m_swatch_rect, SWATCH_FILL, SWATCH_STROKE); !RES)
             [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
 
         const render::ColorRgba TEXT_COLOR =
-            ITEM.m_visible ? scaled_theme.m_legend_text_color : scaled_theme.m_subtitle_color;
-        if (const auto RES = frame.PushText(ITEM.m_label_anchor,
-                                            ITEM.m_display_label,
+            item.m_visible ? scaled_theme.m_legend_text_color : scaled_theme.m_subtitle_color;
+        if (const auto RES = frame.PushText(item.m_label_anchor,
+                                            item.m_display_label,
                                             scaled_theme.m_legend_font_pt,
                                             TEXT_COLOR,
                                             render::TextAlign::LEFT,
@@ -1024,8 +1107,8 @@ auto ChartBase::RenderHoverOverlay(const ChartFrameContext &ctx, render::FrameLi
     constexpr double CURSOR_OFFSET = 12.0;
 
     double max_line_w = 0.0;
-    for (const std::string &LINE : LINES) {
-        max_line_w = std::max(max_line_w, estimate_text_width_px(LINE, FONT_PT));
+    for (const std::string &line : LINES) {
+        max_line_w = std::max(max_line_w, estimate_text_width_px(line, FONT_PT));
     }
 
     const double BOX_W = max_line_w + (2.0 * PAD_X);
@@ -1059,13 +1142,13 @@ auto ChartBase::RenderHoverOverlay(const ChartFrameContext &ctx, render::FrameLi
     }
 
     double text_y = box_top + PAD_Y + (0.5 * LINE_H);
-    for (const std::string &LINE : LINES) {
+    for (const std::string &line : LINES) {
         const geometry::ScreenPoint LINE_ANCHOR{
             .m_x_coord = box_left + PAD_X,
             .m_y_coord = text_y,
         };
         if (const auto RES = frame.PushText(LINE_ANCHOR,
-                                            LINE,
+                                            line,
                                             FONT_PT,
                                             ctx.m_theme.m_legend_text_color,
                                             render::TextAlign::LEFT,
