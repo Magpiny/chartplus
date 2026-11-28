@@ -1,6 +1,7 @@
 # src/CMakeLists.txt
 # SPDX-License-Identifier: Apache-2.0
 
+include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
 
 set(CHARTPLUS_UTILITIES_SOURCES
@@ -69,7 +70,6 @@ target_link_libraries(chartplus_core PRIVATE $<BUILD_INTERFACE:Boost::headers>)
 chartplus_apply_compiler_flags(chartplus_core)
 chartplus_apply_sanitizers(chartplus_core)
 
-# Export chartplus_core so downstream packages (wxChartPlus, chartplus_ffi) can link it
 install(TARGETS chartplus_core
     EXPORT chartplusTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -79,14 +79,8 @@ install(TARGETS chartplus_core
 
 install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/chartplus
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-    PATTERN "wx" EXCLUDE
+    PATTERN "ui" EXCLUDE
     PATTERN "ffi" EXCLUDE
-)
-
-install(EXPORT chartplusTargets
-    FILE chartplusTargets.cmake
-    NAMESPACE chartplus::
-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/chartplus"
 )
 
 if(CHARTPLUS_BUILD_FFI)
@@ -134,4 +128,49 @@ if(CHARTPLUS_BUILD_FFI)
 
     chartplus_apply_compiler_flags(chartplus_ffi)
     chartplus_apply_sanitizers(chartplus_ffi)
+
+    install(TARGETS chartplus_ffi
+        EXPORT chartplusTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/chartplus/ffi
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/chartplus
+    )
+
+    configure_file(
+        "${PROJECT_SOURCE_DIR}/cmake/chartplus.pc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/chartplus.pc"
+        @ONLY
+    )
+
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/chartplus.pc"
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
+    )
 endif()
+
+configure_package_config_file(
+    "${PROJECT_SOURCE_DIR}/cmake/chartplusConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/chartplusConfig.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/chartplus"
+)
+
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/chartplusConfigVersion.cmake"
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion
+)
+
+install(EXPORT chartplusTargets
+    FILE chartplusTargets.cmake
+    NAMESPACE chartplus::
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/chartplus"
+)
+
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/chartplusConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/chartplusConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/chartplus"
+)

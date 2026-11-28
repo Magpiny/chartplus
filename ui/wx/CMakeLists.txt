@@ -51,8 +51,8 @@ install(TARGETS wxChartPlus
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/chartplus/wx
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/chartplus
+install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/chartplus/ui/wx
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/chartplus/ui
 )
 
 configure_package_config_file(

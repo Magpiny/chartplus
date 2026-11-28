@@ -49,3 +49,21 @@ add_test(
     NAME chartplus_kernel_tests
     COMMAND chartplus_kernel_tests
 )
+
+if(CHARTPLUS_BUILD_FFI)
+    add_executable(chartplus_ffi_tests
+        ffi_tests.cpp
+    )
+
+    target_link_libraries(chartplus_ffi_tests PRIVATE
+        chartplus::ffi
+    )
+
+    chartplus_apply_compiler_flags(chartplus_ffi_tests)
+    chartplus_apply_sanitizers(chartplus_ffi_tests)
+
+    add_test(
+        NAME chartplus_ffi_tests
+        COMMAND chartplus_ffi_tests
+    )
+endif()
