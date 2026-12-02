@@ -6,6 +6,10 @@ include(GNUInstallDirs)
 
 set(CHARTPLUS_UTILITIES_SOURCES
     utilities/logger.cpp
+    utilities/color_ramp.cpp
+    utilities/statistics.cpp
+    utilities/marching_squares.cpp
+    utilities/rf_math.cpp
 )
 
 set(CHARTPLUS_DS_SOURCES
@@ -32,6 +36,22 @@ set(CHARTPLUS_KERNEL_SOURCES
     kernel/chart_pie.cpp
     kernel/chart_heatmap.cpp
     kernel/chart_histogram.cpp
+    kernel/chart_heikin_ashi.cpp
+    kernel/chart_renko.cpp
+    kernel/chart_kagi.cpp
+    kernel/chart_volume_profile.cpp
+    kernel/chart_box_whisker.cpp
+    kernel/chart_violin.cpp
+    kernel/chart_bubble.cpp
+    kernel/chart_contour.cpp
+    kernel/chart_radar.cpp
+    kernel/chart_gantt.cpp
+    kernel/chart_error_bar.cpp
+    kernel/chart_horizon.cpp
+    kernel/chart_waterfall.cpp
+    kernel/chart_polar.cpp
+    kernel/chart_smith.cpp
+    kernel/chart_funnel.cpp
 )
 
 set(CHARTPLUS_RENDER_SOURCES

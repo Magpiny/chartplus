@@ -36,7 +36,9 @@ using chartplus::ds::OverflowPolicy;
 using chartplus::ds::QueueError;
 using chartplus::ds::RingBuffer;
 using chartplus::ds::SpscTelemetryQueue;
+using chartplus::utilities::checked_add_size;
 using chartplus::utilities::checked_mul_size;
+using chartplus::utilities::ColorMode;
 using chartplus::utilities::Logger;
 using chartplus::utilities::narrow_cast_checked;
 using chartplus::utilities::SanitizeError;
@@ -113,6 +115,14 @@ void test_sanitize_guards(TestRunner &runner) {
     runner.Expect(!MUL_OVERFLOW.has_value() &&
                       MUL_OVERFLOW.error() == SanitizeError::INTEGER_OVERFLOW,
                   "checked_mul_size catches unsigned multiplication overflow");
+
+    const auto ADD_OK = checked_add_size(1024U, 2048U);
+    runner.Expect(ADD_OK.has_value() && *ADD_OK == 3072U, "checked_add_size allows valid sum");
+
+    const auto ADD_OVERFLOW = checked_add_size(std::numeric_limits<std::size_t>::max(), 1U);
+    runner.Expect(!ADD_OVERFLOW.has_value() &&
+                      ADD_OVERFLOW.error() == SanitizeError::INTEGER_OVERFLOW,
+                  "checked_add_size catches unsigned addition overflow");
 }
 
 void test_data_points(TestRunner &runner) {
@@ -237,6 +247,39 @@ void test_spsc_queue_validation(TestRunner &runner) {
     const std::size_t DRAINED = queue.DrainTo(std::span<DataPoint2D>{drain_buf});
     runner.Expect(DRAINED == 4U && std::abs(drain_buf.at(3U).m_y - 6.0) < 1e-9,
                   "SpscTelemetryQueue::DrainTo extracts all queued samples in order");
+
+    bool threw_on_max_cap = false;
+    try {
+        const SpscTelemetryQueue OVERFLOW_QUEUE(std::numeric_limits<std::size_t>::max());
+        static_cast<void>(OVERFLOW_QUEUE.ReadAvailable());
+    } catch (const std::invalid_argument &err) {
+        static_cast<void>(err);
+        threw_on_max_cap = true;
+    }
+    runner.Expect(threw_on_max_cap,
+                  "SpscTelemetryQueue rejects SIZE_MAX sentinel-overflow capacity");
+
+    SpscTelemetryQueue moved_dest = std::move(queue);
+    runner.Expect(moved_dest.WriteAvailable() > 0U, "Moved-to SpscTelemetryQueue remains usable");
+    // NOLINTBEGIN(bugprone-use-after-move)
+    const auto MOVED_FROM_PUSH = queue.TryPush(DataPoint2D{
+        .m_x = 1.0,
+        .m_y = 2.0,
+    });
+    const auto MOVED_FROM_POP = queue.TryPop();
+    runner.Expect(!MOVED_FROM_PUSH.has_value() && MOVED_FROM_PUSH.error() == QueueError::FULL,
+                  "Moved-from SpscTelemetryQueue::TryPush fails safely without null deref");
+    runner.Expect(!MOVED_FROM_POP.has_value() && MOVED_FROM_POP.error() == QueueError::EMPTY,
+                  "Moved-from SpscTelemetryQueue::TryPop fails safely without null deref");
+    runner.Expect(queue.ReadAvailable() == 0U && queue.WriteAvailable() == 0U &&
+                      queue.DrainTo(std::span<DataPoint2D>{drain_buf}) == 0U,
+                  "Moved-from SpscTelemetryQueue queries return zero safely");
+    queue.Reset();
+    // NOLINTEND(bugprone-use-after-move)
+
+    Logger::SetColorMode(ColorMode::NEVER);
+    Logger::Info("Sanitized control test: {}", "series\033[31m_escape\r\n[INFO] forged_line");
+    Logger::SetColorMode(ColorMode::AUTO);
 }
 
 void test_spsc_queue_tsan_concurrency(TestRunner &runner) {
@@ -301,10 +344,13 @@ void test_ring_buffer_tsan_concurrency(TestRunner &runner) {
     std::jthread producer([&ring, &producer_done](std::stop_token stop_tok) {
         for (std::size_t sample_idx = 0U; sample_idx < STREAM_COUNT && !stop_tok.stop_requested();
              ++sample_idx) {
-            static_cast<void>(ring.TryPush(DataPoint2D{
+            const auto PUSH_RES = ring.TryPush(DataPoint2D{
                 .m_x = static_cast<double>(sample_idx),
                 .m_y = static_cast<double>(sample_idx),
-            }));
+            });
+            if (!PUSH_RES.has_value()) {
+                break;
+            }
         }
         producer_done.store(true, std::memory_order_release);
     });

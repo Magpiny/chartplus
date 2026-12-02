@@ -19,6 +19,7 @@
 #include "chartplus/render/draw_commands.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <ranges>
 #include <utility>
@@ -237,7 +238,9 @@ struct ColumnBoxGeometry {
         return {};
     }
 
-    const std::string LABEL_TEXT = AxisScale::FormatTickValue(col.m_raw_value, 0.1);
+    std::array<char, 64> label_buf{};
+    const std::string_view LABEL_TEXT =
+        AxisScale::FormatTickValueTo(std::span<char>{label_buf}, col.m_raw_value, 0.1);
     const double CENTER_X = col.m_front_rect.m_left + (col.m_front_rect.m_width * 0.5);
     const double ANCHOR_Y = (col.m_raw_value >= 0.0) ? (col.m_front_rect.m_top - 4.0)
                                                      : (col.m_front_rect.Bottom() + 4.0);

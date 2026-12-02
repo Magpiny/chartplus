@@ -270,6 +270,12 @@ CpStatus CpFrameListReserve(CpFrameListHandle frame_list,
     if (frame_list == nullptr) [[unlikely]] {
         return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER, NULL_FRAME_LIST_MSG);
     }
+    constexpr std::size_t MAX_CAP = chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY;
+    if (command_capacity > MAX_CAP || point_capacity > MAX_CAP || text_capacity > MAX_CAP)
+        [[unlikely]] {
+        return chartplus::ffi_internal::record_error(
+            CP_STATUS_INVALID_ARGUMENT, "Requested FrameList arena capacity exceeds safety limit.");
+    }
 
     return chartplus::ffi_internal::guard_ffi_call([&]() -> CpStatus {
         frame_list->m_frame.Reserve(command_capacity, point_capacity, text_capacity);
@@ -289,7 +295,7 @@ CpStatus CpFrameListReset(CpFrameListHandle frame_list, CpViewport viewport) {
     }
 
     frame_list->m_frame.Reset(*VIEWPORT_RES);
-    frame_list->m_c_commands.clear();
+    frame_list->InvalidateCommandCache();
     return CP_STATUS_OK;
 }
 
@@ -304,15 +310,19 @@ CpStatus CpFrameListGetCommands(CpFrameListHandle frame_list,
     }
 
     return chartplus::ffi_internal::guard_ffi_call([&]() -> CpStatus {
-        const std::span<const chartplus::render::DrawCommand> COMMAND_SPAN =
-            frame_list->m_frame.Commands();
+        const std::uint64_t CURRENT_INDEX = frame_list->m_frame.FrameIndex();
+        if (frame_list->m_synced_frame_index != CURRENT_INDEX) {
+            const std::span<const chartplus::render::DrawCommand> COMMAND_SPAN =
+                frame_list->m_frame.Commands();
 
-        frame_list->m_c_commands.clear();
-        frame_list->m_c_commands.reserve(COMMAND_SPAN.size());
+            frame_list->m_c_commands.clear();
+            frame_list->m_c_commands.reserve(COMMAND_SPAN.size());
 
-        constexpr CommandToCVisitor VISITOR{};
-        for (const chartplus::render::DrawCommand &command : COMMAND_SPAN) {
-            frame_list->m_c_commands.emplace_back(std::visit(VISITOR, command));
+            constexpr CommandToCVisitor VISITOR{};
+            for (const chartplus::render::DrawCommand &command : COMMAND_SPAN) {
+                frame_list->m_c_commands.emplace_back(std::visit(VISITOR, command));
+            }
+            frame_list->m_synced_frame_index = CURRENT_INDEX;
         }
 
         *out_count = frame_list->m_c_commands.size();

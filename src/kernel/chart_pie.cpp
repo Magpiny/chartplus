@@ -18,8 +18,10 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <numbers>
 #include <ranges>
+#include <string_view>
 #include <utility>
 
 namespace chartplus::kernel {
@@ -31,7 +33,7 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
 constexpr std::size_t EXTRUDE_ARC_STEPS = 24U;
 
 struct ResolvedPieSlice {
-    std::string m_label;
+    std::string_view m_label;
     double m_fraction = 0.0;
     double m_start_rad = 0.0;
     double m_sweep_rad = 0.0;
@@ -82,14 +84,15 @@ struct ResolvedPieSlice {
                                                         static_cast<double>(EXTRUDE_ARC_STEPS))));
     const double ANGLE_STEP = sweep_rad / static_cast<double>(STEPS);
 
-    const render::FillStyle WALL_FILL{
-        .m_color = wall_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-
     for (std::size_t step_idx = 0U; step_idx < STEPS; ++step_idx) {
         const double ANG_0 = start_rad + (static_cast<double>(step_idx) * ANGLE_STEP);
         const double ANG_1 = ANG_0 + ANGLE_STEP;
+        const double MID_ANG = 0.5 * (ANG_0 + ANG_1);
+        const double CYL_LIGHT = 0.84 + (0.20 * std::cos(MID_ANG - (0.35 * std::numbers::pi)));
+        const render::FillStyle SHADED_WALL_FILL{
+            .m_color = ChartTheme::AdjustBrightness(wall_color, CYL_LIGHT),
+            .m_mode = render::FillMode::SOLID,
+        };
 
         const geometry::ScreenPoint TOP_0 = polar_offset(top_center, radius, ANG_0);
         const geometry::ScreenPoint TOP_1 = polar_offset(top_center, radius, ANG_1);
@@ -103,7 +106,7 @@ struct ResolvedPieSlice {
             BOT_0,
         };
         if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{WALL_QUAD},
-                               WALL_FILL,
+                               SHADED_WALL_FILL,
                                edge_stroke)) {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
@@ -249,13 +252,31 @@ struct ResolvedPieSlice {
     }
 
     const double PCT_VALUE = slice.m_fraction * 100.0;
-    std::string callout_text;
+    std::array<char, 128> stack_callout{};
+    std::string heap_callout{};
+    std::string_view callout_view{};
     if (options.m_show_slice_labels && !slice.m_label.empty() && options.m_show_percentages) {
-        callout_text = std::format("{} ({:.1f}%)", slice.m_label, PCT_VALUE);
+        if (slice.m_label.size() <= 96U) {
+            const auto FMT_RES = std::format_to_n(stack_callout.data(),
+                                                  stack_callout.size(),
+                                                  "{} ({:.1f}%)",
+                                                  slice.m_label,
+                                                  PCT_VALUE);
+            const auto WRITTEN =
+                static_cast<std::size_t>(std::distance(stack_callout.data(), FMT_RES.out));
+            callout_view = std::string_view{stack_callout.data(), WRITTEN};
+        } else {
+            heap_callout = std::format("{} ({:.1f}%)", slice.m_label, PCT_VALUE);
+            callout_view = heap_callout;
+        }
     } else if (options.m_show_percentages) {
-        callout_text = std::format("{:.1f}%", PCT_VALUE);
+        const auto FMT_RES =
+            std::format_to_n(stack_callout.data(), stack_callout.size(), "{:.1f}%", PCT_VALUE);
+        const auto WRITTEN =
+            static_cast<std::size_t>(std::distance(stack_callout.data(), FMT_RES.out));
+        callout_view = std::string_view{stack_callout.data(), WRITTEN};
     } else {
-        callout_text = slice.m_label;
+        callout_view = slice.m_label;
     }
 
     const render::TextAlign ALIGN =
@@ -265,12 +286,54 @@ struct ResolvedPieSlice {
                 .m_x_coord = TEXT_X,
                 .m_y_coord = ELBOW_PT.m_y_coord,
             },
-            callout_text,
+            callout_view,
             theme.m_axis_label_font_pt,
             theme.m_legend_text_color,
             ALIGN,
             render::TextBaseline::MIDDLE)) {
         return std::unexpected(ChartError::RENDER_FAILURE);
+    }
+    return {};
+}
+
+[[nodiscard]] auto emit_doughnut_center_labels(const geometry::ScreenPoint &center,
+                                               double inner_radius,
+                                               std::string_view center_label,
+                                               std::string_view center_sublabel,
+                                               const ChartTheme &theme,
+                                               render::FrameList &frame)
+    -> std::expected<void, ChartError> {
+    if (inner_radius < 20.0 || (center_label.empty() && center_sublabel.empty())) {
+        return {};
+    }
+    const bool HAS_BOTH = !center_label.empty() && !center_sublabel.empty();
+    if (!center_label.empty()) {
+        const geometry::ScreenPoint LABEL_POS{
+            .m_x_coord = center.m_x_coord,
+            .m_y_coord = center.m_y_coord - (HAS_BOTH ? 7.0 : 0.0),
+        };
+        if (!frame.PushText(LABEL_POS,
+                            center_label,
+                            theme.m_title_font_pt,
+                            theme.m_title_color,
+                            render::TextAlign::CENTER,
+                            render::TextBaseline::MIDDLE)) {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
+    }
+    if (!center_sublabel.empty()) {
+        const geometry::ScreenPoint SUB_POS{
+            .m_x_coord = center.m_x_coord,
+            .m_y_coord = center.m_y_coord + (HAS_BOTH ? 9.0 : 0.0),
+        };
+        if (!frame.PushText(SUB_POS,
+                            center_sublabel,
+                            theme.m_axis_label_font_pt,
+                            theme.m_subtitle_color,
+                            render::TextAlign::CENTER,
+                            render::TextBaseline::MIDDLE)) {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
     }
     return {};
 }
@@ -336,7 +399,8 @@ void ChartPie::RebuildLegendEntries() {
 }
 
 auto ChartPie::ComputePrimaryBounds() const -> std::expected<geometry::DataBounds, ChartError> {
-    if (sum_visible_slice_values(std::span<const PieSliceSpec>{m_slices}) <= 0.0) {
+    const double TOTAL_VALUE = sum_visible_slice_values(std::span<const PieSliceSpec>{m_slices});
+    if (!std::isfinite(TOTAL_VALUE) || TOTAL_VALUE <= 0.0) {
         return std::unexpected(ChartError::EMPTY_SERIES);
     }
     const auto UNIT_BOUNDS = geometry::DataBounds::Create(-1.0, 1.0, -1.0, 1.0);
@@ -349,7 +413,7 @@ auto ChartPie::ComputePrimaryBounds() const -> std::expected<geometry::DataBound
 auto ChartPie::RenderPlotContent(const ChartFrameContext &ctx, render::FrameList &frame) const
     -> std::expected<void, ChartError> {
     const double TOTAL_VALUE = sum_visible_slice_values(std::span<const PieSliceSpec>{m_slices});
-    if (TOTAL_VALUE <= 0.0) {
+    if (!std::isfinite(TOTAL_VALUE) || TOTAL_VALUE <= 0.0) {
         return std::unexpected(ChartError::EMPTY_SERIES);
     }
 
@@ -451,7 +515,8 @@ auto ChartPie::RenderPlotContent(const ChartFrameContext &ctx, render::FrameList
         }
     }
 
-    return {};
+    return emit_doughnut_center_labels(
+        BASE_CENTER, INNER_RADIUS, m_center_label, m_center_sublabel, ctx.m_theme, frame);
 }
 
 }  // namespace chartplus::kernel

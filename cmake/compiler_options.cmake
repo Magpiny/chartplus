@@ -20,7 +20,7 @@ function(chartplus_apply_compiler_flags target_name)
             WIN32_LEAN_AND_MEAN
         )
     else()
-        # Clang 22 & GCC 16 strict warnings + CVE mitigation flags
+        # Clang 22+ & GCC 16+ strict warnings + CVE mitigation flags
         target_compile_options(${target_name} PRIVATE
             -Wall
             -Wextra
@@ -32,25 +32,40 @@ function(chartplus_apply_compiler_flags target_name)
             -Wdouble-promotion
             -Wformat=2
             -Werror
-            -fstack-protector-strong
+            -ftrivial-auto-var-init=zero
         )
 
-        # Standard library bounds & iterator hardening
-        if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+        # Standard library bounds & iterator hardening across both libc++ and libstdc++
+        target_compile_definitions(${target_name} PRIVATE
+            _GLIBCXX_ASSERTIONS
+        )
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
             target_compile_definitions(${target_name} PRIVATE
                 _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
             )
-        elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-            target_compile_definitions(${target_name} PRIVATE
-                _GLIBCXX_ASSERTIONS
-            )
         endif()
 
-        # Enable _FORTIFY_SOURCE=3 on optimized non-debug Linux builds
+        # Enable _FORTIFY_SOURCE=3 and ELF binary hardening on Linux builds
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             target_compile_definitions(${target_name} PRIVATE
                 $<$<NOT:$<CONFIG:Debug>>:_FORTIFY_SOURCE=3>
             )
+            target_compile_options(${target_name} PRIVATE
+                -fstack-clash-protection
+            )
+            if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$")
+                target_compile_options(${target_name} PRIVATE -fcf-protection=full)
+            elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+                target_compile_options(${target_name} PRIVATE -mbranch-protection=standard)
+            endif()
+            target_link_options(${target_name} PRIVATE
+                -Wl,-z,relro,-z,now
+                -Wl,-z,noexecstack
+            )
+        endif()
+
+        if(NOT EMSCRIPTEN)
+            target_compile_options(${target_name} PRIVATE -fstack-protector-strong)
         endif()
 
         # Host Zen 4 vectorization (opt-in so portable builds stay safe)

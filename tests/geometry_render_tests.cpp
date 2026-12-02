@@ -249,6 +249,25 @@ void test_viewport_and_bounds(TestRunner &runner) {
     const auto FLAT_BOUNDS = DataBounds::FromPoints(std::span<const DataPoint2D>{FLAT_SAMPLES});
     runner.Expect(FLAT_BOUNDS.has_value() && (FLAT_BOUNDS->SpanY() > 0.0),
                   "DataBounds::FromPoints pads flat-line Y series so SpanY > 0");
+
+    const auto OVERFLOW_BOUNDS = DataBounds::Create(-1.0e308, 1.0e308, 0.0, 10.0);
+    runner.Expect(!OVERFLOW_BOUNDS.has_value() &&
+                      OVERFLOW_BOUNDS.error() == GeometryError::NON_FINITE_COORDINATE,
+                  "DataBounds::Create rejects finite endpoints whose span overflows to +Inf");
+
+    const std::array<DataPoint2D, 2> EXTREME_PTS{
+        DataPoint2D{
+            .m_x = -1.0e308,
+            .m_y = 0.0,
+        },
+        DataPoint2D{
+            .m_x = 1.0e308,
+            .m_y = 1.0,
+        },
+    };
+    const auto EXTREME_FROM_PTS = DataBounds::FromPoints(std::span<const DataPoint2D>{EXTREME_PTS});
+    runner.Expect(!EXTREME_FROM_PTS.has_value(),
+                  "DataBounds::FromPoints rejects span overflowing double max");
 }
 
 void test_coordinate_transforms(TestRunner &runner) {
@@ -292,6 +311,40 @@ void test_coordinate_transforms(TestRunner &runner) {
     runner.Expect(LOG_DECADE_PT.has_value() &&
                       std::abs(LOG_DECADE_PT->m_x_coord - (1000.0 / 3.0)) < 1e-6,
                   "Logarithmic X maps 10^1 inside [10^0, 10^3] to one-third plot width");
+
+    const auto LOG_OVERFLOW_UNPROJ = LOG_TRANSFORM->ScreenToData(ScreenPoint{
+        .m_x_coord = 200000.0,
+        .m_y_coord = 250.0,
+    });
+    runner.Expect(!LOG_OVERFLOW_UNPROJ.has_value() &&
+                      LOG_OVERFLOW_UNPROJ.error() == GeometryError::NON_FINITE_COORDINATE,
+                  "ScreenToData catches pow(10, x) overflow on logarithmic axis");
+
+    constexpr std::size_t BATCH_LEN = 64U;
+    std::array<DataPoint2D, BATCH_LEN> batch_src{};
+    std::array<ScreenPoint, BATCH_LEN> batch_dst{};
+    for (std::size_t idx = 0U; idx < BATCH_LEN; ++idx) {
+        batch_src.at(idx) = DataPoint2D{
+            .m_x = 1.0 + (static_cast<double>(idx) * 1.5),
+            .m_y = 10.0 + (static_cast<double>(idx) * 0.5),
+        };
+    }
+    const auto LIN_BATCH = TRANSFORM_RES->ProjectBatch(std::span<const DataPoint2D>{batch_src},
+                                                       std::span<ScreenPoint>{batch_dst});
+    runner.Expect(LIN_BATCH.has_value() && *LIN_BATCH == BATCH_LEN,
+                  "Linear ProjectBatch projects all 64 samples");
+
+    bool batch_matches_scalar = true;
+    for (std::size_t idx = 0U; idx < BATCH_LEN; ++idx) {
+        const auto SINGLE_PT = TRANSFORM_RES->DataToScreen(batch_src.at(idx));
+        if (!SINGLE_PT.has_value() ||
+            std::abs(SINGLE_PT->m_x_coord - batch_dst.at(idx).m_x_coord) > 1e-12 ||
+            std::abs(SINGLE_PT->m_y_coord - batch_dst.at(idx).m_y_coord) > 1e-12) {
+            batch_matches_scalar = false;
+        }
+    }
+    runner.Expect(batch_matches_scalar,
+                  "Vectorized linear ProjectBatch matches scalar DataToScreen bit-accurately");
 }
 
 void test_clipping_and_hit_testing(TestRunner &runner) {
@@ -334,14 +387,6 @@ void test_clipping_and_hit_testing(TestRunner &runner) {
         runner.Expect(std::abs(DIST_SQ - 16.0) < 1e-9,
                       "Boost.Geometry SquaredDistanceToSegment returns exact 4px^2 = 16.0");
     }
-
-    const ScreenPoint CURSOR_PT{
-        .m_x_coord = 250.0,
-        .m_y_coord = 254.0,
-    };
-    const double DIST_SQ = CoordinateTransform::SquaredDistanceToSegment(CURSOR_PT, *CLIPPED_SEG);
-    runner.Expect(std::abs(DIST_SQ - 16.0) < 1e-9,
-                  "Boost.Geometry SquaredDistanceToSegment returns exact 4px^2 = 16.0");
 }
 
 void test_frame_list_replay(TestRunner &runner) {

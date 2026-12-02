@@ -89,7 +89,8 @@ CpStatus CpSpscQueueCreate(size_t capacity, CpSpscQueueHandle *out_queue) {
     }
     *out_queue = nullptr;
 
-    if (capacity == 0U) [[unlikely]] {
+    if (capacity == 0U || capacity > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY)
+        [[unlikely]] {
         return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT, ZERO_CAPACITY_MSG);
     }
 
@@ -166,6 +167,10 @@ CpStatus CpSpscQueueDrainTo(CpSpscQueueHandle queue,
     if (max_count == 0U) [[unlikely]] {
         return CP_STATUS_OK;
     }
+    if (max_count > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+        return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                     "max_count exceeds safety limit.");
+    }
     if (out_buffer == nullptr) [[unlikely]] {
         return chartplus::ffi_internal::record_error(
             CP_STATUS_NULL_POINTER, "Destination buffer must not be null when max_count > 0.");
@@ -212,7 +217,8 @@ CpStatus CpRingBufferCreate(size_t capacity,
     }
     *out_buffer = nullptr;
 
-    if (capacity == 0U) [[unlikely]] {
+    if (capacity == 0U || capacity > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY)
+        [[unlikely]] {
         return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT, ZERO_CAPACITY_MSG);
     }
 
@@ -266,6 +272,10 @@ CpStatus CpRingBufferCopySnapshotTo(CpRingBufferHandle buffer,
     }
     *out_written = 0U;
 
+    if (dest_cap > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+        return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                     "dest_cap exceeds safety limit.");
+    }
     if (dest_cap > 0U && out_dest == nullptr) [[unlikely]] {
         return chartplus::ffi_internal::record_error(
             CP_STATUS_NULL_POINTER, "Destination array must not be null when dest_cap > 0.");

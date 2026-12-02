@@ -38,9 +38,40 @@ if(CHARTPLUS_ENABLE_TIDY)
     set(CMAKE_CXX_CLANG_TIDY "${CLANG_TIDY_EXE}")
 endif()
 
-# Force static Boost linkage on Windows/portable builds so chartplus_ffi is self-contained
-set(Boost_USE_STATIC_LIBS ON)
-find_package(Boost 1.92 REQUIRED)
+# Audited Boost headers (isolated inside src/ implementations)
+if(EMSCRIPTEN)
+    # Symlink only boost/ into an isolated build-tree include dir so /usr/include
+    # (host glibc headers) never pollutes Emscripten's libc++ sysroot search path.
+    find_path(CHARTPLUS_BOOST_INCLUDE_DIR
+        NAMES boost/version.hpp
+        PATHS /usr/include /usr/local/include
+        NO_CMAKE_FIND_ROOT_PATH
+        REQUIRED
+    )
+    file(STRINGS "${CHARTPLUS_BOOST_INCLUDE_DIR}/boost/version.hpp" CHARTPLUS_BOOST_VER_LINE
+        REGEX "^#define[ \t]+BOOST_VERSION[ \t]+[0-9]+"
+    )
+    string(REGEX MATCH "[0-9]+" CHARTPLUS_BOOST_VER_NUM "${CHARTPLUS_BOOST_VER_LINE}")
+    if(NOT CHARTPLUS_BOOST_VER_NUM OR CHARTPLUS_BOOST_VER_NUM LESS 108000)
+        message(FATAL_ERROR "Emscripten build requires Boost >= 1.80 headers (found: ${CHARTPLUS_BOOST_VER_NUM}).")
+    endif()
+    set(CHARTPLUS_WASM_BOOST_DIR "${CMAKE_BINARY_DIR}/_wasm_deps/include")
+    file(MAKE_DIRECTORY "${CHARTPLUS_WASM_BOOST_DIR}")
+    file(CREATE_LINK
+        "${CHARTPLUS_BOOST_INCLUDE_DIR}/boost"
+        "${CHARTPLUS_WASM_BOOST_DIR}/boost"
+        SYMBOLIC
+    )
+    if(NOT TARGET Boost::headers)
+        add_library(Boost::headers INTERFACE IMPORTED)
+        set_target_properties(Boost::headers PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${CHARTPLUS_WASM_BOOST_DIR}"
+        )
+    endif()
+else()
+    set(Boost_USE_STATIC_LIBS ON)
+    find_package(Boost 1.92 REQUIRED)
+endif()
 
 # 1. Headless Core & Flat C ABI (Zero UI dependencies)
 add_subdirectory(src)
@@ -58,4 +89,10 @@ endif()
 
 if(CHARTPLUS_BUILD_EXAMPLES)
     add_subdirectory(examples)
+endif()
+
+option(CHARTPLUS_BUILD_WASM "Build Emscripten WebAssembly bindings (chartplusjs)" ${EMSCRIPTEN})
+
+if(CHARTPLUS_BUILD_WASM)
+    add_subdirectory(bindings/js)
 endif()

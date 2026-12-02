@@ -18,13 +18,6 @@ namespace chartplus::ffi_internal {
 
 namespace {
 
-[[nodiscard]] std::string copy_optional_c_string(const char *raw_str) {
-    if (raw_str == nullptr) {
-        return std::string{};
-    }
-    return std::string{raw_str};
-}
-
 [[nodiscard]] auto parse_theme_preset(CpThemePreset preset) noexcept
     -> std::expected<kernel::ThemePreset, CpStatus> {
     switch (preset) {
@@ -188,12 +181,33 @@ auto to_cpp_chart_config(const CpChartConfig &config)
         return std::unexpected(SEC_Y_AXIS_RES.error());
     }
 
+    auto title_res = copy_bounded_c_string(config.m_title);
+    if (!title_res.has_value()) {
+        return std::unexpected(title_res.error());
+    }
+    auto subtitle_res = copy_bounded_c_string(config.m_subtitle);
+    if (!subtitle_res.has_value()) {
+        return std::unexpected(subtitle_res.error());
+    }
+    auto x_title_res = copy_bounded_c_string(config.m_x_axis_title);
+    if (!x_title_res.has_value()) {
+        return std::unexpected(x_title_res.error());
+    }
+    auto y_title_res = copy_bounded_c_string(config.m_y_axis_title);
+    if (!y_title_res.has_value()) {
+        return std::unexpected(y_title_res.error());
+    }
+    auto sec_y_title_res = copy_bounded_c_string(config.m_secondary_y_axis_title);
+    if (!sec_y_title_res.has_value()) {
+        return std::unexpected(sec_y_title_res.error());
+    }
+
     return kernel::ChartConfig{
-        .m_title = copy_optional_c_string(config.m_title),
-        .m_subtitle = copy_optional_c_string(config.m_subtitle),
-        .m_x_axis_title = copy_optional_c_string(config.m_x_axis_title),
-        .m_y_axis_title = copy_optional_c_string(config.m_y_axis_title),
-        .m_secondary_y_axis_title = copy_optional_c_string(config.m_secondary_y_axis_title),
+        .m_title = std::move(title_res.value()),
+        .m_subtitle = std::move(subtitle_res.value()),
+        .m_x_axis_title = std::move(x_title_res.value()),
+        .m_y_axis_title = std::move(y_title_res.value()),
+        .m_secondary_y_axis_title = std::move(sec_y_title_res.value()),
         .m_has_secondary_y_axis = config.m_has_secondary_y_axis,
         .m_show_grid = config.m_show_grid,
         .m_show_legend = config.m_show_legend,
@@ -215,10 +229,14 @@ auto to_cpp_hover_overlay(const CpHoverOverlay &overlay)
         return std::unexpected(record_error(CP_STATUS_NON_FINITE_DATA,
                                             "CpHoverOverlay cursor position is non-finite."));
     }
+    auto readout_res = copy_bounded_c_string(overlay.m_readout_text);
+    if (!readout_res.has_value()) {
+        return std::unexpected(readout_res.error());
+    }
     return kernel::HoverOverlay{
         .m_active = overlay.m_active,
         .m_cursor_pos = CURSOR,
-        .m_readout_text = copy_optional_c_string(overlay.m_readout_text),
+        .m_readout_text = std::move(readout_res.value()),
     };
 }
 

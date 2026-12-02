@@ -11,6 +11,8 @@
 
 #include "chartplus/kernel/chart_candlestick.hpp"
 
+#include "kernel/cylinder_3d_detail.hpp"
+
 #include "chartplus/ds/data_point.hpp"
 #include "chartplus/geometry/viewport.hpp"
 #include "chartplus/kernel/projection_3d.hpp"
@@ -222,7 +224,7 @@ struct CandleScreenMetrics {
     return {};
 }
 
-/// @brief Emits a 3D extruded candlestick prism with centered Z-plane wick.
+/// @brief Emits a smooth 3D shaded vertical cylinder candlestick with layered upper/lower wicks.
 [[nodiscard]] auto render_candlestick_3d(const CandleScreenMetrics &metrics,
                                          const CandlestickOptions &options,
                                          const Projection3D &projection,
@@ -234,70 +236,78 @@ struct CandleScreenMetrics {
     const double Z_DEPTH = TOTAL_DEPTH * 0.56;
     const double Z_MID = Z_START + (Z_DEPTH * 0.5);
 
+    const double BODY_TOP = std::min(metrics.m_open_y, metrics.m_close_y);
+    const double BODY_BOT = std::max(metrics.m_open_y, metrics.m_close_y);
+    const double BODY_HEIGHT = std::max(2.0, BODY_BOT - BODY_TOP);
+
     const render::StrokeStyle WICK_STROKE{
         .m_color = ChartTheme::AdjustBrightness(color, 1.15),
         .m_width = std::max(1.0, options.m_wick_width_px),
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    const geometry::ScreenPoint WICK_TOP = projection.ProjectPoint(
-        geometry::ScreenPoint{
-            .m_x_coord = metrics.m_center_x,
-            .m_y_coord = metrics.m_high_y,
-        },
-        Z_MID);
-    const geometry::ScreenPoint WICK_BOT = projection.ProjectPoint(
-        geometry::ScreenPoint{
-            .m_x_coord = metrics.m_center_x,
-            .m_y_coord = metrics.m_low_y,
-        },
-        Z_MID);
-    if (!frame.PushLine(
-            geometry::ScreenSegment{
-                .m_start = WICK_TOP,
-                .m_end = WICK_BOT,
+    // Lower wick rendered before cylinder so the curved bottom lip overlaps its join cleanly
+    if (metrics.m_low_y > BODY_BOT) {
+        const geometry::ScreenPoint LOWER_START = projection.ProjectPoint(
+            geometry::ScreenPoint{
+                .m_x_coord = metrics.m_center_x,
+                .m_y_coord = BODY_TOP + BODY_HEIGHT,
             },
-            WICK_STROKE)) {
-        return std::unexpected(ChartError::RENDER_FAILURE);
+            Z_MID);
+        const geometry::ScreenPoint LOWER_END = projection.ProjectPoint(
+            geometry::ScreenPoint{
+                .m_x_coord = metrics.m_center_x,
+                .m_y_coord = metrics.m_low_y,
+            },
+            Z_MID);
+        if (!frame.PushLine(
+                geometry::ScreenSegment{
+                    .m_start = LOWER_START,
+                    .m_end = LOWER_END,
+                },
+                WICK_STROKE)) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
     }
 
-    const double BODY_TOP = std::min(metrics.m_open_y, metrics.m_close_y);
-    const double BODY_BOT = std::max(metrics.m_open_y, metrics.m_close_y);
-    const geometry::RectBounds FRONT_RECT{
-        .m_left = metrics.m_center_x - metrics.m_half_width,
-        .m_top = BODY_TOP,
-        .m_width = metrics.m_half_width * 2.0,
-        .m_height = std::max(2.0, BODY_BOT - BODY_TOP),
-    };
-
-    const Prism3DFaces PRISM = projection.BuildPrismFaces(FRONT_RECT, Z_START, Z_DEPTH, color);
-    const render::StrokeStyle EDGE_STROKE{
-        .m_color = ChartTheme::AdjustBrightness(color, 0.55),
-        .m_width = 0.85,
-        .m_dash = render::LineDashStyle::SOLID,
-    };
-    const render::FillStyle RIGHT_FILL{
-        .m_color = PRISM.m_right_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-    const render::FillStyle TOP_FILL{
-        .m_color = PRISM.m_top_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-    const render::FillStyle FRONT_FILL{
-        .m_color = PRISM.m_front_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-
-    if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{PRISM.m_right_quad},
-                           RIGHT_FILL,
-                           EDGE_STROKE) ||
-        !frame.PushPolygon(std::span<const geometry::ScreenPoint>{PRISM.m_top_quad},
-                           TOP_FILL,
-                           EDGE_STROKE) ||
-        !frame.PushRect(PRISM.m_front_rect, FRONT_FILL, EDGE_STROKE)) {
-        return std::unexpected(ChartError::RENDER_FAILURE);
+    const bool HOLLOW_GLASS = metrics.m_is_bullish && options.m_hollow_bullish;
+    if (const auto CYL_RES = detail::emit_smooth_vertical_cylinder_3d(metrics.m_center_x,
+                                                                      BODY_TOP,
+                                                                      BODY_TOP + BODY_HEIGHT,
+                                                                      metrics.m_half_width,
+                                                                      Z_MID,
+                                                                      projection,
+                                                                      color,
+                                                                      HOLLOW_GLASS,
+                                                                      frame);
+        !CYL_RES) [[unlikely]] {
+        return std::unexpected(CYL_RES.error());
     }
+
+    // Upper wick emerges from the exact center of the lit elliptical top cap
+    if (metrics.m_high_y < BODY_TOP) {
+        const geometry::ScreenPoint UPPER_START = projection.ProjectPoint(
+            geometry::ScreenPoint{
+                .m_x_coord = metrics.m_center_x,
+                .m_y_coord = metrics.m_high_y,
+            },
+            Z_MID);
+        const geometry::ScreenPoint UPPER_END = projection.ProjectPoint(
+            geometry::ScreenPoint{
+                .m_x_coord = metrics.m_center_x,
+                .m_y_coord = BODY_TOP,
+            },
+            Z_MID);
+        if (!frame.PushLine(
+                geometry::ScreenSegment{
+                    .m_start = UPPER_START,
+                    .m_end = UPPER_END,
+                },
+                WICK_STROKE)) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
+    }
+
     return {};
 }
 

@@ -73,6 +73,18 @@ template<std::integral To, std::integral From>
     return static_cast<To>(value);
 }
 
+/// @brief Adds two std::size_t values with unsigned overflow protection.
+/// @param lhs Left-hand operand.
+/// @param rhs Right-hand operand.
+/// @return Sum lhs + rhs on success, or SanitizeError::INTEGER_OVERFLOW.
+[[nodiscard]] constexpr auto checked_add_size(std::size_t lhs, std::size_t rhs) noexcept
+    -> std::expected<std::size_t, SanitizeError> {
+    if (rhs > (std::numeric_limits<std::size_t>::max() - lhs)) [[unlikely]] {
+        return std::unexpected(SanitizeError::INTEGER_OVERFLOW);
+    }
+    return lhs + rhs;
+}
+
 /// @brief Multiplies two std::size_t values with unsigned overflow protection.
 /// @param lhs Left-hand operand.
 /// @param rhs Right-hand operand.

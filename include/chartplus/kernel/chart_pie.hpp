@@ -21,6 +21,8 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace chartplus::kernel {
@@ -59,6 +61,12 @@ public:
     /// @brief Updates inner radius ratio, start angle, explosion offset, and label options.
     void SetOptions(PieChartOptions options) noexcept { m_options = options; }
 
+    /// @brief Sets optional KPI title and subtitle rendered inside a hollow doughnut opening.
+    void SetCenterLabels(std::string_view title, std::string_view subtitle = {}) {
+        m_center_label = std::string{title};
+        m_center_sublabel = std::string{subtitle};
+    }
+
     /// @brief Returns active pie/doughnut options.
     [[nodiscard]] const PieChartOptions &GetOptions() const noexcept { return m_options; }
 
@@ -94,6 +102,8 @@ private:
     void RebuildLegendEntries();
 
     PieChartOptions m_options;
+    std::string m_center_label;
+    std::string m_center_sublabel;
     std::vector<PieSliceSpec> m_slices;
     std::vector<LegendEntry> m_legend_entries;
 };

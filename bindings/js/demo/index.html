@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChartplusJS — C++23 WebAssembly Engine Workbench</title>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #111827;
+        --border: #1f2937;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --accent: #38bdf8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 24px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 1.05rem;
+      }
+      .badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.15);
+        color: var(--accent);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      select,
+      button {
+        background: #1e293b;
+        color: var(--text);
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+      button.active {
+        background: #0284c7;
+        border-color: #38bdf8;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr;
+        padding: 20px 24px;
+        gap: 16px;
+      }
+      .chart-stage {
+        flex: 1;
+        min-height: 480px;
+        width: 100%;
+        position: relative;
+        }
+
+     .chart-stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        }
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 68vh;
+        min-height: 460px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: #0f172a;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .statusbar {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span>ChartplusJS</span>
+        <span class="badge" id="abi-badge">Loading WASM...</span>
+      </div>
+      <div class="controls">
+        <select id="chart-select">
+          <option value="live">10. Live Telemetry Stream (1,000 Hz ECG)</option>
+          <option value="line">1. Multi-Series Line & Area (LTTB)</option>
+          <option value="scatter">2. Scatter Point Cloud (2D / 3D Stems)</option>
+          <option value="column">3. Vertical Column (Grouped / Stacked)</option>
+          <option value="bar">4. Horizontal Bar Chart</option>
+          <option value="combo">5. Dual-Axis Combo (Columns + Line)</option>
+          <option value="candlestick">6. Financial Candlestick & OHLC</option>
+          <option value="pie">7. Pie & Annular Doughnut</option>
+          <option value="heatmap">8. Scientific Matrix Heatmap</option>
+          <option value="histogram">9. Statistical Histogram (Freedman-Diaconis)</option>
+        </select>
+
+        <select id="theme-select">
+          <option value="0">Theme: Midnight Pro</option>
+          <option value="1">Theme: Clinical Light</option>
+          <option value="2">Theme: Nordic Slate</option>
+          <option value="3">Theme: Terminal Amber</option>
+        </select>
+
+        <button id="dim-toggle" type="button">Projection: 2D</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="stage">
+        <canvas id="chart-canvas"></canvas>
+      </div>
+      <div class="statusbar">
+        <span id="perf-readout">Initializing WebAssembly core...</span>
+        <span>Move cursor for crosshair readout • Click legend items to toggle series</span>
+      </div>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

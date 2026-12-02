@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <mutex>
 #include <span>
 #include <stdexcept>
@@ -69,7 +70,8 @@ public:
         if (capacity == 0U) {
             throw std::invalid_argument("RingBuffer: capacity must be greater than zero");
         }
-        if (!utilities::checked_mul_size(capacity, sizeof(T))) {
+        if (capacity > (std::numeric_limits<std::size_t>::max() / 2U) ||
+            !utilities::checked_mul_size(capacity, sizeof(T))) {
             throw std::invalid_argument("RingBuffer: capacity byte size overflow");
         }
         m_buffer.resize(capacity);
@@ -112,7 +114,9 @@ public:
         if (logical_index >= m_count) [[unlikely]] {
             return std::unexpected(BufferError::OUT_OF_RANGE);
         }
-        const std::size_t PHYSICAL_INDEX = (m_head + logical_index) % m_capacity;
+        const std::size_t TAIL_SPAN = m_capacity - m_head;
+        const std::size_t PHYSICAL_INDEX =
+            (logical_index < TAIL_SPAN) ? (m_head + logical_index) : (logical_index - TAIL_SPAN);
         return m_buffer[PHYSICAL_INDEX];
     }
 
@@ -178,8 +182,9 @@ public:
 
 private:
     [[nodiscard]] std::size_t AdvanceIndex(std::size_t index) const noexcept {
-        // Modulo wrap brings index back to 0 after reaching the final buffer slot
-        return (index + 1U) % m_capacity;
+        // Branchless conditional wrap avoids slow integer division instructions
+        const std::size_t NEXT_INDEX = index + 1U;
+        return (NEXT_INDEX == m_capacity) ? 0U : NEXT_INDEX;
     }
 
     [[nodiscard]] auto PushUnlocked(T value) noexcept -> std::expected<void, BufferError> {

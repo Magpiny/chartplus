@@ -16,7 +16,9 @@
 
 #include <cstddef>
 #include <expected>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace chartplus::kernel {
@@ -98,6 +100,15 @@ public:
     /// @param step_size Tick step size used to infer appropriate decimal places.
     /// @return Formatted UTF-8 tick label string.
     [[nodiscard]] static std::string FormatTickValue(double value, double step_size);
+
+    /// @brief Zero-allocation stack-buffer variant of FormatTickValue.
+    /// @param buffer    Caller-provided destination character span.
+    /// @param value     Numeric value to format.
+    /// @param step_size Tick step size used to infer appropriate decimal places.
+    /// @return Formatted UTF-8 view backed by buffer.
+    [[nodiscard]] static std::string_view FormatTickValueTo(std::span<char> buffer,
+                                                            double value,
+                                                            double step_size) noexcept;
 };
 
 }  // namespace chartplus::kernel

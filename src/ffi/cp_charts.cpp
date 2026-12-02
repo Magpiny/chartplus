@@ -44,27 +44,34 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
+
+static_assert(sizeof(CpDataPoint2D) == sizeof(chartplus::ds::DataPoint2D),
+              "CpDataPoint2D and DataPoint2D must share identical byte size.");
+static_assert(alignof(CpDataPoint2D) == alignof(chartplus::ds::DataPoint2D),
+              "CpDataPoint2D and DataPoint2D must share identical alignment.");
+static_assert(offsetof(CpDataPoint2D, m_x) == offsetof(chartplus::ds::DataPoint2D, m_x) &&
+                  offsetof(CpDataPoint2D, m_y) == offsetof(chartplus::ds::DataPoint2D, m_y),
+              "CpDataPoint2D and DataPoint2D field offsets must match.");
+static_assert(
+    std::is_standard_layout_v<chartplus::ds::DataPoint2D> &&
+        std::is_trivially_copyable_v<chartplus::ds::DataPoint2D>,
+    "DataPoint2D must be standard-layout and trivially copyable for zero-copy FFI spans.");
 
 /// @brief Concrete backing storage for opaque @ref CpChartHandle instances.
 struct CpChartHandle_T {
     CpChartType m_type = CP_CHART_LINE;
     std::unique_ptr<chartplus::kernel::IChartBase> m_chart;
-    CpHistogramNormalization m_histogram_norm{
-        CP_HIST_NORM_COUNT,
-    };
-    std::vector<double> m_histogram_samples;
+    CpHistogramNormalization m_histogram_norm = CP_HIST_NORM_COUNT;
 };
 
 namespace {
 template<typename ChartT, typename ClearFn>
 [[nodiscard]] CpStatus clear_chart_as(CpChartHandle chart, ClearFn clear_fn) {
-    auto *ptr = dynamic_cast<ChartT *>(chart->m_chart.get());
-    if (ptr == nullptr) {
-        return chartplus::ffi_internal::record_error(CP_STATUS_INTERNAL_ERROR,
-                                                     "Dynamic cast failed in CpChartClearData.");
-    }
+    // Runtime type was already verified against chart->m_type by the caller's switch.
+    auto *ptr = static_cast<ChartT *>(chart->m_chart.get());
     clear_fn(*ptr);
     return CP_STATUS_OK;
 }
@@ -86,12 +93,7 @@ template<typename ChartType>
         return std::unexpected(record_error(CP_STATUS_UNSUPPORTED_OPERATION,
                                             "Chart handle type does not support this operation."));
     }
-    auto *typed_ptr = dynamic_cast<ChartType *>(handle->m_chart.get());
-    if (typed_ptr == nullptr) {
-        return std::unexpected(
-            record_error(CP_STATUS_INTERNAL_ERROR, "Dynamic cast failed for CpChartHandle."));
-    }
-    return typed_ptr;
+    return static_cast<ChartType *>(handle->m_chart.get());
 }
 
 [[nodiscard]] CpStatus map_decimation_error(kernel::DecimationError err) noexcept {
@@ -136,17 +138,9 @@ template<typename ChartType, typename... Args>
         .m_type = chart_type,
         .m_chart = std::move(instance),
         .m_histogram_norm = CP_HIST_NORM_COUNT,
-        .m_histogram_samples = {},
     });
     *out_chart = wrapper.release();
     return CP_STATUS_OK;
-}
-
-[[nodiscard]] std::string c_str_to_string(const char *str) {
-    if (str == nullptr) {
-        return std::string{};
-    }
-    return std::string{str};
 }
 
 [[nodiscard]] auto parse_decimation_algorithm(CpDecimationAlgorithm algo) noexcept
@@ -255,29 +249,32 @@ template<typename ChartType, typename... Args>
         record_error(CP_STATUS_INVALID_ARGUMENT, "Invalid CpHistogramNormalization enumerator."));
 }
 
-[[nodiscard]] auto convert_c_points_2d(const CpDataPoint2D *points, std::size_t count)
-    -> std::expected<std::vector<ds::DataPoint2D>, CpStatus> {
+[[nodiscard]] auto view_c_points_2d(const CpDataPoint2D *points, std::size_t count) noexcept
+    -> std::expected<std::span<const ds::DataPoint2D>, CpStatus> {
     if (count == 0U) {
-        return std::vector<ds::DataPoint2D>{};
+        return std::span<const ds::DataPoint2D>{};
     }
-    if (points == nullptr) {
+    if (count > MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+        return std::unexpected(record_error(CP_STATUS_INVALID_ARGUMENT,
+                                            "point_count exceeds maximum FFI safety limit."));
+    }
+    if (points == nullptr) [[unlikely]] {
         return std::unexpected(
             record_error(CP_STATUS_NULL_POINTER, "points buffer must not be NULL when count > 0."));
     }
 
-    const std::span<const CpDataPoint2D> C_SPAN{points, count};
-    std::vector<ds::DataPoint2D> result;
-    result.reserve(count);
-
-    for (const CpDataPoint2D &pt : C_SPAN) {
-        const auto VALID_PT = ds::DataPoint2D::Create(pt.m_x, pt.m_y);
-        if (!VALID_PT.has_value()) {
-            return std::unexpected(record_error(map_sanitize_error(VALID_PT.error()),
-                                                "2D sample coordinates must be finite."));
+    const std::span<const ds::DataPoint2D> ZERO_COPY_SPAN{
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        reinterpret_cast<const ds::DataPoint2D *>(points),
+        count,
+    };
+    for (const ds::DataPoint2D &sample : ZERO_COPY_SPAN) {
+        if (!sample.IsFinite()) [[unlikely]] {
+            return std::unexpected(
+                record_error(CP_STATUS_NON_FINITE_DATA, "2D sample coordinates must be finite."));
         }
-        result.push_back(VALID_PT.value());
     }
-    return result;
+    return ZERO_COPY_SPAN;
 }
 
 [[nodiscard]] auto convert_double_buffer(const double *values,
@@ -286,6 +283,10 @@ template<typename ChartType, typename... Args>
     -> std::expected<std::vector<double>, CpStatus> {
     if (count == 0U) {
         return std::vector<double>{};
+    }
+    if (count > MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+        return std::unexpected(
+            record_error(CP_STATUS_INVALID_ARGUMENT, "Numeric array count exceeds safety limit."));
     }
     if (values == nullptr) {
         return std::unexpected(record_error(CP_STATUS_NULL_POINTER, label));
@@ -306,6 +307,10 @@ template<typename ChartType, typename... Args>
     if (count == 0U) {
         return std::vector<std::string>{};
     }
+    if (count > MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+        return std::unexpected(
+            record_error(CP_STATUS_INVALID_ARGUMENT, "String array count exceeds safety limit."));
+    }
     if (strings == nullptr) {
         return std::unexpected(
             record_error(CP_STATUS_NULL_POINTER, "String array pointer must not be NULL."));
@@ -315,7 +320,11 @@ template<typename ChartType, typename... Args>
     std::vector<std::string> result;
     result.reserve(count);
     for (const char *entry : C_SPAN) {
-        result.push_back(c_str_to_string(entry));
+        auto str_res = copy_bounded_c_string(entry);
+        if (!str_res.has_value()) {
+            return std::unexpected(str_res.error());
+        }
+        result.push_back(std::move(str_res.value()));
     }
     return result;
 }
@@ -338,9 +347,19 @@ template<typename ChartType, typename... Args>
         return std::unexpected(
             record_error(CP_STATUS_INVALID_ARGUMENT, "m_line_width must be finite."));
     }
+    if (c_spec.m_max_render_points > MAX_FFI_ELEMENT_CAPACITY ||
+        c_spec.m_max_retained_samples > MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+        return std::unexpected(
+            record_error(CP_STATUS_INVALID_ARGUMENT,
+                         "Line series point/retention cap exceeds safety limit."));
+    }
+    auto name_res = copy_bounded_c_string(c_spec.m_name);
+    if (!name_res.has_value()) {
+        return std::unexpected(name_res.error());
+    }
 
     kernel::LineSeriesSpec spec{};
-    spec.m_name = c_str_to_string(c_spec.m_name);
+    spec.m_name = std::move(name_res.value());
     if (c_spec.m_has_custom_color) {
         spec.m_custom_color = to_cpp_color(c_spec.m_custom_color);
     }
@@ -369,9 +388,17 @@ template<typename ChartType, typename... Args>
         return std::unexpected(
             record_error(CP_STATUS_INVALID_ARGUMENT, "m_point_radius must be finite and > 0.0."));
     }
+    if (c_spec.m_max_render_points > MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+        return std::unexpected(
+            record_error(CP_STATUS_INVALID_ARGUMENT, "m_max_render_points exceeds safety limit."));
+    }
+    auto name_res = copy_bounded_c_string(c_spec.m_name);
+    if (!name_res.has_value()) {
+        return std::unexpected(name_res.error());
+    }
 
     kernel::ScatterSeriesSpec spec{};
-    spec.m_name = c_str_to_string(c_spec.m_name);
+    spec.m_name = std::move(name_res.value());
     if (c_spec.m_has_custom_color) {
         spec.m_custom_color = to_cpp_color(c_spec.m_custom_color);
     }
@@ -440,6 +467,10 @@ template<typename ChartType, typename... Args>
 
 [[nodiscard]] auto to_cpp_categorical_spec(const CpCategoricalSeriesSpec &c_spec)
     -> std::expected<kernel::CategoricalSeriesSpec, CpStatus> {
+    auto name_res = copy_bounded_c_string(c_spec.m_name);
+    if (!name_res.has_value()) {
+        return std::unexpected(name_res.error());
+    }
     auto vals_res = convert_double_buffer(c_spec.m_values,
                                           c_spec.m_value_count,
                                           "m_values must not be NULL when m_value_count > 0.");
@@ -448,7 +479,7 @@ template<typename ChartType, typename... Args>
     }
 
     kernel::CategoricalSeriesSpec spec{};
-    spec.m_name = c_str_to_string(c_spec.m_name);
+    spec.m_name = std::move(name_res.value());
     if (c_spec.m_has_custom_color) {
         spec.m_custom_color = to_cpp_color(c_spec.m_custom_color);
     }
@@ -471,6 +502,10 @@ template<typename ChartType, typename... Args>
         return std::unexpected(
             record_error(CP_STATUS_INVALID_ARGUMENT, "m_line_width must be finite."));
     }
+    auto name_res = copy_bounded_c_string(c_spec.m_name);
+    if (!name_res.has_value()) {
+        return std::unexpected(name_res.error());
+    }
 
     auto vals_res = convert_double_buffer(c_spec.m_values,
                                           c_spec.m_value_count,
@@ -480,7 +515,7 @@ template<typename ChartType, typename... Args>
     }
 
     kernel::ComboLineSeriesSpec spec{};
-    spec.m_name = c_str_to_string(c_spec.m_name);
+    spec.m_name = std::move(name_res.value());
     if (c_spec.m_has_custom_color) {
         spec.m_custom_color = to_cpp_color(c_spec.m_custom_color);
     }
@@ -527,12 +562,16 @@ template<typename ChartType, typename... Args>
 
 [[nodiscard]] auto to_cpp_ohlc_sample(const CpOhlcSample &c_sample)
     -> std::expected<kernel::OhlcSample, CpStatus> {
+    auto label_res = copy_bounded_c_string(c_sample.m_label);
+    if (!label_res.has_value()) {
+        return std::unexpected(label_res.error());
+    }
     kernel::OhlcSample sample{
         .m_open = c_sample.m_open,
         .m_high = c_sample.m_high,
         .m_low = c_sample.m_low,
         .m_close = c_sample.m_close,
-        .m_label = c_str_to_string(c_sample.m_label),
+        .m_label = std::move(label_res.value()),
     };
     if (!sample.IsValid()) {
         return std::unexpected(record_error(
@@ -572,9 +611,13 @@ template<typename ChartType, typename... Args>
         return std::unexpected(record_error(CP_STATUS_NON_FINITE_DATA,
                                             "Pie slice magnitude must be finite and >= 0.0."));
     }
+    auto label_res = copy_bounded_c_string(c_slice.m_label);
+    if (!label_res.has_value()) {
+        return std::unexpected(label_res.error());
+    }
 
     kernel::PieSliceSpec slice{};
-    slice.m_label = c_str_to_string(c_slice.m_label);
+    slice.m_label = std::move(label_res.value());
     slice.m_value = c_slice.m_value;
     if (c_slice.m_has_custom_color) {
         slice.m_custom_color = to_cpp_color(c_slice.m_custom_color);
@@ -666,8 +709,14 @@ template<typename ChartType, typename... Args>
     if (c_opts.m_has_custom_color) {
         opts.m_custom_color = to_cpp_color(c_opts.m_custom_color);
     }
-    if ((c_opts.m_series_name != nullptr) && (c_opts.m_series_name[0] != '\0')) {
-        opts.m_series_name = std::string{c_opts.m_series_name};
+    if (c_opts.m_series_name != nullptr) {
+        auto name_res = copy_bounded_c_string(c_opts.m_series_name);
+        if (!name_res.has_value()) {
+            return std::unexpected(name_res.error());
+        }
+        if (!name_res->empty()) {
+            opts.m_series_name = std::move(name_res.value());
+        }
     }
     return opts;
 }
@@ -784,6 +833,7 @@ CpStatus CpChartBuildFrame(CpChartHandle chart,
         if (!VP_RES.has_value()) {
             return VP_RES.error();
         }
+        out_frame_list->InvalidateCommandCache();
         const auto BUILD_RES = chart->m_chart->BuildFrame(VP_RES.value(), out_frame_list->m_frame);
         if (!BUILD_RES.has_value()) {
             return chartplus::ffi_internal::map_chart_error(BUILD_RES.error());
@@ -855,30 +905,27 @@ CpStatus CpDecimateLttb(const CpDataPoint2D *source,
             return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
                                                          "dest and out_written must not be NULL.");
         }
-        const auto SRC_RES = chartplus::ffi_internal::convert_c_points_2d(source, source_count);
+        if (dest_cap > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+            return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                         "dest_cap exceeds safety limit.");
+        }
+        const auto SRC_RES = chartplus::ffi_internal::view_c_points_2d(source, source_count);
         if (!SRC_RES.has_value()) {
             return SRC_RES.error();
         }
 
-        std::vector<chartplus::ds::DataPoint2D> cpp_dest(dest_cap);
-        const auto DEC_RES = chartplus::kernel::Decimator::DecimateLttb(
-            std::span<const chartplus::ds::DataPoint2D>{SRC_RES.value()},
-            std::span<chartplus::ds::DataPoint2D>{cpp_dest},
-            target_count);
+        const std::span<chartplus::ds::DataPoint2D> DEST_SPAN{
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+            reinterpret_cast<chartplus::ds::DataPoint2D *>(dest),
+            dest_cap,
+        };
+        const auto DEC_RES =
+            chartplus::kernel::Decimator::DecimateLttb(SRC_RES.value(), DEST_SPAN, target_count);
         if (!DEC_RES.has_value()) {
             return chartplus::ffi_internal::map_decimation_error(DEC_RES.error());
         }
 
-        const std::size_t WRITTEN = DEC_RES.value();
-        const std::span<CpDataPoint2D> OUT_SPAN{dest, WRITTEN};
-        for (const std::size_t IDX : std::views::iota(0UZ, WRITTEN)) {
-            const chartplus::ds::DataPoint2D &PT = cpp_dest.at(IDX);
-            OUT_SPAN[IDX] = CpDataPoint2D{
-                .m_x = PT.m_x,
-                .m_y = PT.m_y,
-            };
-        }
-        *out_written = WRITTEN;
+        *out_written = DEC_RES.value();
         return CP_STATUS_OK;
     });
 }
@@ -894,30 +941,27 @@ CpStatus CpDecimateMinMax(const CpDataPoint2D *source,
             return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
                                                          "dest and out_written must not be NULL.");
         }
-        const auto SRC_RES = chartplus::ffi_internal::convert_c_points_2d(source, source_count);
+        if (dest_cap > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+            return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                         "dest_cap exceeds safety limit.");
+        }
+        const auto SRC_RES = chartplus::ffi_internal::view_c_points_2d(source, source_count);
         if (!SRC_RES.has_value()) {
             return SRC_RES.error();
         }
 
-        std::vector<chartplus::ds::DataPoint2D> cpp_dest(dest_cap);
-        const auto DEC_RES = chartplus::kernel::Decimator::DecimateMinMax(
-            std::span<const chartplus::ds::DataPoint2D>{SRC_RES.value()},
-            std::span<chartplus::ds::DataPoint2D>{cpp_dest},
-            bucket_count);
+        const std::span<chartplus::ds::DataPoint2D> DEST_SPAN{
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+            reinterpret_cast<chartplus::ds::DataPoint2D *>(dest),
+            dest_cap,
+        };
+        const auto DEC_RES =
+            chartplus::kernel::Decimator::DecimateMinMax(SRC_RES.value(), DEST_SPAN, bucket_count);
         if (!DEC_RES.has_value()) {
             return chartplus::ffi_internal::map_decimation_error(DEC_RES.error());
         }
 
-        const std::size_t WRITTEN = DEC_RES.value();
-        const std::span<CpDataPoint2D> OUT_SPAN{dest, WRITTEN};
-        for (const std::size_t IDX : std::views::iota(0UZ, WRITTEN)) {
-            const chartplus::ds::DataPoint2D &PT = cpp_dest.at(IDX);
-            OUT_SPAN[IDX] = CpDataPoint2D{
-                .m_x = PT.m_x,
-                .m_y = PT.m_y,
-            };
-        }
-        *out_written = WRITTEN;
+        *out_written = DEC_RES.value();
         return CP_STATUS_OK;
     });
 }
@@ -930,13 +974,12 @@ CpStatus CpComputeSeriesStats(const CpDataPoint2D *source,
             return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
                                                          "out_stats must not be NULL.");
         }
-        const auto SRC_RES = chartplus::ffi_internal::convert_c_points_2d(source, source_count);
+        const auto SRC_RES = chartplus::ffi_internal::view_c_points_2d(source, source_count);
         if (!SRC_RES.has_value()) {
             return SRC_RES.error();
         }
 
-        const auto STATS_RES = chartplus::kernel::Decimator::ComputeSeriesStats(
-            std::span<const chartplus::ds::DataPoint2D>{SRC_RES.value()});
+        const auto STATS_RES = chartplus::kernel::Decimator::ComputeSeriesStats(SRC_RES.value());
         if (!STATS_RES.has_value()) {
             return chartplus::ffi_internal::map_decimation_error(STATS_RES.error());
         }
@@ -985,15 +1028,13 @@ CpStatus CpChartLineAddSeries(CpChartHandle chart,
         if (!spec_res.has_value()) {
             return spec_res.error();
         }
-        const auto PTS_RES = chartplus::ffi_internal::convert_c_points_2d(points, point_count);
+        const auto PTS_RES = chartplus::ffi_internal::view_c_points_2d(points, point_count);
         if (!PTS_RES.has_value()) {
             return PTS_RES.error();
         }
 
         const auto ADD_RES =
-            line_res.value()->AddSeries(std::move(spec_res.value()),
-                                        std::span<const chartplus::ds::DataPoint2D>{
-                                            PTS_RES.value()});
+            line_res.value()->AddSeries(std::move(spec_res.value()), PTS_RES.value());
         if (!ADD_RES.has_value()) {
             return chartplus::ffi_internal::map_chart_error(ADD_RES.error());
         }
@@ -1013,13 +1054,12 @@ CpStatus CpChartLineUpdateSeriesData(CpChartHandle chart,
         if (!line_res.has_value()) {
             return line_res.error();
         }
-        const auto PTS_RES = chartplus::ffi_internal::convert_c_points_2d(points, point_count);
+        const auto PTS_RES = chartplus::ffi_internal::view_c_points_2d(points, point_count);
         if (!PTS_RES.has_value()) {
             return PTS_RES.error();
         }
 
-        const auto UPD_RES = line_res.value()->UpdateSeriesData(
-            series_idx, std::span<const chartplus::ds::DataPoint2D>{PTS_RES.value()});
+        const auto UPD_RES = line_res.value()->UpdateSeriesData(series_idx, PTS_RES.value());
         if (!UPD_RES.has_value()) {
             return chartplus::ffi_internal::map_chart_error(UPD_RES.error());
         }
@@ -1061,13 +1101,12 @@ CpStatus CpChartLinePushLiveSamples(CpChartHandle chart,
         if (!line_res.has_value()) {
             return line_res.error();
         }
-        const auto PTS_RES = chartplus::ffi_internal::convert_c_points_2d(points, point_count);
+        const auto PTS_RES = chartplus::ffi_internal::view_c_points_2d(points, point_count);
         if (!PTS_RES.has_value()) {
             return PTS_RES.error();
         }
 
-        const auto PUSH_RES = line_res.value()->PushLiveSamples(
-            series_idx, std::span<const chartplus::ds::DataPoint2D>{PTS_RES.value()});
+        const auto PUSH_RES = line_res.value()->PushLiveSamples(series_idx, PTS_RES.value());
         if (!PUSH_RES.has_value()) {
             return chartplus::ffi_internal::map_chart_error(PUSH_RES.error());
         }
@@ -1200,15 +1239,13 @@ CpStatus CpChartScatterAddSeries(CpChartHandle chart,
         if (!spec_res.has_value()) {
             return spec_res.error();
         }
-        const auto PTS_RES = chartplus::ffi_internal::convert_c_points_2d(points, point_count);
+        const auto PTS_RES = chartplus::ffi_internal::view_c_points_2d(points, point_count);
         if (!PTS_RES.has_value()) {
             return PTS_RES.error();
         }
 
         const auto ADD_RES =
-            scatter_res.value()->AddSeries(std::move(spec_res.value()),
-                                           std::span<const chartplus::ds::DataPoint2D>{
-                                               PTS_RES.value()});
+            scatter_res.value()->AddSeries(std::move(spec_res.value()), PTS_RES.value());
         if (!ADD_RES.has_value()) {
             return chartplus::ffi_internal::map_chart_error(ADD_RES.error());
         }
@@ -1228,13 +1265,12 @@ CpStatus CpChartScatterUpdateSeriesData(CpChartHandle chart,
         if (!scatter_res.has_value()) {
             return scatter_res.error();
         }
-        const auto PTS_RES = chartplus::ffi_internal::convert_c_points_2d(points, point_count);
+        const auto PTS_RES = chartplus::ffi_internal::view_c_points_2d(points, point_count);
         if (!PTS_RES.has_value()) {
             return PTS_RES.error();
         }
 
-        const auto UPD_RES = scatter_res.value()->UpdateSeriesData(
-            series_idx, std::span<const chartplus::ds::DataPoint2D>{PTS_RES.value()});
+        const auto UPD_RES = scatter_res.value()->UpdateSeriesData(series_idx, PTS_RES.value());
         if (!UPD_RES.has_value()) {
             return chartplus::ffi_internal::map_chart_error(UPD_RES.error());
         }
@@ -1674,6 +1710,10 @@ CpStatus CpChartCandlestickSetSamples(CpChartHandle chart,
         if (!candle_res.has_value()) {
             return candle_res.error();
         }
+        if (sample_count > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+            return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                         "sample_count exceeds safety limit.");
+        }
         if (sample_count > 0U && samples == nullptr) {
             return chartplus::ffi_internal::record_error(
                 CP_STATUS_NULL_POINTER, "samples must not be NULL when sample_count > 0.");
@@ -1829,6 +1869,10 @@ CpStatus CpChartPieSetSlices(CpChartHandle chart,
         if (!pie_res.has_value()) {
             return pie_res.error();
         }
+        if (slice_count > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+            return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                         "slice_count exceeds safety limit.");
+        }
         if (slice_count > 0U && slices == nullptr) {
             return chartplus::ffi_internal::record_error(
                 CP_STATUS_NULL_POINTER, "slices must not be NULL when slice_count > 0.");
@@ -1925,10 +1969,13 @@ CpStatus CpChartHeatmapSetMatrix(CpChartHandle chart,
         if (!hm_res.has_value()) {
             return hm_res.error();
         }
-        if (rows == 0U || cols == 0U || value_count != (rows * cols)) {
+        const auto TOTAL_CELLS = chartplus::utilities::checked_mul_size(rows, cols);
+        if (rows == 0U || cols == 0U || !TOTAL_CELLS.has_value() ||
+            *TOTAL_CELLS > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY ||
+            value_count != *TOTAL_CELLS) {
             return chartplus::ffi_internal::record_error(
                 CP_STATUS_INVALID_ARGUMENT,
-                "rows and cols must be > 0 and value_count must equal rows * cols.");
+                "rows and cols must be > 0 and value_count must safely equal rows * cols.");
         }
         if (row_major_values == nullptr) {
             return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
@@ -2108,6 +2155,10 @@ CpStatus CpChartHistogramSetSamples(CpChartHandle chart,
             return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
                                                          "samples must not be NULL.");
         }
+        if (sample_count > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+            return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                         "sample_count exceeds safety limit.");
+        }
         const auto HIST_RES =
             chartplus::ffi_internal::unwrap_chart_as<chartplus::kernel::ChartHistogram>(
                 chart, CP_CHART_HISTOGRAM);
@@ -2119,7 +2170,6 @@ CpStatus CpChartHistogramSetSamples(CpChartHandle chart,
         if (!SET_RES.has_value()) {
             return chartplus::ffi_internal::map_chart_error(SET_RES.error());
         }
-        chart->m_histogram_samples.assign(SRC_SPAN.begin(), SRC_SPAN.end());
         return CP_STATUS_OK;
     });
 }
@@ -2136,12 +2186,9 @@ CpStatus CpChartHistogramAppendSample(CpChartHandle chart, double sample) {
             return chartplus::ffi_internal::record_error(CP_STATUS_NON_FINITE_DATA,
                                                          "Histogram sample must be finite.");
         }
-        chart->m_histogram_samples.push_back(sample);
-        const auto SET_RES =
-            HIST_RES.value()->SetSamples(std::span<const double>{chart->m_histogram_samples});
-        if (!SET_RES.has_value()) {
-            chart->m_histogram_samples.pop_back();
-            return chartplus::ffi_internal::map_chart_error(SET_RES.error());
+        const auto APP_RES = HIST_RES.value()->AppendSample(sample);
+        if (!APP_RES.has_value()) {
+            return chartplus::ffi_internal::map_chart_error(APP_RES.error());
         }
         return CP_STATUS_OK;
     });
@@ -2155,6 +2202,10 @@ CpStatus CpChartHistogramAppendSamples(CpChartHandle chart,
             return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
                                                          "samples is NULL while sample_count > 0.");
         }
+        if (sample_count > chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY) [[unlikely]] {
+            return chartplus::ffi_internal::record_error(CP_STATUS_INVALID_ARGUMENT,
+                                                         "sample_count exceeds safety limit.");
+        }
         const auto HIST_RES =
             chartplus::ffi_internal::unwrap_chart_as<chartplus::kernel::ChartHistogram>(
                 chart, CP_CHART_HISTOGRAM);
@@ -2165,16 +2216,15 @@ CpStatus CpChartHistogramAppendSamples(CpChartHandle chart,
             return CP_STATUS_OK;
         }
         const std::span<const double> NEW_SPAN{samples, sample_count};
-        const std::size_t PREV_SIZE = chart->m_histogram_samples.size();
-        chart->m_histogram_samples.insert(chart->m_histogram_samples.end(),
-                                          NEW_SPAN.begin(),
-                                          NEW_SPAN.end());
-
-        const auto SET_RES =
-            HIST_RES.value()->SetSamples(std::span<const double>{chart->m_histogram_samples});
-        if (!SET_RES.has_value()) {
-            chart->m_histogram_samples.resize(PREV_SIZE);
-            return chartplus::ffi_internal::map_chart_error(SET_RES.error());
+        for (const double VAL : NEW_SPAN) {
+            if (!std::isfinite(VAL)) [[unlikely]] {
+                return chartplus::ffi_internal::map_chart_error(
+                    chartplus::kernel::ChartError::INVALID_CONFIG);
+            }
+        }
+        const auto APP_RES = HIST_RES.value()->AppendSamples(NEW_SPAN);
+        if (!APP_RES.has_value()) {
+            return chartplus::ffi_internal::map_chart_error(APP_RES.error());
         }
         return CP_STATUS_OK;
     });
@@ -2276,8 +2326,7 @@ CpStatus CpChartClearData(CpChartHandle chart) {
                     chart.ClearMatrix();
                 });
             case CP_CHART_HISTOGRAM:
-                return clear_chart_as<chartplus::kernel::ChartHistogram>(chart, [&](auto &hist) {
-                    chart->m_histogram_samples.clear();
+                return clear_chart_as<chartplus::kernel::ChartHistogram>(chart, [](auto &hist) {
                     hist.ClearSamples();
                 });
             case CP_CHART_MAX_ENUM:

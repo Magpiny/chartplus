@@ -15,11 +15,13 @@
 #include "chartplus/geometry/viewport.hpp"
 #include "chartplus/kernel/projection_3d.hpp"
 #include "chartplus/kernel/theme.hpp"
+#include "chartplus/utilities/sanitize.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <ranges>
 #include <utility>
 
@@ -225,7 +227,10 @@ struct ScalarRange {
     if ((cell_rect.m_width < 22.0) || (cell_rect.m_height < 14.0)) {
         return {};
     }
-    const std::string LABEL = std::format("{:.2g}", raw_value);
+    std::array<char, 48> label_buf{};
+    const auto FMT_RES = std::format_to_n(label_buf.data(), label_buf.size(), "{:.2g}", raw_value);
+    const auto WRITTEN = static_cast<std::size_t>(std::distance(label_buf.data(), FMT_RES.out));
+    const std::string_view LABEL{label_buf.data(), WRITTEN};
     const geometry::ScreenPoint CENTER_PT{
         .m_x_coord = cell_rect.m_left + (cell_rect.m_width * 0.5),
         .m_y_coord = cell_rect.m_top + (cell_rect.m_height * 0.5),
@@ -336,7 +341,9 @@ auto ChartHeatmap::SetMatrix(std::size_t rows,
     if ((rows == 0U) || (cols == 0U)) {
         return std::unexpected(ChartError::INVALID_CONFIG);
     }
-    if ((row_major_values.size() != (rows * cols)) || !are_matrix_values_finite(row_major_values)) {
+    const auto TOTAL_CELLS = utilities::checked_mul_size(rows, cols);
+    if (!TOTAL_CELLS || !utilities::checked_mul_size(*TOTAL_CELLS, sizeof(double)) ||
+        (row_major_values.size() != *TOTAL_CELLS) || !are_matrix_values_finite(row_major_values)) {
         return std::unexpected(ChartError::INVALID_CONFIG);
     }
 

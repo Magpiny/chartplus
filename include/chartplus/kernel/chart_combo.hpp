@@ -132,6 +132,7 @@ private:
     std::vector<CategoricalSeriesSpec> m_column_series;
     std::vector<ComboLineSeriesSpec> m_line_series;
     std::vector<LegendEntry> m_legend_entries;
+    mutable std::vector<geometry::ScreenPoint> m_screen_scratch;
 };
 
 }  // namespace chartplus::kernel

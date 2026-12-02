@@ -14,6 +14,7 @@
 #include "chartplus/utilities/sanitize.hpp"
 #include <boost/lockfree/spsc_queue.hpp>
 
+#include <limits>
 #include <stdexcept>
 
 namespace chartplus::ds {
@@ -28,7 +29,9 @@ SpscTelemetryQueue::SpscTelemetryQueue(std::size_t capacity) {
     if (capacity == 0U) {
         throw std::invalid_argument("SpscTelemetryQueue: capacity must be greater than zero");
     }
-    if (!utilities::checked_mul_size(capacity, sizeof(DataPoint2D))) {
+    const auto RING_SLOTS = utilities::checked_add_size(capacity, 1U);
+    if (!RING_SLOTS || capacity > (std::numeric_limits<std::size_t>::max() / 2U) ||
+        !utilities::checked_mul_size(*RING_SLOTS, sizeof(DataPoint2D))) {
         throw std::invalid_argument("SpscTelemetryQueue: capacity byte size overflow");
     }
     m_impl = std::make_unique<Impl>(capacity);
@@ -43,13 +46,16 @@ auto SpscTelemetryQueue::TryPush(const DataPoint2D &point) noexcept
     if (!point.IsFinite()) [[unlikely]] {
         return std::unexpected(QueueError::INVALID_SAMPLE);
     }
-    if (!m_impl->m_queue.push(point)) [[unlikely]] {
+    if (m_impl == nullptr || !m_impl->m_queue.push(point)) [[unlikely]] {
         return std::unexpected(QueueError::FULL);
     }
     return {};
 }
 
 auto SpscTelemetryQueue::TryPop() noexcept -> std::expected<DataPoint2D, QueueError> {
+    if (m_impl == nullptr) [[unlikely]] {
+        return std::unexpected(QueueError::EMPTY);
+    }
     DataPoint2D sample{};
     if (!m_impl->m_queue.pop(sample)) [[unlikely]] {
         return std::unexpected(QueueError::EMPTY);
@@ -58,22 +64,30 @@ auto SpscTelemetryQueue::TryPop() noexcept -> std::expected<DataPoint2D, QueueEr
 }
 
 std::size_t SpscTelemetryQueue::DrainTo(std::span<DataPoint2D> destination) noexcept {
-    if (destination.empty()) [[unlikely]] {
+    if (m_impl == nullptr || destination.empty()) [[unlikely]] {
         return 0U;
     }
     return m_impl->m_queue.pop(destination.data(), destination.size());
 }
 
 std::size_t SpscTelemetryQueue::ReadAvailable() const noexcept {
+    if (m_impl == nullptr) [[unlikely]] {
+        return 0U;
+    }
     return m_impl->m_queue.read_available();
 }
 
 std::size_t SpscTelemetryQueue::WriteAvailable() const noexcept {
+    if (m_impl == nullptr) [[unlikely]] {
+        return 0U;
+    }
     return m_impl->m_queue.write_available();
 }
 
 void SpscTelemetryQueue::Reset() noexcept {
-    m_impl->m_queue.reset();
+    if (m_impl != nullptr) {
+        m_impl->m_queue.reset();
+    }
 }
 
 }  // namespace chartplus::ds

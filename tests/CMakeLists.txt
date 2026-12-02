@@ -50,6 +50,22 @@ add_test(
     COMMAND chartplus_kernel_tests
 )
 
+add_executable(chartplus_extended_charts_tests
+    extended_charts_tests.cpp
+)
+
+target_link_libraries(chartplus_extended_charts_tests PRIVATE
+    chartplus::core
+)
+
+chartplus_apply_compiler_flags(chartplus_extended_charts_tests)
+chartplus_apply_sanitizers(chartplus_extended_charts_tests)
+
+add_test(
+    NAME chartplus_extended_charts_tests
+    COMMAND chartplus_extended_charts_tests
+)
+
 if(CHARTPLUS_BUILD_FFI)
     add_executable(chartplus_ffi_tests
         ffi_tests.cpp

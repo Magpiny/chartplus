@@ -157,28 +157,24 @@ private:
                         double mapped_min_x,
                         double mapped_max_x,
                         double mapped_min_y,
-                        double mapped_max_y) noexcept;
+                        double mapped_max_y,
+                        double plot_left,
+                        double plot_bottom,
+                        double pixel_scale_x,
+                        double pixel_scale_y) noexcept;
 
     Viewport m_viewport;
     DataBounds m_bounds;
-    ScaleType m_x_scale{
-        ScaleType::LINEAR,
-    };
-    ScaleType m_y_scale{
-        ScaleType::LINEAR,
-    };
-    double m_mapped_min_x{
-        0.0,
-    };
-    double m_mapped_max_x{
-        1.0,
-    };
-    double m_mapped_min_y{
-        0.0,
-    };
-    double m_mapped_max_y{
-        1.0,
-    };
+    ScaleType m_x_scale = ScaleType::LINEAR;
+    ScaleType m_y_scale = ScaleType::LINEAR;
+    double m_mapped_min_x = 0.0;
+    double m_mapped_max_x = 1.0;
+    double m_mapped_min_y = 0.0;
+    double m_mapped_max_y = 1.0;
+    double m_plot_left = 0.0;
+    double m_plot_bottom = 1.0;
+    double m_pixel_scale_x = 1.0;
+    double m_pixel_scale_y = 1.0;
 };
 
 }  // namespace chartplus::geometry

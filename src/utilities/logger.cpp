@@ -11,9 +11,11 @@
 
 #include "chartplus/utilities/logger.hpp"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <iterator>
@@ -54,31 +56,53 @@ struct LevelPresentation {
     std::FILE *m_stream;
 };
 
-#ifndef _WIN32
-#ifdef __linux__
-/// @brief Scans a NUL-delimited environment block for a non-empty NO_COLOR entry.
-[[nodiscard]] bool chunk_has_non_empty_no_color(std::string_view env_chunk) noexcept {
-    constexpr std::string_view TARGET_PREFIX = "NO_COLOR=";
-    std::size_t entry_start = 0U;
-
-    while (entry_start < env_chunk.size()) {
-        const std::size_t NULL_POS = env_chunk.find('\0', entry_start);
-        const std::size_t ENTRY_END =
-            (NULL_POS == std::string_view::npos) ? env_chunk.size() : NULL_POS;
-        const std::string_view ENTRY_VIEW = env_chunk.substr(entry_start, ENTRY_END - entry_start);
-
-        if (ENTRY_VIEW.starts_with(TARGET_PREFIX)) {
-            return ENTRY_VIEW.size() > TARGET_PREFIX.size();
+#if !defined(_WIN32) && defined(__linux__)
+/// @brief Scans /proc/self/environ without fixed-buffer truncation for a non-empty NO_COLOR entry.
+[[nodiscard]] bool read_linux_no_color_env() noexcept {
+    try {
+        std::ifstream environ_file("/proc/self/environ", std::ios::binary);
+        if (!environ_file.is_open()) {
+            return false;
         }
-        if (NULL_POS == std::string_view::npos) {
-            break;
+
+        constexpr std::string_view TARGET_PREFIX = "NO_COLOR=";
+        std::string entry{};
+        while (std::getline(environ_file, entry, '\0')) {
+            const std::string_view ENTRY_VIEW = entry;
+            if (ENTRY_VIEW.starts_with(TARGET_PREFIX)) {
+                return ENTRY_VIEW.size() > TARGET_PREFIX.size();
+            }
         }
-        entry_start = NULL_POS + 1U;
+    } catch (...) {
+        return false;
     }
     return false;
 }
 #endif
-#endif
+
+[[nodiscard]] bool contains_control_bytes(std::string_view text) noexcept {
+    return std::ranges::any_of(text, [](char chr) noexcept {
+        const auto BYTE = static_cast<unsigned char>(chr);
+        return (BYTE < 0x20U) || (BYTE == 0x7FU);
+    });
+}
+
+/// @brief Scrubs ASCII control characters and ESC sequences to prevent terminal log injection.
+[[nodiscard]] std::string sanitize_control_bytes(std::string_view text) {
+    std::string sanitized{};
+    sanitized.reserve(text.size());
+    for (const char CHR : text) {
+        const auto BYTE = static_cast<unsigned char>(CHR);
+        if (CHR == '\t' || CHR == '\n' || CHR == '\r') {
+            sanitized.push_back(' ');
+        } else if ((BYTE < 0x20U) || (BYTE == 0x7FU)) {
+            sanitized.push_back('?');
+        } else {
+            sanitized.push_back(CHR);
+        }
+    }
+    return sanitized;
+}
 
 [[nodiscard]] LevelPresentation get_level_presentation(LogLevel level) noexcept {
     switch (level) {
@@ -112,36 +136,30 @@ struct LevelPresentation {
     };
 }
 
-[[nodiscard]] bool is_no_color_env_set() noexcept {
+[[nodiscard]] bool query_no_color_env_once() noexcept {
 #ifdef _WIN32
     std::array<char, 8> env_buffer{};
     const DWORD CHAR_COUNT = GetEnvironmentVariableA("NO_COLOR",
                                                      env_buffer.data(),
                                                      static_cast<DWORD>(env_buffer.size()));
     return CHAR_COUNT > 0UL;
-#else
-#ifdef __linux__
-    std::ifstream environ_file("/proc/self/environ", std::ios::binary);
-    if (!environ_file.is_open()) {
-        return false;
-    }
-
-    std::array<char, 8192> raw_buffer{};
-    environ_file.read(raw_buffer.data(), static_cast<std::streamsize>(raw_buffer.size()));
-    const std::streamsize BYTES_READ = environ_file.gcount();
-    if (BYTES_READ <= 0) {
-        return false;
-    }
-
-    const std::string_view ENV_CHUNK(raw_buffer.data(), static_cast<std::size_t>(BYTES_READ));
-    return chunk_has_non_empty_no_color(ENV_CHUNK);
+#elifdef __linux__
+    return read_linux_no_color_env();
+#elif defined(__APPLE__) || defined(__unix__)
+    // Queried once during C++11 thread-safe static local initialization on Darwin/BSD
+    const char *env_val = std::getenv("NO_COLOR");  // NOLINT(concurrency-mt-unsafe)
+    return (env_val != nullptr) && (*env_val != '\0');
 #else
     return false;
 #endif
-#endif
 }
 
-[[nodiscard]] bool is_interactive_tty(std::FILE *stream_ptr) noexcept {
+[[nodiscard]] bool is_no_color_env_set() noexcept {
+    static const bool S_NO_COLOR_SET = query_no_color_env_once();
+    return S_NO_COLOR_SET;
+}
+
+[[nodiscard]] bool query_interactive_tty_once(std::FILE *stream_ptr) noexcept {
     if (stream_ptr == nullptr) [[unlikely]] {
         return false;
     }
@@ -166,6 +184,18 @@ struct LevelPresentation {
 #endif
 }
 
+[[nodiscard]] bool is_interactive_tty(std::FILE *stream_ptr) noexcept {
+    if (stream_ptr == stdout) {
+        static const bool S_STDOUT_TTY = query_interactive_tty_once(stdout);
+        return S_STDOUT_TTY;
+    }
+    if (stream_ptr == stderr) {
+        static const bool S_STDERR_TTY = query_interactive_tty_once(stderr);
+        return S_STDERR_TTY;
+    }
+    return query_interactive_tty_once(stream_ptr);
+}
+
 [[nodiscard]] bool should_use_color(ColorMode mode, std::FILE *stream_ptr) noexcept {
     switch (mode) {
         case ColorMode::ALWAYS:
@@ -179,29 +209,34 @@ struct LevelPresentation {
 }
 
 [[nodiscard]] std::string_view format_timestamp(std::array<char, 16> &buffer) noexcept {
-    const auto NOW = std::chrono::system_clock::now();
-    const auto SECS = std::chrono::floor<std::chrono::seconds>(NOW);
-    const auto MILLIS = std::chrono::duration_cast<std::chrono::milliseconds>(NOW - SECS).count();
-    const std::time_t RAW_TIME = std::chrono::system_clock::to_time_t(SECS);
+    try {
+        const auto NOW = std::chrono::system_clock::now();
+        const auto SECS = std::chrono::floor<std::chrono::seconds>(NOW);
+        const auto MILLIS =
+            std::chrono::duration_cast<std::chrono::milliseconds>(NOW - SECS).count();
+        const std::time_t RAW_TIME = std::chrono::system_clock::to_time_t(SECS);
 
-    std::tm local_tm{};
+        std::tm local_tm{};
 #ifdef _WIN32
-    localtime_s(&local_tm, &RAW_TIME);
+        localtime_s(&local_tm, &RAW_TIME);
 #else
-    localtime_r(&RAW_TIME, &local_tm);
+        localtime_r(&RAW_TIME, &local_tm);
 #endif
 
-    const auto RESULT = std::format_to_n(buffer.data(),
-                                         buffer.size() - 1U,
-                                         "{:02}:{:02}:{:02}.{:03}",
-                                         local_tm.tm_hour,
-                                         local_tm.tm_min,
-                                         local_tm.tm_sec,
-                                         MILLIS);
-    *RESULT.out = '\0';
+        const auto RESULT = std::format_to_n(buffer.data(),
+                                             buffer.size() - 1U,
+                                             "{:02}:{:02}:{:02}.{:03}",
+                                             local_tm.tm_hour,
+                                             local_tm.tm_min,
+                                             local_tm.tm_sec,
+                                             MILLIS);
+        *RESULT.out = '\0';
 
-    const auto LENGTH = static_cast<std::size_t>(std::distance(buffer.begin(), RESULT.out));
-    return std::string_view{buffer.data(), LENGTH};
+        const auto LENGTH = static_cast<std::size_t>(std::distance(buffer.data(), RESULT.out));
+        return std::string_view{buffer.data(), LENGTH};
+    } catch (...) {
+        return "00:00:00.000";
+    }
 }
 
 }  // namespace
@@ -225,6 +260,12 @@ ColorMode Logger::GetColorMode() noexcept {
 void Logger::WriteFormatted(LogLevel level, std::string_view fmt, std::format_args args) {
     const LevelPresentation PRES = get_level_presentation(level);
     const std::string FORMATTED_MSG = std::vformat(fmt, args);
+    std::string scrubbed_storage{};
+    std::string_view safe_msg = FORMATTED_MSG;
+    if (contains_control_bytes(safe_msg)) [[unlikely]] {
+        scrubbed_storage = sanitize_control_bytes(safe_msg);
+        safe_msg = scrubbed_storage;
+    }
 
     std::array<char, 16> time_buf{};
     const std::string_view TIMESTAMP = format_timestamp(time_buf);
@@ -241,10 +282,10 @@ void Logger::WriteFormatted(LogLevel level, std::string_view fmt, std::format_ar
                      PRES.m_tag,
                      COLOR_RESET,
                      PRES.m_text_color,
-                     FORMATTED_MSG,
+                     safe_msg,
                      COLOR_RESET);
     } else {
-        std::println(PRES.m_stream, "[{}] {} {}", TIMESTAMP, PRES.m_tag, FORMATTED_MSG);
+        std::println(PRES.m_stream, "[{}] {} {}", TIMESTAMP, PRES.m_tag, safe_msg);
     }
 
     if (level == LogLevel::ERROR) [[unlikely]] {

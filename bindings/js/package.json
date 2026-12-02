@@ -1,0 +1,46 @@
+{
+  "name": "chartplusjs",
+  "version": "0.1.0",
+  "description": "High-performance deterministic C++23 & WebAssembly charting engine for browsers and Workers",
+  "license": "Apache-2.0",
+  "author": "Wanjare <samuelwanjare@protonmail.com>",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./wasm": {
+      "import": "./wasm-dist/chartplus_wasm.js"
+    }
+  },
+  "files": [
+    "dist",
+    "wasm-dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build:wasm": "emcmake cmake -S ../.. -B ../../build/wasm -DCMAKE_BUILD_TYPE=Release -DCHARTPLUS_BUILD_WASM=ON -DCHARTPLUS_BUILD_WX=OFF -DCHARTPLUS_BUILD_FFI=OFF -DCHARTPLUS_BUILD_TESTS=OFF -DCHARTPLUS_BUILD_EXAMPLES=OFF && cmake --build ../../build/wasm --target chartplus_wasm -j",
+    "build:ts": "tsup",
+    "build": "npm run build:wasm && npm run build:ts",
+    "typecheck": "tsc --noEmit",
+    "dev": "vite --open",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "esbuild@0.25.12": true
+  }
+}

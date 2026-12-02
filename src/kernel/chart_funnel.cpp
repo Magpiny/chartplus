@@ -1,0 +1,346 @@
+// /////////////////////////////////////////////////////////////////////////////
+// Name:        src/kernel/chart_funnel.cpp
+// Purpose:     Implementation of 2D & 3D Operations & Conversion Funnel kernel
+// Author:      Wanjare <samuelwanjare@protonmail.com>
+// Created:     2026-12-02
+// Copyright:   (c) 2026 Magpiny. All rights reserved.
+// Licence:     Apache-2.0
+// /////////////////////////////////////////////////////////////////////////////
+
+// SPDX-License-Identifier: Apache-2.0
+
+#include "chartplus/kernel/chart_funnel.hpp"
+
+#include "chartplus/geometry/viewport.hpp"
+#include "chartplus/kernel/axis_scale.hpp"
+#include "chartplus/kernel/projection_3d.hpp"
+#include "chartplus/kernel/theme.hpp"
+#include "chartplus/utilities/color_ramp.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <format>
+#include <iterator>
+#include <ranges>
+#include <string_view>
+#include <utility>
+
+namespace chartplus::kernel {
+
+namespace {
+
+[[nodiscard]] render::ColorRgba resolve_stage_color(const FunnelStageSpec &stage,
+                                                    const ChartTheme &theme,
+                                                    std::size_t idx) noexcept {
+    return stage.m_custom_color.value_or(theme.SeriesColor(idx));
+}
+
+[[nodiscard]] render::ColorRgba to_render_rgba(utilities::RgbaColor util_color) noexcept {
+    return render::ColorRgba::Rgba(util_color.m_red,
+                                   util_color.m_green,
+                                   util_color.m_blue,
+                                   util_color.m_alpha);
+}
+
+[[nodiscard]] double compute_stage_width_ratio(double value,
+                                               double max_val,
+                                               double min_neck_ratio) noexcept {
+    const double RAW_RATIO = (max_val > 1e-12) ? std::clamp(value / max_val, 0.0, 1.0) : 0.0;
+    return min_neck_ratio + (RAW_RATIO * (1.0 - min_neck_ratio));
+}
+
+}  // namespace
+
+ChartFunnel::ChartFunnel(ChartConfig config, FunnelOptions options) noexcept
+    : IChartBase(std::move(config)), m_options(options) {
+    ChartConfig adjusted = GetConfig();
+    adjusted.m_show_grid = false;
+    SetConfig(std::move(adjusted));
+}
+
+auto ChartFunnel::SetOptions(FunnelOptions options) -> std::expected<void, ChartError> {
+    if (!std::isfinite(options.m_min_neck_ratio) || options.m_min_neck_ratio < 0.05 ||
+        options.m_min_neck_ratio > 0.50 || !std::isfinite(options.m_stage_gap_px) ||
+        options.m_stage_gap_px < 0.0) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    m_options = options;
+    return {};
+}
+
+auto ChartFunnel::SetStages(std::span<const FunnelStageSpec> stages)
+    -> std::expected<void, ChartError> {
+    if (!std::ranges::all_of(stages, &FunnelStageSpec::IsValid)) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    m_stages.assign(stages.begin(), stages.end());
+    RebuildLegendEntries();
+    return {};
+}
+
+auto ChartFunnel::AddStage(FunnelStageSpec stage) -> std::expected<std::size_t, ChartError> {
+    if (!stage.IsValid()) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    const std::size_t NEW_IDX = m_stages.size();
+    m_stages.push_back(std::move(stage));
+    RebuildLegendEntries();
+    return NEW_IDX;
+}
+
+void ChartFunnel::ClearStages() noexcept {
+    m_stages.clear();
+    m_legend_entries.clear();
+}
+
+void ChartFunnel::RebuildLegendEntries() {
+    const ChartTheme THEME = ChartTheme::FromPreset(GetConfig().m_theme_preset);
+    m_legend_entries.clear();
+    m_legend_entries.reserve(m_stages.size());
+    for (std::size_t idx = 0U; idx < m_stages.size(); ++idx) {
+        const FunnelStageSpec &stage = m_stages.at(idx);
+        m_legend_entries.push_back(LegendEntry{
+            .m_label = stage.m_label,
+            .m_color = resolve_stage_color(stage, THEME, idx),
+            .m_visible = true,
+        });
+    }
+}
+
+auto ChartFunnel::ComputePrimaryBounds() const -> std::expected<geometry::DataBounds, ChartError> {
+    if (m_stages.empty()) [[unlikely]] {
+        return std::unexpected(ChartError::EMPTY_SERIES);
+    }
+    double max_val = 0.0;
+    for (const FunnelStageSpec &stage : m_stages) {
+        max_val = std::max(max_val, stage.m_value);
+    }
+    if (max_val <= 0.0) [[unlikely]] {
+        return std::unexpected(ChartError::EMPTY_SERIES);
+    }
+    const auto BOUNDS_RES = geometry::DataBounds::Create(-1.0, 1.0, -1.0, 1.0);
+    if (!BOUNDS_RES) [[unlikely]] {
+        return std::unexpected(ChartError::GEOMETRY_FAILURE);
+    }
+    return *BOUNDS_RES;
+}
+
+[[nodiscard]] static auto emit_funnel_stage_3d_bevels(const geometry::ScreenPoint &top_l,
+                                                      const geometry::ScreenPoint &top_r,
+                                                      const geometry::ScreenPoint &bot_r,
+                                                      render::ColorRgba color,
+                                                      const Projection3D &projection,
+                                                      render::FrameList &frame)
+    -> std::expected<void, ChartError> {
+    const double DEPTH = projection.Config().m_depth_pixels * 0.45;
+    const geometry::ScreenPoint BACK_TR = projection.ProjectPoint(top_r, DEPTH);
+    const geometry::ScreenPoint BACK_BR = projection.ProjectPoint(bot_r, DEPTH);
+    const geometry::ScreenPoint BACK_TL = projection.ProjectPoint(top_l, DEPTH);
+
+    const std::array<geometry::ScreenPoint, 4U> SIDE_QUAD{
+        top_r,
+        BACK_TR,
+        BACK_BR,
+        bot_r,
+    };
+    const std::array<geometry::ScreenPoint, 4U> TOP_QUAD{
+        top_l,
+        BACK_TL,
+        BACK_TR,
+        top_r,
+    };
+    const render::FillStyle SIDE_FILL{
+        .m_color = ChartTheme::AdjustBrightness(color, 0.70),
+        .m_mode = render::FillMode::SOLID,
+    };
+    const render::FillStyle TOP_FILL{
+        .m_color = ChartTheme::AdjustBrightness(color, 1.18),
+        .m_mode = render::FillMode::SOLID,
+    };
+    const render::StrokeStyle EDGE{
+        .m_color = ChartTheme::AdjustBrightness(color, 0.55),
+        .m_width = 0.85,
+        .m_dash = render::LineDashStyle::SOLID,
+    };
+    if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{SIDE_QUAD}, SIDE_FILL, EDGE) ||
+        !frame.PushPolygon(std::span<const geometry::ScreenPoint>{TOP_QUAD}, TOP_FILL, EDGE))
+        [[unlikely]] {
+        return std::unexpected(ChartError::RENDER_FAILURE);
+    }
+    return {};
+}
+
+[[nodiscard]] static auto emit_funnel_stage_label(const FunnelStageSpec &stage,
+                                                  double top_value,
+                                                  double max_val,
+                                                  geometry::ScreenPoint center_pt,
+                                                  render::ColorRgba stage_color,
+                                                  const FunnelOptions &options,
+                                                  const ChartFrameContext &ctx,
+                                                  render::FrameList &frame)
+    -> std::expected<void, ChartError> {
+    std::array<char, 128> text_buf{};
+    std::array<char, 32> val_buf{};
+    const double PCT = (stage.m_value / top_value) * 100.0;
+    const std::string_view VAL_VIEW =
+        AxisScale::FormatTickValueTo(std::span<char>{val_buf}, stage.m_value, max_val * 0.1);
+    std::string_view label_view{};
+    if (options.m_show_values && options.m_show_conversion_pct) {
+        const auto FMT = std::format_to_n(
+            text_buf.data(), text_buf.size(), "{}  {} ({:.1f}%)", stage.m_label, VAL_VIEW, PCT);
+        const auto LEN = static_cast<std::size_t>(std::distance(text_buf.data(), FMT.out));
+        label_view = std::string_view{text_buf.data(), LEN};
+    } else if (options.m_show_values) {
+        const auto FMT =
+            std::format_to_n(text_buf.data(), text_buf.size(), "{}  {}", stage.m_label, VAL_VIEW);
+        const auto LEN = static_cast<std::size_t>(std::distance(text_buf.data(), FMT.out));
+        label_view = std::string_view{text_buf.data(), LEN};
+    } else {
+        label_view = stage.m_label;
+    }
+
+    if (label_view.empty()) {
+        return {};
+    }
+    const render::ColorRgba TEXT_COLOR =
+        to_render_rgba(utilities::contrasting_text_color(utilities::RgbaColor{
+            .m_red = stage_color.m_red,
+            .m_green = stage_color.m_green,
+            .m_blue = stage_color.m_blue,
+            .m_alpha = 255U,
+        }));
+    if (!frame.PushText(center_pt,
+                        label_view,
+                        ctx.m_theme.m_axis_label_font_pt,
+                        TEXT_COLOR,
+                        render::TextAlign::CENTER,
+                        render::TextBaseline::MIDDLE)) [[unlikely]] {
+        return std::unexpected(ChartError::RENDER_FAILURE);
+    }
+    return {};
+}
+
+auto ChartFunnel::RenderPlotContent(const ChartFrameContext &ctx, render::FrameList &frame) const
+    -> std::expected<void, ChartError> {
+    if (m_stages.empty()) [[unlikely]] {
+        return std::unexpected(ChartError::EMPTY_SERIES);
+    }
+
+    double max_val = 0.0;
+    for (const FunnelStageSpec &stage : m_stages) {
+        max_val = std::max(max_val, stage.m_value);
+    }
+    if (max_val <= 0.0) [[unlikely]] {
+        return std::unexpected(ChartError::EMPTY_SERIES);
+    }
+
+    const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
+
+    // Paint clean canvas backdrop over Cartesian axis chrome
+    const render::FillStyle CANVAS_FILL{
+        .m_color = ctx.m_theme.m_background_color,
+        .m_mode = render::FillMode::SOLID,
+    };
+    const render::StrokeStyle NO_STROKE{
+        .m_color = render::ColorRgba::TRANSPARENT,
+        .m_width = 0.0,
+        .m_dash = render::LineDashStyle::SOLID,
+    };
+    if (!frame.PushRect(PLOT_RECT, CANVAS_FILL, NO_STROKE)) [[unlikely]] {
+        return std::unexpected(ChartError::RENDER_FAILURE);
+    }
+
+    const std::size_t STAGE_COUNT = m_stages.size();
+    const double PAD_X = 24.0;
+    const double PAD_Y = 14.0;
+    const double MAX_W = std::max(40.0, PLOT_RECT.m_width - (2.0 * PAD_X));
+    const double AVAIL_H = std::max(24.0, PLOT_RECT.m_height - (2.0 * PAD_Y));
+    const double TOTAL_GAPS =
+        m_options.m_stage_gap_px * static_cast<double>(STAGE_COUNT > 0U ? STAGE_COUNT - 1U : 0U);
+    const double STAGE_H = std::max(8.0, (AVAIL_H - TOTAL_GAPS) / static_cast<double>(STAGE_COUNT));
+    const double CENTER_X = PLOT_RECT.m_left + (0.5 * PLOT_RECT.m_width);
+    const double TOP_VALUE = (m_stages.front().m_value > 0.0) ? m_stages.front().m_value : max_val;
+
+    for (std::size_t idx = 0U; idx < STAGE_COUNT; ++idx) {
+        const FunnelStageSpec &stage = m_stages.at(idx);
+        const double TOP_W =
+            MAX_W * compute_stage_width_ratio(stage.m_value, max_val, m_options.m_min_neck_ratio);
+        double bot_w = TOP_W;
+        if (m_options.m_style == FunnelStyle::TAPERED) {
+            if (idx + 1U < STAGE_COUNT) {
+                bot_w = MAX_W * compute_stage_width_ratio(m_stages.at(idx + 1U).m_value,
+                                                          max_val,
+                                                          m_options.m_min_neck_ratio);
+            } else {
+                bot_w = std::max(MAX_W * m_options.m_min_neck_ratio, TOP_W * 0.78);
+            }
+        }
+
+        const double Y_TOP = PLOT_RECT.m_top + PAD_Y +
+                             (static_cast<double>(idx) * (STAGE_H + m_options.m_stage_gap_px));
+        const double Y_BOT = Y_TOP + STAGE_H;
+
+        const geometry::ScreenPoint TOP_L{
+            .m_x_coord = CENTER_X - (0.5 * TOP_W),
+            .m_y_coord = Y_TOP,
+        };
+        const geometry::ScreenPoint TOP_R{
+            .m_x_coord = CENTER_X + (0.5 * TOP_W),
+            .m_y_coord = Y_TOP,
+        };
+        const geometry::ScreenPoint BOT_R{
+            .m_x_coord = CENTER_X + (0.5 * bot_w),
+            .m_y_coord = Y_BOT,
+        };
+        const geometry::ScreenPoint BOT_L{
+            .m_x_coord = CENTER_X - (0.5 * bot_w),
+            .m_y_coord = Y_BOT,
+        };
+
+        const render::ColorRgba COLOR = resolve_stage_color(stage, ctx.m_theme, idx);
+
+        if (ctx.m_projection.Is3D()) {
+            if (const auto BEVEL_RES = emit_funnel_stage_3d_bevels(
+                    TOP_L, TOP_R, BOT_R, COLOR, ctx.m_projection, frame);
+                !BEVEL_RES) [[unlikely]] {
+                return std::unexpected(BEVEL_RES.error());
+            }
+        }
+
+        const std::array<geometry::ScreenPoint, 4U> STAGE_QUAD{
+            TOP_L,
+            TOP_R,
+            BOT_R,
+            BOT_L,
+        };
+        const render::FillStyle STAGE_FILL{
+            .m_color = COLOR,
+            .m_mode = render::FillMode::SOLID,
+        };
+        const render::StrokeStyle STAGE_STROKE{
+            .m_color = ChartTheme::AdjustBrightness(COLOR, 1.22),
+            .m_width = 1.2,
+            .m_dash = render::LineDashStyle::SOLID,
+        };
+        if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{STAGE_QUAD},
+                               STAGE_FILL,
+                               STAGE_STROKE)) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
+
+        const geometry::ScreenPoint LABEL_PT{
+            .m_x_coord = CENTER_X,
+            .m_y_coord = Y_TOP + (0.5 * STAGE_H),
+        };
+        if (const auto LBL_RES = emit_funnel_stage_label(
+                stage, TOP_VALUE, max_val, LABEL_PT, COLOR, m_options, ctx, frame);
+            !LBL_RES) [[unlikely]] {
+            return std::unexpected(LBL_RES.error());
+        }
+    }
+
+    return {};
+}
+
+}  // namespace chartplus::kernel

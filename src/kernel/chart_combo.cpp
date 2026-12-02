@@ -235,24 +235,24 @@ constexpr double COMBO_GROUP_GAP_RATIO = 0.12;
 }
 
 /// @brief Emits a translucent 2D area polygon between a combo line and the Y baseline.
-[[nodiscard]] auto emit_combo_area_2d(std::span<const geometry::ScreenPoint> screen_pts,
+[[nodiscard]] auto emit_combo_area_2d(std::vector<geometry::ScreenPoint> &screen_scratch,
                                       double base_y,
                                       render::ColorRgba color,
                                       std::uint8_t fill_alpha,
                                       render::FrameList &frame) -> std::expected<void, ChartError> {
-    if (screen_pts.size() < 2U) {
+    if (screen_scratch.size() < 2U) {
         return {};
     }
 
-    std::vector<geometry::ScreenPoint> poly_pts;
-    poly_pts.reserve(screen_pts.size() + 2U);
-    poly_pts.push_back(geometry::ScreenPoint{
-        .m_x_coord = screen_pts.front().m_x_coord,
+    const std::size_t ORIG_SIZE = screen_scratch.size();
+    const double FIRST_X = screen_scratch.front().m_x_coord;
+    const double LAST_X = screen_scratch.back().m_x_coord;
+    screen_scratch.push_back(geometry::ScreenPoint{
+        .m_x_coord = LAST_X,
         .m_y_coord = base_y,
     });
-    poly_pts.insert(poly_pts.end(), screen_pts.begin(), screen_pts.end());
-    poly_pts.push_back(geometry::ScreenPoint{
-        .m_x_coord = screen_pts.back().m_x_coord,
+    screen_scratch.push_back(geometry::ScreenPoint{
+        .m_x_coord = FIRST_X,
         .m_y_coord = base_y,
     });
 
@@ -266,9 +266,11 @@ constexpr double COMBO_GROUP_GAP_RATIO = 0.12;
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{poly_pts},
-                           AREA_FILL,
-                           NO_STROKE)) {
+    const auto RES = frame.PushPolygon(std::span<const geometry::ScreenPoint>{screen_scratch},
+                                       AREA_FILL,
+                                       NO_STROKE);
+    screen_scratch.resize(ORIG_SIZE);
+    if (!RES) {
         return std::unexpected(ChartError::RENDER_FAILURE);
     }
     return {};
@@ -390,21 +392,21 @@ constexpr double COMBO_GROUP_GAP_RATIO = 0.12;
                                             std::size_t palette_idx,
                                             bool has_secondary_axis,
                                             const ChartFrameContext &ctx,
+                                            std::vector<geometry::ScreenPoint> &screen_scratch,
                                             render::FrameList &frame)
     -> std::expected<void, ChartError> {
     if (!spec.m_visible || spec.m_values.empty()) {
         return {};
     }
 
-    // --- Highlighted selection placed here ---
     const bool USE_SEC = spec.m_use_secondary_y_axis && has_secondary_axis;
     const geometry::CoordinateTransform &xform =
         USE_SEC ? ctx.m_secondary_transform : ctx.m_primary_transform;
     const geometry::DataBounds &active_bounds =
         USE_SEC ? ctx.m_secondary_bounds : ctx.m_primary_bounds;
 
-    std::vector<geometry::ScreenPoint> screen_pts;
-    screen_pts.reserve(spec.m_values.size());
+    screen_scratch.clear();
+    screen_scratch.reserve(spec.m_values.size() + 2U);
 
     for (const auto &[CAT_IDX, val] : std::views::zip(std::views::iota(0UZ), spec.m_values)) {
         const auto SCREEN_PT = xform.DataToScreen(ds::DataPoint2D{
@@ -414,7 +416,7 @@ constexpr double COMBO_GROUP_GAP_RATIO = 0.12;
         if (!SCREEN_PT) {
             return std::unexpected(ChartError::GEOMETRY_FAILURE);
         }
-        screen_pts.push_back(*SCREEN_PT);
+        screen_scratch.push_back(*SCREEN_PT);
     }
 
     const double CLAMPED_ZERO_Y = std::clamp(0.0, active_bounds.MinY(), active_bounds.MaxY());
@@ -429,19 +431,25 @@ constexpr double COMBO_GROUP_GAP_RATIO = 0.12;
 
     const render::ColorRgba COLOR =
         spec.m_custom_color.value_or(ctx.m_theme.SeriesColor(palette_idx));
-    const std::span<const geometry::ScreenPoint> PTS_SPAN{screen_pts};
 
     if (ctx.m_projection.Is3D()) {
-        return emit_combo_line_3d(PTS_SPAN, spec.m_mode, BASE_Y, COLOR, ctx, frame);
+        return emit_combo_line_3d(std::span<const geometry::ScreenPoint>{screen_scratch},
+                                  spec.m_mode,
+                                  BASE_Y,
+                                  COLOR,
+                                  ctx,
+                                  frame);
     }
 
     if (spec.m_mode == LineSeriesMode::AREA_FILLED) {
-        if (const auto AREA_RES =
-                emit_combo_area_2d(PTS_SPAN, BASE_Y, COLOR, ctx.m_theme.m_area_fill_alpha, frame);
+        if (const auto AREA_RES = emit_combo_area_2d(
+                screen_scratch, BASE_Y, COLOR, ctx.m_theme.m_area_fill_alpha, frame);
             !AREA_RES) {
             return std::unexpected(AREA_RES.error());
         }
     }
+
+    const std::span<const geometry::ScreenPoint> PTS_SPAN{screen_scratch};
 
     if (PTS_SPAN.size() >= 2U) {
         const double STROKE_W =
@@ -738,8 +746,12 @@ auto ChartCombo::RenderPlotContent(const ChartFrameContext &ctx, render::FrameLi
     const bool HAS_SEC_AXIS = GetConfig().m_has_secondary_y_axis;
 
     for (std::size_t line_idx = 0U; line_idx < m_line_series.size(); ++line_idx) {
-        if (const auto LINE_RES = render_single_combo_line(
-                m_line_series.at(line_idx), PALETTE_OFFSET + line_idx, HAS_SEC_AXIS, ctx, frame);
+        if (const auto LINE_RES = render_single_combo_line(m_line_series.at(line_idx),
+                                                           PALETTE_OFFSET + line_idx,
+                                                           HAS_SEC_AXIS,
+                                                           ctx,
+                                                           m_screen_scratch,
+                                                           frame);
             !LINE_RES) {
             return std::unexpected(LINE_RES.error());
         }

@@ -17,8 +17,10 @@
 #include "chartplus/kernel/theme.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <numeric>
 #include <ranges>
 #include <utility>
@@ -50,20 +52,29 @@ constexpr std::size_t MAX_BIN_COUNT = 256U;
     return std::sqrt(sq_diff_sum / static_cast<double>(samples.size() - 1U));
 }
 
-[[nodiscard]] double compute_sample_iqr(std::span<const double> samples) {
+[[nodiscard]] double compute_sample_iqr(std::span<const double> samples,
+                                        std::vector<double> &scratch) {
     if (samples.size() < 4U) {
         return 0.0;
     }
-    std::vector<double> sorted_samples(samples.begin(), samples.end());
-    std::ranges::sort(sorted_samples);
-    const std::size_t Q1_IDX = sorted_samples.size() / 4U;
-    const std::size_t Q3_IDX = (sorted_samples.size() * 3U) / 4U;
-    return sorted_samples.at(Q3_IDX) - sorted_samples.at(Q1_IDX);
+    scratch.assign(samples.begin(), samples.end());
+    const std::size_t Q1_IDX = scratch.size() / 4U;
+    const std::size_t Q3_IDX = (scratch.size() * 3U) / 4U;
+
+    const auto Q1_IT = scratch.begin() + static_cast<std::ptrdiff_t>(Q1_IDX);
+    std::ranges::nth_element(scratch, Q1_IT);
+    const double Q1_VAL = *Q1_IT;
+
+    const auto Q3_IT = scratch.begin() + static_cast<std::ptrdiff_t>(Q3_IDX);
+    std::ranges::nth_element(Q1_IT, scratch.end(), Q3_IT);
+    const double Q3_VAL = *Q3_IT;
+    return Q3_VAL - Q1_VAL;
 }
 
 [[nodiscard]] std::size_t resolve_bin_count(std::span<const double> samples,
                                             double domain_span,
-                                            const HistogramOptions &options) {
+                                            const HistogramOptions &options,
+                                            std::vector<double> &iqr_scratch) {
     if (domain_span <= 0.0) {
         return 1U;
     }
@@ -86,7 +97,7 @@ constexpr std::size_t MAX_BIN_COUNT = 256U;
             break;
         }
         case HistogramBinMethod::FREEDMAN_DIACONIS: {
-            const double IQR = compute_sample_iqr(samples);
+            const double IQR = compute_sample_iqr(samples, iqr_scratch);
             const double BIN_WIDTH = (2.0 * IQR) / CUBE_ROOT_N;
             raw_bins = (BIN_WIDTH > 0.0)
                            ? static_cast<std::size_t>(std::ceil(domain_span / BIN_WIDTH))
@@ -184,8 +195,13 @@ constexpr std::size_t MAX_BIN_COUNT = 256U;
     if ((bin.m_count == 0U) || (front_rect.m_width < 18.0)) {
         return {};
     }
-    const std::string LABEL =
-        normalize_density ? std::format("{:.2f}", bin.m_density) : std::format("{}", bin.m_count);
+    std::array<char, 48> label_buf{};
+    const auto FMT_RES =
+        normalize_density
+            ? std::format_to_n(label_buf.data(), label_buf.size(), "{:.2f}", bin.m_density)
+            : std::format_to_n(label_buf.data(), label_buf.size(), "{}", bin.m_count);
+    const auto WRITTEN = static_cast<std::size_t>(std::distance(label_buf.data(), FMT_RES.out));
+    const std::string_view LABEL{label_buf.data(), WRITTEN};
     const geometry::ScreenPoint ANCHOR_PT{
         .m_x_coord = front_rect.m_left + (front_rect.m_width * 0.5),
         .m_y_coord = front_rect.m_top - 4.0,
@@ -226,9 +242,32 @@ auto ChartHistogram::SetSamples(std::span<const double> samples)
     return {};
 }
 
+auto ChartHistogram::AppendSample(double sample) -> std::expected<void, ChartError> {
+    if (!std::isfinite(sample)) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    m_samples.push_back(sample);
+    RecomputeBins();
+    return {};
+}
+
+auto ChartHistogram::AppendSamples(std::span<const double> samples)
+    -> std::expected<void, ChartError> {
+    if (samples.empty()) {
+        return {};
+    }
+    if (!are_samples_finite(samples)) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    m_samples.insert(m_samples.end(), samples.begin(), samples.end());
+    RecomputeBins();
+    return {};
+}
+
 void ChartHistogram::ClearSamples() noexcept {
     m_samples.clear();
     m_bins.clear();
+    m_iqr_scratch.clear();
 }
 
 void ChartHistogram::RebuildLegendEntries() {
@@ -265,7 +304,7 @@ void ChartHistogram::RecomputeBins() {
         return;
     }
 
-    const std::size_t BIN_COUNT = resolve_bin_count(m_samples, RAW_SPAN, m_options);
+    const std::size_t BIN_COUNT = resolve_bin_count(m_samples, RAW_SPAN, m_options, m_iqr_scratch);
     const double BIN_WIDTH = RAW_SPAN / static_cast<double>(BIN_COUNT);
     m_bins.reserve(BIN_COUNT);
 

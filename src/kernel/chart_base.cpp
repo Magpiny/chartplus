@@ -69,19 +69,67 @@ constexpr double AXIS_TITLE_PAD_PX = 6.0;
     return truncated;
 }
 
-[[nodiscard]] std::vector<std::string> split_tooltip_lines(std::string_view text) {
-    std::vector<std::string> lines{};
+struct TooltipMetrics {
+    std::size_t m_line_count = 0U;
+    double m_max_width_px = 0.0;
+};
+
+[[nodiscard]] TooltipMetrics measure_tooltip_text(std::string_view text, double font_pt) noexcept {
+    TooltipMetrics metrics{};
     std::size_t start = 0U;
     while (start <= text.size()) {
         const std::size_t NEWLINE_POS = text.find('\n', start);
         if (NEWLINE_POS == std::string_view::npos) {
-            lines.emplace_back(text.substr(start));
+            const std::string_view LINE_VIEW = text.substr(start);
+            metrics.m_max_width_px =
+                std::max(metrics.m_max_width_px, estimate_text_width_px(LINE_VIEW, font_pt));
+            ++metrics.m_line_count;
             break;
         }
-        lines.emplace_back(text.substr(start, NEWLINE_POS - start));
+        const std::string_view LINE_VIEW = text.substr(start, NEWLINE_POS - start);
+        metrics.m_max_width_px =
+            std::max(metrics.m_max_width_px, estimate_text_width_px(LINE_VIEW, font_pt));
+        ++metrics.m_line_count;
         start = NEWLINE_POS + 1U;
     }
-    return lines;
+    return metrics;
+}
+
+[[nodiscard]] auto emit_tooltip_text_lines(std::string_view text,
+                                           double text_x,
+                                           double start_y,
+                                           double line_h,
+                                           double font_pt,
+                                           render::ColorRgba text_color,
+                                           render::FrameList &frame)
+    -> std::expected<void, ChartError> {
+    std::size_t start = 0U;
+    double cursor_y = start_y;
+    while (start <= text.size()) {
+        const std::size_t NEWLINE_POS = text.find('\n', start);
+        const std::string_view LINE_VIEW = (NEWLINE_POS == std::string_view::npos)
+                                               ? text.substr(start)
+                                               : text.substr(start, NEWLINE_POS - start);
+        const geometry::ScreenPoint LINE_ANCHOR{
+            .m_x_coord = text_x,
+            .m_y_coord = cursor_y,
+        };
+        if (const auto RES = frame.PushText(LINE_ANCHOR,
+                                            LINE_VIEW,
+                                            font_pt,
+                                            text_color,
+                                            render::TextAlign::LEFT,
+                                            render::TextBaseline::MIDDLE);
+            !RES) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
+        if (NEWLINE_POS == std::string_view::npos) {
+            break;
+        }
+        cursor_y += line_h;
+        start = NEWLINE_POS + 1U;
+    }
+    return {};
 }
 
 [[nodiscard]] bool is_viewport_usable(const geometry::Viewport &viewport) noexcept {
@@ -659,6 +707,7 @@ LegendLayout ChartBase::ComputeLegendLayout(const geometry::Viewport &base_viewp
     }
 
     if (config.m_show_legend && !entries.empty()) {
+        layout.m_items.reserve(std::min<std::size_t>(entries.size(), 24U));
         const double ROW_H =
             std::max(LEGEND_SWATCH_SIZE_PX, estimate_line_height_px(scaled_theme.m_legend_font_pt));
         const double MAX_ITEM_LABEL_W = std::max(48.0, (AVAILABLE_WIDTH * 0.45) - 24.0);
@@ -1033,7 +1082,14 @@ auto ChartBase::RenderHeaderAndLegend(const LegendLayout &legend_layout,
     }
 
     if (legend_layout.m_overflow_count > 0U) {
-        const std::string OVERFLOW_LABEL = std::format("+{} more", legend_layout.m_overflow_count);
+        std::array<char, 32> overflow_buf{};
+        const auto FMT_RES = std::format_to_n(overflow_buf.data(),
+                                              overflow_buf.size(),
+                                              "+{} more",
+                                              legend_layout.m_overflow_count);
+        const auto WRITTEN =
+            static_cast<std::size_t>(std::distance(overflow_buf.data(), FMT_RES.out));
+        const std::string_view OVERFLOW_LABEL{overflow_buf.data(), WRITTEN};
         if (const auto RES = frame.PushText(legend_layout.m_overflow_anchor,
                                             OVERFLOW_LABEL,
                                             scaled_theme.m_legend_font_pt,
@@ -1099,20 +1155,15 @@ auto ChartBase::RenderHoverOverlay(const ChartFrameContext &ctx, render::FrameLi
         return {};
     }
 
-    const std::vector<std::string> LINES = split_tooltip_lines(m_hover.m_readout_text);
     const double FONT_PT = ctx.m_theme.m_legend_font_pt;
     const double LINE_H = estimate_line_height_px(FONT_PT);
+    const TooltipMetrics METRICS = measure_tooltip_text(m_hover.m_readout_text, FONT_PT);
     constexpr double PAD_X = 8.0;
     constexpr double PAD_Y = 6.0;
     constexpr double CURSOR_OFFSET = 12.0;
 
-    double max_line_w = 0.0;
-    for (const std::string &line : LINES) {
-        max_line_w = std::max(max_line_w, estimate_text_width_px(line, FONT_PT));
-    }
-
-    const double BOX_W = max_line_w + (2.0 * PAD_X);
-    const double BOX_H = (static_cast<double>(LINES.size()) * LINE_H) + (2.0 * PAD_Y);
+    const double BOX_W = METRICS.m_max_width_px + (2.0 * PAD_X);
+    const double BOX_H = (static_cast<double>(METRICS.m_line_count) * LINE_H) + (2.0 * PAD_Y);
 
     double box_left = m_hover.m_cursor_pos.m_x_coord + CURSOR_OFFSET;
     if ((box_left + BOX_W) > PLOT_RECT.Right()) {
@@ -1141,25 +1192,14 @@ auto ChartBase::RenderHoverOverlay(const ChartFrameContext &ctx, render::FrameLi
         return std::unexpected(ChartError::RENDER_FAILURE);
     }
 
-    double text_y = box_top + PAD_Y + (0.5 * LINE_H);
-    for (const std::string &line : LINES) {
-        const geometry::ScreenPoint LINE_ANCHOR{
-            .m_x_coord = box_left + PAD_X,
-            .m_y_coord = text_y,
-        };
-        if (const auto RES = frame.PushText(LINE_ANCHOR,
-                                            line,
-                                            FONT_PT,
-                                            ctx.m_theme.m_legend_text_color,
-                                            render::TextAlign::LEFT,
-                                            render::TextBaseline::MIDDLE);
-            !RES) [[unlikely]] {
-            return std::unexpected(ChartError::RENDER_FAILURE);
-        }
-        text_y += LINE_H;
-    }
-
-    return {};
+    const double START_TEXT_Y = box_top + PAD_Y + (0.5 * LINE_H);
+    return emit_tooltip_text_lines(m_hover.m_readout_text,
+                                   box_left + PAD_X,
+                                   START_TEXT_Y,
+                                   LINE_H,
+                                   FONT_PT,
+                                   ctx.m_theme.m_legend_text_color,
+                                   frame);
 }
 
 }  // namespace chartplus::kernel

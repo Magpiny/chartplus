@@ -149,6 +149,12 @@ private:
     struct SeriesStorage {
         LineSeriesSpec m_spec{};
         std::vector<ds::DataPoint2D> m_points;
+        std::size_t m_start_offset = 0U;
+        bool m_is_x_sorted = true;
+
+        [[nodiscard]] std::span<const ds::DataPoint2D> ActiveSpan() const noexcept {
+            return std::span<const ds::DataPoint2D>{m_points}.subspan(m_start_offset);
+        }
     };
 
     void RebuildLegendEntries();

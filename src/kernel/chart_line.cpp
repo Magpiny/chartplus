@@ -31,14 +31,22 @@ constexpr double MARKER_BORDER_WIDTH = 1.2;
 constexpr std::uint8_t AREA_FILL_ALPHA_2D = 56U;
 constexpr std::uint8_t AREA_FILL_ALPHA_3D = 120U;
 constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
+constexpr std::size_t MIN_COMPACTION_SLACK = 64U;
+constexpr std::size_t MAX_COMPACTION_SLACK = 16384U;
+
+[[nodiscard]] std::size_t compute_compaction_slack(std::size_t max_retained) noexcept {
+    return std::clamp(max_retained / 2U, MIN_COMPACTION_SLACK, MAX_COMPACTION_SLACK);
+}
+
+[[nodiscard]] bool is_monotonic_non_decreasing_x(std::span<const ds::DataPoint2D> points) noexcept {
+    return std::ranges::all_of(points | std::views::adjacent<2>, [](const auto &pair_pts) noexcept {
+        const auto &[prev_pt, next_pt] = pair_pts;
+        return next_pt.m_x >= prev_pt.m_x;
+    });
+}
 
 [[nodiscard]] bool validate_series_points(std::span<const ds::DataPoint2D> points) noexcept {
-    for (const ds::DataPoint2D &PT : points) {
-        if (!PT.IsFinite()) [[unlikely]] {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::all_of(points, &ds::DataPoint2D::IsFinite);
 }
 
 [[nodiscard]] render::ColorRgba resolve_series_color(const LineSeriesSpec &spec,
@@ -148,15 +156,13 @@ constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
                                             const geometry::CoordinateTransform &transform,
                                             std::vector<geometry::ScreenPoint> &screen_scratch)
     -> std::expected<void, ChartError> {
-    screen_scratch.clear();
-    screen_scratch.reserve(data_points.size());
+    screen_scratch.reserve(data_points.size() + 2U);
+    screen_scratch.resize(data_points.size());
 
-    for (const ds::DataPoint2D &PT : data_points) {
-        const auto SCREEN_PT = transform.DataToScreen(PT);
-        if (!SCREEN_PT) [[unlikely]] {
-            return std::unexpected(ChartError::GEOMETRY_FAILURE);
-        }
-        screen_scratch.push_back(*SCREEN_PT);
+    const auto BATCH_RES =
+        transform.ProjectBatch(data_points, std::span<geometry::ScreenPoint>{screen_scratch});
+    if (!BATCH_RES) [[unlikely]] {
+        return std::unexpected(ChartError::GEOMETRY_FAILURE);
     }
     return {};
 }
@@ -176,23 +182,23 @@ constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
     return PLOT_RECT.Bottom();
 }
 
-[[nodiscard]] auto emit_area_2d(std::span<const geometry::ScreenPoint> screen_pts,
+[[nodiscard]] auto emit_area_2d(std::vector<geometry::ScreenPoint> &screen_scratch,
                                 double baseline_y,
                                 render::ColorRgba color,
                                 render::FrameList &frame) -> std::expected<void, ChartError> {
-    if (screen_pts.size() < 2U) {
+    if (screen_scratch.size() < 2U) {
         return {};
     }
 
-    std::vector<geometry::ScreenPoint> polygon_pts{};
-    polygon_pts.reserve(screen_pts.size() + 2U);
-    polygon_pts.insert(polygon_pts.end(), screen_pts.begin(), screen_pts.end());
-    polygon_pts.push_back(geometry::ScreenPoint{
-        .m_x_coord = screen_pts.back().m_x_coord,
+    const std::size_t ORIG_SIZE = screen_scratch.size();
+    const double FIRST_X = screen_scratch.front().m_x_coord;
+    const double LAST_X = screen_scratch.back().m_x_coord;
+    screen_scratch.push_back(geometry::ScreenPoint{
+        .m_x_coord = LAST_X,
         .m_y_coord = baseline_y,
     });
-    polygon_pts.push_back(geometry::ScreenPoint{
-        .m_x_coord = screen_pts.front().m_x_coord,
+    screen_scratch.push_back(geometry::ScreenPoint{
+        .m_x_coord = FIRST_X,
         .m_y_coord = baseline_y,
     });
 
@@ -206,10 +212,11 @@ constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
         .m_width = 0.0,
         .m_dash = render::LineDashStyle::SOLID,
     };
-    if (const auto RES = frame.PushPolygon(std::span<const geometry::ScreenPoint>{polygon_pts},
-                                           AREA_FILL,
-                                           NO_STROKE);
-        !RES) [[unlikely]] {
+    const auto RES = frame.PushPolygon(std::span<const geometry::ScreenPoint>{screen_scratch},
+                                       AREA_FILL,
+                                       NO_STROKE);
+    screen_scratch.resize(ORIG_SIZE);
+    if (!RES) [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
     }
     return {};
@@ -232,18 +239,18 @@ constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    for (const auto &[START_PT, END_PT] : screen_pts | std::views::adjacent<2>) {
-        const geometry::ScreenPoint TOP_LEFT = ctx.m_projection.ProjectPoint(START_PT, z_depth);
-        const geometry::ScreenPoint TOP_RIGHT = ctx.m_projection.ProjectPoint(END_PT, z_depth);
+    for (const auto &[start_pt, end_pt] : screen_pts | std::views::adjacent<2>) {
+        const geometry::ScreenPoint TOP_LEFT = ctx.m_projection.ProjectPoint(start_pt, z_depth);
+        const geometry::ScreenPoint TOP_RIGHT = ctx.m_projection.ProjectPoint(end_pt, z_depth);
         const geometry::ScreenPoint BOT_RIGHT = ctx.m_projection.ProjectPoint(
             geometry::ScreenPoint{
-                .m_x_coord = END_PT.m_x_coord,
+                .m_x_coord = end_pt.m_x_coord,
                 .m_y_coord = baseline_y,
             },
             z_depth);
         const geometry::ScreenPoint BOT_LEFT = ctx.m_projection.ProjectPoint(
             geometry::ScreenPoint{
-                .m_x_coord = START_PT.m_x_coord,
+                .m_x_coord = start_pt.m_x_coord,
                 .m_y_coord = baseline_y,
             },
             z_depth);
@@ -277,9 +284,9 @@ constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    for (const auto &[START_PT, END_PT] : screen_pts | std::views::adjacent<2>) {
+    for (const auto &[start_pt, end_pt] : screen_pts | std::views::adjacent<2>) {
         const Ribbon3DQuad RIBBON =
-            ctx.m_projection.BuildRibbonQuad(START_PT, END_PT, z_start, ribbon_depth, color);
+            ctx.m_projection.BuildRibbonQuad(start_pt, end_pt, z_start, ribbon_depth, color);
         const render::FillStyle RIBBON_FILL{
             .m_color = RIBBON.m_surface_color,
             .m_mode = render::FillMode::SOLID,
@@ -309,9 +316,9 @@ constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    for (const geometry::ScreenPoint &PT : screen_pts) {
+    for (const geometry::ScreenPoint &screen_pt : screen_pts) {
         const geometry::ScreenPoint RENDER_PT =
-            ctx.m_projection.Is3D() ? ctx.m_projection.ProjectPoint(PT, z_depth) : PT;
+            ctx.m_projection.Is3D() ? ctx.m_projection.ProjectPoint(screen_pt, z_depth) : screen_pt;
         if (const auto RES =
                 frame.PushCircle(RENDER_PT, MARKER_RADIUS_PX, MARKER_FILL, MARKER_STROKE);
             !RES) [[unlikely]] {
@@ -319,6 +326,118 @@ constexpr double LINE_3D_RIBBON_DEPTH_RATIO = 0.25;
         }
     }
     return {};
+}
+
+[[nodiscard]] auto emit_series_stroke_and_markers(
+    std::span<const geometry::ScreenPoint> screen_span,
+    const LineSeriesSpec &spec,
+    render::ColorRgba series_color,
+    double line_width,
+    double z_start,
+    double ribbon_depth,
+    const ChartFrameContext &ctx,
+    render::FrameList &frame) -> std::expected<void, ChartError> {
+    if (screen_span.size() >= 2U) {
+        if (ctx.m_projection.Is3D()) {
+            if (const auto RIBBON_RES = emit_line_3d_ribbon(
+                    screen_span, z_start, ribbon_depth, series_color, ctx, frame);
+                !RIBBON_RES) [[unlikely]] {
+                return std::unexpected(RIBBON_RES.error());
+            }
+        } else {
+            const render::StrokeStyle LINE_STROKE{
+                .m_color = series_color,
+                .m_width = line_width,
+                .m_dash = spec.m_dash_style,
+            };
+            if (const auto POLY_RES = frame.PushPolyline(screen_span, LINE_STROKE); !POLY_RES)
+                [[unlikely]] {
+                return std::unexpected(ChartError::RENDER_FAILURE);
+            }
+        }
+    }
+
+    if (spec.m_show_markers) {
+        if (const auto MARKER_RES =
+                emit_series_markers(screen_span, z_start, series_color, ctx, frame);
+            !MARKER_RES) [[unlikely]] {
+            return std::unexpected(MARKER_RES.error());
+        }
+    }
+    return {};
+}
+
+[[nodiscard]] std::optional<geometry::CoordinateTransform> resolve_hit_test_transform(
+    const geometry::Viewport &base_viewport,
+    const ChartConfig &cfg,
+    std::span<const LegendEntry> legend_entries,
+    const geometry::DataBounds &raw_bounds,
+    bool is_live_sliding,
+    const LiveStreamBoundsTracker &live_tracker,
+    std::size_t active_samples) {
+    const ChartTheme THEME =
+        ChartTheme::FromPreset(cfg.m_theme_preset)
+            .ScaledForViewport(base_viewport.TotalWidth(), base_viewport.TotalHeight());
+    const LegendLayout LEGEND =
+        ChartBase::ComputeLegendLayout(base_viewport, cfg, THEME, legend_entries);
+
+    constexpr double PT_TO_DIP = 96.0 / 72.0;
+    const double TITLE_LINE_H = THEME.m_axis_title_font_pt * PT_TO_DIP * 1.25;
+    geometry::Margins margins = base_viewport.GetMargins();
+    margins.m_top = std::max(margins.m_top, LEGEND.m_reserved_top_px);
+    if (!cfg.m_y_axis_title.empty()) {
+        margins.m_left += TITLE_LINE_H + 6.0;
+    }
+    if (!cfg.m_x_axis_title.empty()) {
+        margins.m_bottom += TITLE_LINE_H + 6.0;
+    }
+    if (cfg.m_has_secondary_y_axis) {
+        margins.m_right = std::max(margins.m_right, 54.0);
+        if (!cfg.m_secondary_y_axis_title.empty()) {
+            margins.m_right += TITLE_LINE_H + 6.0;
+        }
+    }
+    const Projection3D PROJECTION{cfg.m_projection_3d};
+    if (PROJECTION.Is3D()) {
+        const geometry::ScreenPoint DEPTH_SHIFT = PROJECTION.TotalDepthShift();
+        margins.m_right += std::max(0.0, DEPTH_SHIFT.m_x_coord);
+        margins.m_top += std::max(0.0, DEPTH_SHIFT.m_y_coord);
+    }
+
+    const auto EFF_VP = geometry::Viewport::Create(base_viewport.TotalWidth(),
+                                                   base_viewport.TotalHeight(),
+                                                   margins);
+    if (!EFF_VP) {
+        return std::nullopt;
+    }
+
+    AxisScaleConfig x_cfg = cfg.m_x_axis_config;
+    AxisScaleConfig y_cfg = cfg.m_y_axis_config;
+    if (is_live_sliding) {
+        const AdaptiveGridMetrics METRICS =
+            live_tracker.ComputeAdaptiveMetrics(active_samples,
+                                                raw_bounds.SpanY(),
+                                                THEME.m_axis_label_font_pt,
+                                                x_cfg.m_target_tick_count,
+                                                y_cfg.m_target_tick_count);
+        x_cfg.m_target_tick_count = METRICS.m_x_target_ticks;
+        x_cfg.m_snap_bounds_to_ticks = false;
+        y_cfg.m_target_tick_count = METRICS.m_y_target_ticks;
+    }
+
+    const auto SNAPPED_BOUNDS = AxisScale::ComputeNiceBounds(raw_bounds, x_cfg, y_cfg);
+    if (!SNAPPED_BOUNDS) {
+        return std::nullopt;
+    }
+
+    const auto TRANSFORM = geometry::CoordinateTransform::Create(*EFF_VP,
+                                                                 *SNAPPED_BOUNDS,
+                                                                 x_cfg.m_scale_type,
+                                                                 y_cfg.m_scale_type);
+    if (!TRANSFORM) {
+        return std::nullopt;
+    }
+    return *TRANSFORM;
 }
 
 }  // namespace
@@ -337,22 +456,25 @@ auto ChartLine::AddSeries(LineSeriesSpec spec, std::span<const ds::DataPoint2D> 
         return std::unexpected(ChartError::GEOMETRY_FAILURE);
     }
 
-    std::vector<ds::DataPoint2D> copied_points(points.begin(), points.end());
+    std::span<const ds::DataPoint2D> retained_view = points;
     if ((spec.m_max_retained_samples > 0U) &&
-        (copied_points.size() > spec.m_max_retained_samples)) {
-        const auto DROP_COUNT =
-            static_cast<std::ptrdiff_t>(copied_points.size() - spec.m_max_retained_samples);
-        copied_points.erase(copied_points.begin(), std::next(copied_points.begin(), DROP_COUNT));
+        (retained_view.size() > spec.m_max_retained_samples)) {
+        retained_view = retained_view.last(spec.m_max_retained_samples);
     }
 
+    std::vector<ds::DataPoint2D> copied_points(retained_view.begin(), retained_view.end());
+    const bool IS_SORTED = is_monotonic_non_decreasing_x(retained_view);
+
     if (spec.m_visible) {
-        m_live_tracker.ObserveSamples(std::span<const ds::DataPoint2D>{copied_points});
+        m_live_tracker.ObserveSamples(retained_view);
     }
 
     const std::size_t NEW_INDEX = m_series.size();
     m_series.push_back(SeriesStorage{
         .m_spec = std::move(spec),
         .m_points = std::move(copied_points),
+        .m_start_offset = 0U,
+        .m_is_x_sorted = IS_SORTED,
     });
     RebuildLegendEntries();
     return NEW_INDEX;
@@ -368,25 +490,27 @@ auto ChartLine::UpdateSeriesData(std::size_t series_idx, std::span<const ds::Dat
     }
 
     SeriesStorage &storage = m_series.at(series_idx);
-    storage.m_points.assign(points.begin(), points.end());
-
-    if ((storage.m_spec.m_max_retained_samples > 0U) &&
-        (storage.m_points.size() > storage.m_spec.m_max_retained_samples)) {
-        const auto DROP_COUNT = static_cast<std::ptrdiff_t>(storage.m_points.size() -
-                                                            storage.m_spec.m_max_retained_samples);
-        storage.m_points.erase(storage.m_points.begin(),
-                               std::next(storage.m_points.begin(), DROP_COUNT));
+    const std::size_t MAX_RETAINED = storage.m_spec.m_max_retained_samples;
+    std::span<const ds::DataPoint2D> retained_view = points;
+    if ((MAX_RETAINED > 0U) && (retained_view.size() > MAX_RETAINED)) {
+        retained_view = retained_view.last(MAX_RETAINED);
     }
 
+    storage.m_points.assign(retained_view.begin(), retained_view.end());
+    storage.m_start_offset = 0U;
+    storage.m_is_x_sorted = is_monotonic_non_decreasing_x(retained_view);
+
     if (storage.m_spec.m_visible) {
-        m_live_tracker.ObserveSamples(std::span<const ds::DataPoint2D>{storage.m_points});
+        m_live_tracker.ObserveSamples(retained_view);
     }
     return {};
 }
 
 auto ChartLine::PushLiveSample(std::size_t series_idx, const ds::DataPoint2D &point)
     -> std::expected<void, ChartError> {
-    const std::array<ds::DataPoint2D, 1U> SINGLE{point};
+    const std::array<ds::DataPoint2D, 1U> SINGLE{
+        point,
+    };
     return PushLiveSamples(series_idx, std::span<const ds::DataPoint2D>{SINGLE});
 }
 
@@ -403,19 +527,54 @@ auto ChartLine::PushLiveSamples(std::size_t series_idx, std::span<const ds::Data
     }
 
     SeriesStorage &storage = m_series.at(series_idx);
-    storage.m_points.insert(storage.m_points.end(), points.begin(), points.end());
-
-    if ((storage.m_spec.m_max_retained_samples > 0U) &&
-        (storage.m_points.size() > storage.m_spec.m_max_retained_samples)) {
-        const auto DROP_COUNT = static_cast<std::ptrdiff_t>(storage.m_points.size() -
-                                                            storage.m_spec.m_max_retained_samples);
-        storage.m_points.erase(storage.m_points.begin(),
-                               std::next(storage.m_points.begin(), DROP_COUNT));
-    }
-
     if (storage.m_spec.m_visible) {
         m_live_tracker.ObserveSamples(points);
     }
+
+    const std::size_t MAX_RETAINED = storage.m_spec.m_max_retained_samples;
+    if ((MAX_RETAINED > 0U) && (points.size() >= MAX_RETAINED)) {
+        const std::span<const ds::DataPoint2D> TAIL_VIEW = points.last(MAX_RETAINED);
+        storage.m_points.assign(TAIL_VIEW.begin(), TAIL_VIEW.end());
+        storage.m_start_offset = 0U;
+        storage.m_is_x_sorted = is_monotonic_non_decreasing_x(TAIL_VIEW);
+        return {};
+    }
+
+    const std::span<const ds::DataPoint2D> PREV_ACTIVE = storage.ActiveSpan();
+    const bool BATCH_SORTED = is_monotonic_non_decreasing_x(points);
+    const bool CONNECTS_SORTED =
+        PREV_ACTIVE.empty() || (points.front().m_x >= PREV_ACTIVE.back().m_x);
+
+    if (MAX_RETAINED > 0U) {
+        const std::size_t SLACK = compute_compaction_slack(MAX_RETAINED);
+        const std::size_t TARGET_CAP = MAX_RETAINED + SLACK;
+        if (storage.m_points.capacity() < TARGET_CAP &&
+            (PREV_ACTIVE.size() + points.size() > MAX_RETAINED)) {
+            storage.m_points.reserve(TARGET_CAP);
+        }
+    }
+
+    storage.m_points.insert(storage.m_points.end(), points.begin(), points.end());
+
+    const std::size_t ACTIVE_NOW = storage.m_points.size() - storage.m_start_offset;
+    if ((MAX_RETAINED > 0U) && (ACTIVE_NOW > MAX_RETAINED)) {
+        storage.m_start_offset += (ACTIVE_NOW - MAX_RETAINED);
+        const std::size_t SLACK = compute_compaction_slack(MAX_RETAINED);
+        if (storage.m_start_offset >= SLACK) {
+            const std::span<const ds::DataPoint2D> ACTIVE_WINDOW = storage.ActiveSpan();
+            std::ranges::copy(ACTIVE_WINDOW, storage.m_points.begin());
+            storage.m_points.resize(ACTIVE_WINDOW.size());
+            storage.m_start_offset = 0U;
+        }
+        if (storage.m_is_x_sorted && BATCH_SORTED && CONNECTS_SORTED) {
+            storage.m_is_x_sorted = true;
+        } else {
+            storage.m_is_x_sorted = is_monotonic_non_decreasing_x(storage.ActiveSpan());
+        }
+    } else {
+        storage.m_is_x_sorted = storage.m_is_x_sorted && BATCH_SORTED && CONNECTS_SORTED;
+    }
+
     return {};
 }
 
@@ -437,9 +596,9 @@ void ChartLine::ClearSeries() noexcept {
 
 std::size_t ChartLine::ActiveSampleCount() const noexcept {
     std::size_t max_count = 0U;
-    for (const SeriesStorage &STORAGE : m_series) {
-        if (STORAGE.m_spec.m_visible) {
-            max_count = std::max(max_count, STORAGE.m_points.size());
+    for (const SeriesStorage &storage : m_series) {
+        if (storage.m_spec.m_visible) {
+            max_count = std::max(max_count, storage.ActiveSpan().size());
         }
     }
     return max_count;
@@ -447,9 +606,10 @@ std::size_t ChartLine::ActiveSampleCount() const noexcept {
 
 auto ChartLine::ComputePrimaryBounds() const -> std::expected<geometry::DataBounds, ChartError> {
     m_visible_spans_scratch.clear();
-    for (const SeriesStorage &STORAGE : m_series) {
-        if (STORAGE.m_spec.m_visible && !STORAGE.m_points.empty()) {
-            m_visible_spans_scratch.emplace_back(STORAGE.m_points);
+    for (const SeriesStorage &storage : m_series) {
+        const std::span<const ds::DataPoint2D> ACTIVE_PTS = storage.ActiveSpan();
+        if (storage.m_spec.m_visible && !ACTIVE_PTS.empty()) {
+            m_visible_spans_scratch.push_back(ACTIVE_PTS);
         }
     }
 
@@ -475,16 +635,17 @@ auto ChartLine::RenderPlotContent(const ChartFrameContext &ctx, render::FrameLis
     const double SERIES_STEP_Z =
         m_series.empty() ? 0.0 : (TOTAL_DEPTH / static_cast<double>(m_series.size()));
 
-    for (const auto &[SERIES_IDX, STORAGE] : std::views::zip(std::views::iota(0UZ), m_series)) {
-        if (!STORAGE.m_spec.m_visible || STORAGE.m_points.empty()) {
+    for (const auto &[SERIES_IDX, storage] : std::views::zip(std::views::iota(0UZ), m_series)) {
+        const std::span<const ds::DataPoint2D> ACTIVE_PTS = storage.ActiveSpan();
+        if (!storage.m_spec.m_visible || ACTIVE_PTS.empty()) {
             continue;
         }
 
         const std::span<const ds::DataPoint2D> VISIBLE_SPAN =
-            slice_visible_x_window(std::span<const ds::DataPoint2D>{STORAGE.m_points},
-                                   ctx.m_primary_bounds);
+            storage.m_is_x_sorted ? slice_visible_x_window(ACTIVE_PTS, ctx.m_primary_bounds)
+                                  : ACTIVE_PTS;
         const std::span<const ds::DataPoint2D> RENDER_SPAN =
-            decimate_for_render(VISIBLE_SPAN, STORAGE.m_spec, m_decimation_scratch);
+            decimate_for_render(VISIBLE_SPAN, storage.m_spec, m_decimation_scratch);
 
         if (const auto PROJ_RES =
                 project_points_to_screen(RENDER_SPAN, ctx.m_primary_transform, m_screen_scratch);
@@ -493,47 +654,36 @@ auto ChartLine::RenderPlotContent(const ChartFrameContext &ctx, render::FrameLis
         }
 
         const render::ColorRgba SERIES_COLOR =
-            resolve_series_color(STORAGE.m_spec, ctx.m_theme, SERIES_IDX);
-        const double LINE_WIDTH = resolve_series_width(STORAGE.m_spec, ctx.m_theme);
+            resolve_series_color(storage.m_spec, ctx.m_theme, SERIES_IDX);
+        const double LINE_WIDTH = resolve_series_width(storage.m_spec, ctx.m_theme);
         const double Z_START = static_cast<double>(SERIES_IDX) * SERIES_STEP_Z;
-        const std::span<const geometry::ScreenPoint> SCREEN_SPAN{m_screen_scratch};
 
-        if (STORAGE.m_spec.m_mode == LineSeriesMode::AREA_FILLED) {
+        if (storage.m_spec.m_mode == LineSeriesMode::AREA_FILLED) {
             const auto AREA_RES =
                 ctx.m_projection.Is3D()
-                    ? emit_area_3d(SCREEN_SPAN, BASELINE_Y, Z_START, SERIES_COLOR, ctx, frame)
-                    : emit_area_2d(SCREEN_SPAN, BASELINE_Y, SERIES_COLOR, frame);
+                    ? emit_area_3d(std::span<const geometry::ScreenPoint>{m_screen_scratch},
+                                   BASELINE_Y,
+                                   Z_START,
+                                   SERIES_COLOR,
+                                   ctx,
+                                   frame)
+                    : emit_area_2d(m_screen_scratch, BASELINE_Y, SERIES_COLOR, frame);
             if (!AREA_RES) [[unlikely]] {
                 return std::unexpected(AREA_RES.error());
             }
         }
 
-        if (SCREEN_SPAN.size() >= 2U) {
-            if (ctx.m_projection.Is3D()) {
-                if (const auto RIBBON_RES = emit_line_3d_ribbon(
-                        SCREEN_SPAN, Z_START, RIBBON_DEPTH, SERIES_COLOR, ctx, frame);
-                    !RIBBON_RES) [[unlikely]] {
-                    return std::unexpected(RIBBON_RES.error());
-                }
-            } else {
-                const render::StrokeStyle LINE_STROKE{
-                    .m_color = SERIES_COLOR,
-                    .m_width = LINE_WIDTH,
-                    .m_dash = STORAGE.m_spec.m_dash_style,
-                };
-                if (const auto POLY_RES = frame.PushPolyline(SCREEN_SPAN, LINE_STROKE); !POLY_RES)
-                    [[unlikely]] {
-                    return std::unexpected(ChartError::RENDER_FAILURE);
-                }
-            }
-        }
-
-        if (STORAGE.m_spec.m_show_markers) {
-            if (const auto MARKER_RES =
-                    emit_series_markers(SCREEN_SPAN, Z_START, SERIES_COLOR, ctx, frame);
-                !MARKER_RES) [[unlikely]] {
-                return std::unexpected(MARKER_RES.error());
-            }
+        const std::span<const geometry::ScreenPoint> SCREEN_SPAN{m_screen_scratch};
+        if (const auto STROKE_RES = emit_series_stroke_and_markers(SCREEN_SPAN,
+                                                                   storage.m_spec,
+                                                                   SERIES_COLOR,
+                                                                   LINE_WIDTH,
+                                                                   Z_START,
+                                                                   RIBBON_DEPTH,
+                                                                   ctx,
+                                                                   frame);
+            !STROKE_RES) [[unlikely]] {
+            return std::unexpected(STROKE_RES.error());
         }
     }
 
@@ -551,49 +701,75 @@ std::optional<LineHitResult> ChartLine::FindNearestPoint(const geometry::Viewpor
         return std::nullopt;
     }
 
-    const ChartTheme THEME =
-        ChartTheme::FromPreset(GetConfig().m_theme_preset)
-            .ScaledForViewport(base_viewport.TotalWidth(), base_viewport.TotalHeight());
-    const LegendLayout LEGEND =
-        ComputeLegendLayout(base_viewport, GetConfig(), THEME, GetLegendEntries());
-
-    geometry::Margins margins = base_viewport.GetMargins();
-    margins.m_top = std::max(margins.m_top, LEGEND.m_reserved_top_px);
-    const auto EFF_VP = geometry::Viewport::Create(base_viewport.TotalWidth(),
-                                                   base_viewport.TotalHeight(),
-                                                   margins);
-    const auto BOUNDS = ComputePrimaryBounds();
-    if (!EFF_VP || !BOUNDS) {
+    const auto RAW_BOUNDS = ComputePrimaryBounds();
+    if (!RAW_BOUNDS) {
         return std::nullopt;
     }
 
-    const auto TRANSFORM = geometry::CoordinateTransform::Create(*EFF_VP, *BOUNDS);
+    const auto TRANSFORM = resolve_hit_test_transform(base_viewport,
+                                                      GetConfig(),
+                                                      GetLegendEntries(),
+                                                      *RAW_BOUNDS,
+                                                      IsLiveSlidingMode(),
+                                                      m_live_tracker,
+                                                      ActiveSampleCount());
     if (!TRANSFORM) {
         return std::nullopt;
     }
 
+    const auto LEFT_BOUND_DATA = TRANSFORM->ScreenToData(geometry::ScreenPoint{
+        .m_x_coord = cursor_pos.m_x_coord - max_radius_px,
+        .m_y_coord = cursor_pos.m_y_coord,
+    });
+    const auto RIGHT_BOUND_DATA = TRANSFORM->ScreenToData(geometry::ScreenPoint{
+        .m_x_coord = cursor_pos.m_x_coord + max_radius_px,
+        .m_y_coord = cursor_pos.m_y_coord,
+    });
+    const bool HAS_X_WINDOW = LEFT_BOUND_DATA.has_value() && RIGHT_BOUND_DATA.has_value();
+    const double SEARCH_MIN_X =
+        HAS_X_WINDOW ? std::min(LEFT_BOUND_DATA->m_x, RIGHT_BOUND_DATA->m_x) : 0.0;
+    const double SEARCH_MAX_X =
+        HAS_X_WINDOW ? std::max(LEFT_BOUND_DATA->m_x, RIGHT_BOUND_DATA->m_x) : 0.0;
+
     double best_dist_sq = max_radius_px * max_radius_px;
     std::optional<LineHitResult> best_hit{std::nullopt};
 
-    for (const auto &[SERIES_IDX, STORAGE] : std::views::zip(std::views::iota(0UZ), m_series)) {
-        if (!STORAGE.m_spec.m_visible) {
+    for (const auto &[SERIES_IDX, storage] : std::views::zip(std::views::iota(0UZ), m_series)) {
+        const std::span<const ds::DataPoint2D> ACTIVE_PTS = storage.ActiveSpan();
+        if (!storage.m_spec.m_visible || ACTIVE_PTS.empty()) {
             continue;
         }
-        for (const auto &[SAMPLE_IDX, PT] :
-             std::views::zip(std::views::iota(0UZ), STORAGE.m_points)) {
-            const auto SCREEN_PT = TRANSFORM->DataToScreen(PT);
+
+        std::size_t start_idx = 0U;
+        std::size_t end_idx = ACTIVE_PTS.size();
+        if (storage.m_is_x_sorted && HAS_X_WINDOW && (ACTIVE_PTS.size() > 32U)) {
+            const auto LOW_IT = std::ranges::lower_bound(ACTIVE_PTS,
+                                                         SEARCH_MIN_X,
+                                                         std::ranges::less{},
+                                                         &ds::DataPoint2D::m_x);
+            const auto HIGH_IT = std::ranges::upper_bound(
+                LOW_IT, ACTIVE_PTS.end(), SEARCH_MAX_X, std::ranges::less{}, &ds::DataPoint2D::m_x);
+            start_idx = static_cast<std::size_t>(std::ranges::distance(ACTIVE_PTS.begin(), LOW_IT));
+            end_idx = static_cast<std::size_t>(std::ranges::distance(ACTIVE_PTS.begin(), HIGH_IT));
+        }
+
+        const std::span<const ds::DataPoint2D> CANDIDATE_PTS =
+            ACTIVE_PTS.subspan(start_idx, end_idx - start_idx);
+        for (const auto &[SAMPLE_IDX, sample_pt] :
+             std::views::zip(std::views::iota(start_idx), CANDIDATE_PTS)) {
+            const auto SCREEN_PT = TRANSFORM->DataToScreen(sample_pt);
             if (!SCREEN_PT) {
                 continue;
             }
-            const double DX = SCREEN_PT->m_x_coord - cursor_pos.m_x_coord;
-            const double DY = SCREEN_PT->m_y_coord - cursor_pos.m_y_coord;
-            const double DIST_SQ = (DX * DX) + (DY * DY);
+            const double DELTA_X = SCREEN_PT->m_x_coord - cursor_pos.m_x_coord;
+            const double DELTA_Y = SCREEN_PT->m_y_coord - cursor_pos.m_y_coord;
+            const double DIST_SQ = (DELTA_X * DELTA_X) + (DELTA_Y * DELTA_Y);
             if (DIST_SQ <= best_dist_sq) {
                 best_dist_sq = DIST_SQ;
                 best_hit = LineHitResult{
                     .m_series_idx = SERIES_IDX,
                     .m_sample_idx = SAMPLE_IDX,
-                    .m_data_point = PT,
+                    .m_data_point = sample_pt,
                     .m_screen_point = *SCREEN_PT,
                     .m_distance_sq = DIST_SQ,
                 };
@@ -609,11 +785,11 @@ void ChartLine::RebuildLegendEntries() {
     m_legend_entries.clear();
     m_legend_entries.reserve(m_series.size());
 
-    for (const auto &[SERIES_IDX, STORAGE] : std::views::zip(std::views::iota(0UZ), m_series)) {
+    for (const auto &[SERIES_IDX, storage] : std::views::zip(std::views::iota(0UZ), m_series)) {
         m_legend_entries.push_back(LegendEntry{
-            .m_label = STORAGE.m_spec.m_name,
-            .m_color = resolve_series_color(STORAGE.m_spec, THEME, SERIES_IDX),
-            .m_visible = STORAGE.m_spec.m_visible,
+            .m_label = storage.m_spec.m_name,
+            .m_color = resolve_series_color(storage.m_spec, THEME, SERIES_IDX),
+            .m_visible = storage.m_spec.m_visible,
         });
     }
 }

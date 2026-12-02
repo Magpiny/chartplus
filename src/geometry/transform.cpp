@@ -57,22 +57,19 @@ void pad_degenerate_range(double &min_val, double &max_val) noexcept {
     return edge_val;
 }
 
-[[nodiscard]] auto project_single_axis(double raw_val,
-                                       ScaleType scale,
-                                       double mapped_min,
-                                       double mapped_span) noexcept
+[[nodiscard]] auto map_single_axis(double raw_val, ScaleType scale) noexcept
     -> std::expected<double, GeometryError> {
     if (!std::isfinite(raw_val)) [[unlikely]] {
         return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
     }
     switch (scale) {
         case ScaleType::LINEAR:
-            return (raw_val - mapped_min) / mapped_span;
+            return raw_val;
         case ScaleType::LOGARITHMIC:
             if (raw_val <= 0.0) [[unlikely]] {
                 return std::unexpected(GeometryError::INVALID_LOG_DOMAIN);
             }
-            return (std::log10(raw_val) - mapped_min) / mapped_span;
+            return std::log10(raw_val);
     }
     return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
 }
@@ -125,6 +122,14 @@ auto DataBounds::Create(double min_x, double max_x, double min_y, double max_y) 
     if (min_x >= max_x || min_y >= max_y) [[unlikely]] {
         return std::unexpected(GeometryError::INVALID_DATA_BOUNDS);
     }
+    const double SPAN_X = max_x - min_x;
+    const double SPAN_Y = max_y - min_y;
+    if (!std::isfinite(SPAN_X) || !std::isfinite(SPAN_Y)) [[unlikely]] {
+        return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
+    }
+    if (SPAN_X <= 0.0 || SPAN_Y <= 0.0) [[unlikely]] {
+        return std::unexpected(GeometryError::INVALID_DATA_BOUNDS);
+    }
     return DataBounds{min_x, max_x, min_y, max_y};
 }
 
@@ -154,7 +159,7 @@ auto DataBounds::FromPoints(std::span<const ds::DataPoint2D> points) noexcept
 
     pad_degenerate_range(min_x, max_x);
     pad_degenerate_range(min_y, max_y);
-    return DataBounds{min_x, max_x, min_y, max_y};
+    return Create(min_x, max_x, min_y, max_y);
 }
 
 DataBounds DataBounds::UnionWith(const DataBounds &other) const noexcept {
@@ -173,7 +178,11 @@ CoordinateTransform::CoordinateTransform(Viewport viewport,
                                          double mapped_min_x,
                                          double mapped_max_x,
                                          double mapped_min_y,
-                                         double mapped_max_y) noexcept
+                                         double mapped_max_y,
+                                         double plot_left,
+                                         double plot_bottom,
+                                         double pixel_scale_x,
+                                         double pixel_scale_y) noexcept
     : m_viewport(viewport),
       m_bounds(bounds),
       m_x_scale(x_scale),
@@ -181,7 +190,11 @@ CoordinateTransform::CoordinateTransform(Viewport viewport,
       m_mapped_min_x(mapped_min_x),
       m_mapped_max_x(mapped_max_x),
       m_mapped_min_y(mapped_min_y),
-      m_mapped_max_y(mapped_max_y) {}
+      m_mapped_max_y(mapped_max_y),
+      m_plot_left(plot_left),
+      m_plot_bottom(plot_bottom),
+      m_pixel_scale_x(pixel_scale_x),
+      m_pixel_scale_y(pixel_scale_y) {}
 
 auto CoordinateTransform::Create(const Viewport &viewport,
                                  const DataBounds &bounds,
@@ -202,6 +215,20 @@ auto CoordinateTransform::Create(const Viewport &viewport,
     const double MAPPED_MIN_Y = map_domain_edge(bounds.MinY(), y_scale);
     const double MAPPED_MAX_Y = map_domain_edge(bounds.MaxY(), y_scale);
 
+    const double MAPPED_SPAN_X = MAPPED_MAX_X - MAPPED_MIN_X;
+    const double MAPPED_SPAN_Y = MAPPED_MAX_Y - MAPPED_MIN_Y;
+    if (!std::isfinite(MAPPED_SPAN_X) || !std::isfinite(MAPPED_SPAN_Y) || MAPPED_SPAN_X <= 0.0 ||
+        MAPPED_SPAN_Y <= 0.0) [[unlikely]] {
+        return std::unexpected(GeometryError::INVALID_DATA_BOUNDS);
+    }
+
+    const RectBounds PLOT_RECT = viewport.GetPlotRect();
+    const double PIXEL_SCALE_X = PLOT_RECT.m_width / MAPPED_SPAN_X;
+    const double PIXEL_SCALE_Y = PLOT_RECT.m_height / MAPPED_SPAN_Y;
+    if (!std::isfinite(PIXEL_SCALE_X) || !std::isfinite(PIXEL_SCALE_Y)) [[unlikely]] {
+        return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
+    }
+
     return CoordinateTransform{
         viewport,
         bounds,
@@ -211,33 +238,37 @@ auto CoordinateTransform::Create(const Viewport &viewport,
         MAPPED_MAX_X,
         MAPPED_MIN_Y,
         MAPPED_MAX_Y,
+        PLOT_RECT.m_left,
+        PLOT_RECT.Bottom(),
+        PIXEL_SCALE_X,
+        PIXEL_SCALE_Y,
     };
 }
 
 auto CoordinateTransform::DataToScreen(const ds::DataPoint2D &point) const noexcept
     -> std::expected<ScreenPoint, GeometryError> {
-    const double SPAN_X = m_mapped_max_x - m_mapped_min_x;
-    const double SPAN_Y = m_mapped_max_y - m_mapped_min_y;
-
-    const auto NORM_X = project_single_axis(point.m_x, m_x_scale, m_mapped_min_x, SPAN_X);
-    if (!NORM_X) [[unlikely]] {
-        return std::unexpected(NORM_X.error());
+    const auto MAPPED_X = map_single_axis(point.m_x, m_x_scale);
+    if (!MAPPED_X) [[unlikely]] {
+        return std::unexpected(MAPPED_X.error());
     }
 
-    const auto NORM_Y = project_single_axis(point.m_y, m_y_scale, m_mapped_min_y, SPAN_Y);
-    if (!NORM_Y) [[unlikely]] {
-        return std::unexpected(NORM_Y.error());
+    const auto MAPPED_Y = map_single_axis(point.m_y, m_y_scale);
+    if (!MAPPED_Y) [[unlikely]] {
+        return std::unexpected(MAPPED_Y.error());
     }
 
-    const RectBounds PLOT_RECT = m_viewport.GetPlotRect();
-    const double PIXEL_X = PLOT_RECT.m_left + (*NORM_X * PLOT_RECT.m_width);
+    const double PIXEL_X = m_plot_left + ((*MAPPED_X - m_mapped_min_x) * m_pixel_scale_x);
     // Screen Y axis increases downward, whereas mathematical data Y increases upward
-    const double PIXEL_Y = PLOT_RECT.Bottom() - (*NORM_Y * PLOT_RECT.m_height);
+    const double PIXEL_Y = m_plot_bottom - ((*MAPPED_Y - m_mapped_min_y) * m_pixel_scale_y);
 
-    return ScreenPoint{
+    const ScreenPoint SCREEN_PT{
         .m_x_coord = PIXEL_X,
         .m_y_coord = PIXEL_Y,
     };
+    if (!SCREEN_PT.IsFinite()) [[unlikely]] {
+        return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
+    }
+    return SCREEN_PT;
 }
 
 auto CoordinateTransform::ScreenToData(const ScreenPoint &pixel) const noexcept
@@ -255,6 +286,9 @@ auto CoordinateTransform::ScreenToData(const ScreenPoint &pixel) const noexcept
 
     const double DATA_X = unproject_single_axis(NORM_X, m_x_scale, m_mapped_min_x, SPAN_X);
     const double DATA_Y = unproject_single_axis(NORM_Y, m_y_scale, m_mapped_min_y, SPAN_Y);
+    if (!std::isfinite(DATA_X) || !std::isfinite(DATA_Y)) [[unlikely]] {
+        return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
+    }
 
     return ds::DataPoint2D{
         .m_x = DATA_X,
@@ -265,19 +299,53 @@ auto CoordinateTransform::ScreenToData(const ScreenPoint &pixel) const noexcept
 auto CoordinateTransform::ProjectBatch(std::span<const ds::DataPoint2D> source_points,
                                        std::span<ScreenPoint> dest_points) const noexcept
     -> std::expected<std::size_t, GeometryError> {
-    if (dest_points.size() < source_points.size()) [[unlikely]] {
+    const std::size_t COUNT = source_points.size();
+    if (dest_points.size() < COUNT) [[unlikely]] {
         return std::unexpected(GeometryError::BUFFER_TOO_SMALL);
     }
+    if (COUNT == 0U) {
+        return 0U;
+    }
 
-    for (auto &&[src_point, dst_point] :
-         std::views::zip(source_points, dest_points.first(source_points.size()))) {
+    std::span<ScreenPoint> out_slice = dest_points.first(COUNT);
+
+    if (m_x_scale == ScaleType::LINEAR && m_y_scale == ScaleType::LINEAR) {
+        for (const ds::DataPoint2D &src_pt : source_points) {
+            if (!src_pt.IsFinite()) [[unlikely]] {
+                return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
+            }
+        }
+
+        const double PLOT_LEFT = m_plot_left;
+        const double PLOT_BOTTOM = m_plot_bottom;
+        const double MIN_X = m_mapped_min_x;
+        const double MIN_Y = m_mapped_min_y;
+        const double SCALE_X = m_pixel_scale_x;
+        const double SCALE_Y = m_pixel_scale_y;
+
+        for (auto &&[src_point, dst_point] : std::views::zip(source_points, out_slice)) {
+            dst_point = ScreenPoint{
+                .m_x_coord = PLOT_LEFT + ((src_point.m_x - MIN_X) * SCALE_X),
+                .m_y_coord = PLOT_BOTTOM - ((src_point.m_y - MIN_Y) * SCALE_Y),
+            };
+        }
+
+        for (const ScreenPoint &dst_pt : out_slice) {
+            if (!dst_pt.IsFinite()) [[unlikely]] {
+                return std::unexpected(GeometryError::NON_FINITE_COORDINATE);
+            }
+        }
+        return COUNT;
+    }
+
+    for (auto &&[src_point, dst_point] : std::views::zip(source_points, out_slice)) {
         const auto PROJECTED = DataToScreen(src_point);
         if (!PROJECTED) [[unlikely]] {
             return std::unexpected(PROJECTED.error());
         }
         dst_point = *PROJECTED;
     }
-    return source_points.size();
+    return COUNT;
 }
 
 std::optional<ScreenSegment> CoordinateTransform::ClipSegmentToPlot(

@@ -36,6 +36,7 @@
 #include <cmath>
 #include <cstddef>
 #include <expected>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <ranges>
@@ -706,9 +707,9 @@ void test_candlestick_and_pie(TestRunner &runner, const Viewport &viewport, Fram
                   "ChartCandlestick rejects bar where High < Open");
 
     const auto CANDLE_3D = render_and_replay(candle_chart, viewport, frame);
-    runner.Expect(CANDLE_3D.has_value() && (CANDLE_3D->m_rect_count >= 4U) &&
-                      (CANDLE_3D->m_polygon_count >= 8U),
-                  "ChartCandlestick 3D emits shaded candle prisms and wicks");
+    runner.Expect(CANDLE_3D.has_value() && (CANDLE_3D->m_polygon_count >= 52U) &&
+                      (CANDLE_3D->m_line_count >= 8U),
+                  "ChartCandlestick 3D emits smooth shaded cylinders and wicks");
 
     const CandlestickOptions OHLC_OPTS{
         .m_style = CandleStyle::OHLC_BAR,
@@ -840,6 +841,136 @@ void test_heatmap_and_histogram(TestRunner &runner, const Viewport &viewport, Fr
                   "ChartHistogram 3D emits shaded 3D bin prisms");
 }
 
+/// @brief Regression tests for integer-overflow guards, sliding live compaction, and hit-testing.
+void test_security_and_perf_regressions(TestRunner &runner,
+                                        const Viewport &viewport,
+                                        FrameList &frame) {
+    // 1. DecimateMinMax bucket_count * 2 overflow guard
+    const std::array<DataPoint2D, 8> SMALL_SERIES{
+        DataPoint2D{
+            .m_x = 0.0,
+            .m_y = 1.0,
+        },
+        DataPoint2D{
+            .m_x = 1.0,
+            .m_y = 5.0,
+        },
+        DataPoint2D{
+            .m_x = 2.0,
+            .m_y = -2.0,
+        },
+        DataPoint2D{
+            .m_x = 3.0,
+            .m_y = 4.0,
+        },
+        DataPoint2D{
+            .m_x = 4.0,
+            .m_y = 0.0,
+        },
+        DataPoint2D{
+            .m_x = 5.0,
+            .m_y = 3.0,
+        },
+        DataPoint2D{
+            .m_x = 6.0,
+            .m_y = -1.0,
+        },
+        DataPoint2D{
+            .m_x = 7.0,
+            .m_y = 2.0,
+        },
+    };
+    std::array<DataPoint2D, 4> tiny_dest{};
+    constexpr std::size_t HALF_MAX_PLUS_ONE = (std::numeric_limits<std::size_t>::max() / 2U) + 1U;
+    const auto OVERFLOW_MINMAX =
+        Decimator::DecimateMinMax(std::span<const DataPoint2D>{SMALL_SERIES},
+                                  std::span<DataPoint2D>{tiny_dest},
+                                  HALF_MAX_PLUS_ONE);
+    runner.Expect(!OVERFLOW_MINMAX.has_value() &&
+                      OVERFLOW_MINMAX.error() == DecimationError::INVALID_TARGET_COUNT,
+                  "DecimateMinMax rejects bucket_count * 2 unsigned overflow");
+
+    // 2. ChartHeatmap rows * cols overflow guard
+    ChartHeatmap heatmap_guard{};
+    const std::array<double, 4> DUMMY_CELLS{
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+    };
+    const auto OVERFLOW_MATRIX =
+        heatmap_guard.SetMatrix(HALF_MAX_PLUS_ONE, 2U, std::span<const double>{DUMMY_CELLS});
+    runner.Expect(!OVERFLOW_MATRIX.has_value() &&
+                      OVERFLOW_MATRIX.error() == ChartError::INVALID_CONFIG,
+                  "ChartHeatmap::SetMatrix rejects rows * cols unsigned overflow");
+
+    // 3. AxisScale::FormatTickValueTo zero-alloc stack formatting parity
+    std::array<char, 64> fmt_buf{};
+    const std::string_view STACK_LABEL =
+        AxisScale::FormatTickValueTo(std::span<char>{fmt_buf}, -1e-15, 0.05);
+    const std::string HEAP_LABEL = AxisScale::FormatTickValue(-1e-15, 0.05);
+    runner.Expect(STACK_LABEL == HEAP_LABEL && STACK_LABEL == "0.00",
+                  "AxisScale::FormatTickValueTo matches FormatTickValue without -0.00");
+
+    // 4. ChartLine amortized O(1) sliding compaction + O(log N) snapped/log FindNearestPoint
+    ChartConfig live_cfg = make_chart_config("Sliding Compaction", RenderDimension::DIM_2D);
+    ChartLine live_line(live_cfg);
+    LineSeriesSpec spec = make_line_spec(
+        "Sensor", LineSeriesMode::AREA_FILLED, false, DecimationAlgorithm::LTTB, 512U);
+    spec.m_max_retained_samples = 128U;
+
+    const auto SER_RES = live_line.AddSeries(spec, {});
+    runner.Expect(SER_RES.has_value(), "Add empty live series");
+
+    for (std::size_t step_idx = 0U; step_idx < 1500U; ++step_idx) {
+        const DataPoint2D SAMPLE{
+            .m_x = static_cast<double>(step_idx) + 1.0,
+            .m_y = 10.0 + (std::sin(static_cast<double>(step_idx) * 0.05) * 5.0),
+        };
+        if (!live_line.PushLiveSample(*SER_RES, SAMPLE).has_value()) {
+            runner.Expect(false, "PushLiveSample failed during sliding compaction");
+            break;
+        }
+    }
+    const auto SLIDING_FRAME = render_and_replay(live_line, viewport, frame);
+    runner.Expect(SLIDING_FRAME.has_value() && SLIDING_FRAME->m_polygon_count >= 1U &&
+                      SLIDING_FRAME->m_polyline_count >= 1U,
+                  "ChartLine renders area+polyline cleanly after multiple window compactions");
+
+    // Verify FindNearestPoint aligns with snapped axes on > 32 sorted samples
+    const auto HIT_QUERY_PT = live_line.FindNearestPoint(viewport,
+                                                         ScreenPoint{
+                                                             .m_x_coord = 512.0,
+                                                             .m_y_coord = 384.0,
+                                                         },
+                                                         400.0);
+    runner.Expect(HIT_QUERY_PT.has_value() && HIT_QUERY_PT->m_sample_idx < 128U &&
+                      HIT_QUERY_PT->m_data_point.m_x >= (1500.0 - 128.0 + 1.0),
+                  "ChartLine::FindNearestPoint binary-searches retained sorted window accurately");
+
+    // 5. ChartHistogram incremental AppendSample / AppendSamples parity
+    ChartHistogram hist_inc{};
+    const std::array<double, 6> INITIAL_HIST{
+        2.0,
+        4.0,
+        6.0,
+        8.0,
+        10.0,
+        12.0,
+    };
+    const std::array<double, 3> BATCH_HIST{
+        14.0,
+        16.0,
+        18.0,
+    };
+    runner.Expect(hist_inc.SetSamples(std::span<const double>{INITIAL_HIST}).has_value(),
+                  "ChartHistogram initial SetSamples");
+    runner.Expect(hist_inc.AppendSample(20.0).has_value(), "ChartHistogram AppendSample");
+    runner.Expect(hist_inc.AppendSamples(std::span<const double>{BATCH_HIST}).has_value(),
+                  "ChartHistogram AppendSamples");
+    runner.Expect(hist_inc.SampleCount() == 10U, "ChartHistogram SampleCount == 10 after appends");
+}
+
 }  // namespace
 
 int main() {
@@ -861,6 +992,7 @@ int main() {
     test_column_bar_and_combo(runner, *VIEWPORT_RES, frame);
     test_candlestick_and_pie(runner, *VIEWPORT_RES, frame);
     test_heatmap_and_histogram(runner, *VIEWPORT_RES, frame);
+    test_security_and_perf_regressions(runner, *VIEWPORT_RES, frame);
 
     if (runner.FailedChecks() == 0U) {
         Logger::Info("All {} kernel checks passed.", runner.TotalChecks());

@@ -75,6 +75,13 @@ public:
     [[nodiscard]] auto SetSamples(std::span<const double> samples)
         -> std::expected<void, ChartError>;
 
+    /// @brief Appends a single finite observation and updates histogram bins.
+    [[nodiscard]] auto AppendSample(double sample) -> std::expected<void, ChartError>;
+
+    /// @brief Appends a batch of finite observations and updates histogram bins.
+    [[nodiscard]] auto AppendSamples(std::span<const double> samples)
+        -> std::expected<void, ChartError>;
+
     /// @brief Returns read-only view of computed histogram bins.
     [[nodiscard]] std::span<const HistogramBin> GetBins() const noexcept {
         return std::span<const HistogramBin>{m_bins};
@@ -105,6 +112,7 @@ private:
     std::vector<double> m_samples;
     std::vector<HistogramBin> m_bins;
     std::vector<LegendEntry> m_legend_entries;
+    std::vector<double> m_iqr_scratch;
 };
 
 }  // namespace chartplus::kernel

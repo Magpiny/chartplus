@@ -22,9 +22,13 @@
 #include "chartplus/render/frame_list.hpp"
 #include "chartplus/utilities/sanitize.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <expected>
 #include <new>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -34,11 +38,27 @@ struct CpFrameListHandle_T {
     explicit CpFrameListHandle_T(chartplus::geometry::Viewport viewport) noexcept
         : m_frame(viewport) {}
 
+    void InvalidateCommandCache() noexcept {
+        m_c_commands.clear();
+        m_synced_frame_index.reset();
+    }
+
     chartplus::render::FrameList m_frame;
     std::vector<CpDrawCommand> m_c_commands;
+    std::optional<std::uint64_t> m_synced_frame_index = std::nullopt;
 };
 
 namespace chartplus::ffi_internal {
+
+/// @brief Maximum UTF-8 byte length accepted for a single C ABI string parameter.
+inline constexpr std::size_t MAX_FFI_STRING_BYTES = 16384U;
+
+/// @brief Upper element count cap (~64M items) preventing untrusted single-call OOM spikes.
+inline constexpr std::size_t MAX_FFI_ELEMENT_CAPACITY = 67'108'864U;
+
+/// @brief Copies a nullable NUL-terminated C string with strict upper-bound validation.
+[[nodiscard]] auto copy_bounded_c_string(const char *raw_str)
+    -> std::expected<std::string, CpStatus>;
 
 /// @brief Stores a diagnostic message in the calling thread's error buffer.
 void set_last_error(std::string_view message) noexcept;

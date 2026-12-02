@@ -11,6 +11,7 @@
 
 #include "chartplus/kernel/decimation.hpp"
 
+#include "chartplus/utilities/sanitize.hpp"
 #include <boost/accumulators/accumulators.hpp>
 #include <boost/accumulators/statistics/count.hpp>
 #include <boost/accumulators/statistics/max.hpp>
@@ -80,12 +81,12 @@ using TelemetryAccumulator = boost::accumulators::accumulator_set<
     const ds::DataPoint2D &next_centroid) noexcept {
     ds::DataPoint2D best_point = bucket_span.front();
     double max_area = -1.0;
+    const double PREV_TO_NEXT_X = prev_point.m_x - next_centroid.m_x;
+    const double NEXT_TO_PREV_Y = next_centroid.m_y - prev_point.m_y;
 
     for (const ds::DataPoint2D &candidate : bucket_span) {
-        const double TERM_ONE =
-            (prev_point.m_x - next_centroid.m_x) * (candidate.m_y - prev_point.m_y);
-        const double TERM_TWO =
-            (prev_point.m_x - candidate.m_x) * (next_centroid.m_y - prev_point.m_y);
+        const double TERM_ONE = PREV_TO_NEXT_X * (candidate.m_y - prev_point.m_y);
+        const double TERM_TWO = (prev_point.m_x - candidate.m_x) * NEXT_TO_PREV_Y;
         const double DOUBLE_AREA = std::abs(TERM_ONE - TERM_TWO);
         if (DOUBLE_AREA > max_area) {
             max_area = DOUBLE_AREA;
@@ -196,7 +197,11 @@ auto Decimator::DecimateMinMax(std::span<const ds::DataPoint2D> source_points,
         return std::unexpected(VALID_RES.error());
     }
 
-    const std::size_t MAX_OUTPUT = bucket_count * 2U;
+    const auto MAX_OUTPUT_RES = utilities::checked_mul_size(bucket_count, 2U);
+    if (!MAX_OUTPUT_RES) [[unlikely]] {
+        return std::unexpected(DecimationError::INVALID_TARGET_COUNT);
+    }
+    const std::size_t MAX_OUTPUT = *MAX_OUTPUT_RES;
     if (source_points.size() <= MAX_OUTPUT) {
         return copy_all_points(source_points, dest_points);
     }

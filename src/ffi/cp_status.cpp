@@ -11,6 +11,9 @@
 
 #include "ffi/ffi_bridge.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cstring>
 #include <string>
 
 namespace chartplus::ffi_internal {
@@ -18,29 +21,33 @@ namespace chartplus::ffi_internal {
 namespace {
 
 constexpr std::uint32_t STRUCT_ABI_REVISION = 1U;
-constexpr const char *FALLBACK_OOM_MESSAGE = "Out of memory while recording diagnostic error.";
+constexpr std::size_t TLS_ERROR_BUFFER_CAP = 512U;
 
-thread_local std::string
+thread_local std::array<char, TLS_ERROR_BUFFER_CAP>
     tls_last_error{};  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-thread_local bool tls_has_oom_fallback{
-    false,
-};  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 }  // namespace
 
 void set_last_error(std::string_view message) noexcept {
-    try {
-        tls_last_error.assign(message.data(), message.size());
-        tls_has_oom_fallback = false;
-    } catch (...) {
-        tls_last_error.clear();
-        tls_has_oom_fallback = true;
-    }
+    const std::size_t COPY_LEN = std::min(message.size(), TLS_ERROR_BUFFER_CAP - 1U);
+    std::copy_n(message.begin(), COPY_LEN, tls_last_error.begin());
+    tls_last_error.at(COPY_LEN) = '\0';
 }
 
 CpStatus record_error(CpStatus status, std::string_view message) noexcept {
     set_last_error(message);
     return status;
+}
+
+auto copy_bounded_c_string(const char *raw_str) -> std::expected<std::string, CpStatus> {
+    if (raw_str == nullptr) {
+        return std::string{};
+    }
+    if (std::memchr(raw_str, '\0', MAX_FFI_STRING_BYTES + 1U) == nullptr) [[unlikely]] {
+        return std::unexpected(record_error(CP_STATUS_INVALID_ARGUMENT,
+                                            "Input C string exceeds maximum allowed byte length."));
+    }
+    return std::string{raw_str};
 }
 
 CpStatus map_sanitize_error(utilities::SanitizeError err) noexcept {
@@ -151,15 +158,11 @@ const char *CpStatusToString(CpStatus status) {
 }
 
 const char *CpGetLastErrorMessage(void) {
-    if (chartplus::ffi_internal::tls_has_oom_fallback) {
-        return chartplus::ffi_internal::FALLBACK_OOM_MESSAGE;
-    }
-    return chartplus::ffi_internal::tls_last_error.c_str();
+    return chartplus::ffi_internal::tls_last_error.data();
 }
 
 void CpClearLastError(void) {
-    chartplus::ffi_internal::tls_last_error.clear();
-    chartplus::ffi_internal::tls_has_oom_fallback = false;
+    chartplus::ffi_internal::tls_last_error.at(0U) = '\0';
 }
 
 }  // extern "C"

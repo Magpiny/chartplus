@@ -1004,6 +1004,119 @@ void test_all_chart_families_2d_and_3d(TestRunner &runner) {
     CpFrameListDestroy(frame_list);
 }
 
+void test_ffi_security_and_caching_guards(TestRunner &runner) {
+    const CpViewport VIEWPORT = CpMakeViewport(800.0, 600.0);
+    constexpr std::size_t HALF_MAX_PLUS_ONE = (std::numeric_limits<std::size_t>::max() / 2U) + 1U;
+    constexpr std::size_t OVER_CAP = 70'000'000U;
+
+    // 1. Reject oversized FFI reserve / queue / ring capacities before allocation
+    CpSpscQueueHandle over_q = nullptr;
+    runner.CheckEqual(CpSpscQueueCreate(OVER_CAP, &over_q),
+                      CP_STATUS_INVALID_ARGUMENT,
+                      "CpSpscQueueCreate rejects excessive capacity");
+
+    CpRingBufferHandle over_rb = nullptr;
+    runner.CheckEqual(CpRingBufferCreate(OVER_CAP, CP_OVERFLOW_OVERWRITE_OLDEST, &over_rb),
+                      CP_STATUS_INVALID_ARGUMENT,
+                      "CpRingBufferCreate rejects excessive capacity");
+
+    CpFrameListHandle frame_list = nullptr;
+    runner.CheckEqual(CpFrameListCreate(VIEWPORT, &frame_list),
+                      CP_STATUS_OK,
+                      "Create FrameList for guard tests");
+    runner.CheckEqual(CpFrameListReserve(frame_list, OVER_CAP, 64U, 64U),
+                      CP_STATUS_INVALID_ARGUMENT,
+                      "CpFrameListReserve rejects excessive command capacity");
+
+    // 2. Reject unbounded C strings (> 16 KiB)
+    const std::string HUGE_TITLE(20000U, 'X');
+    CpChartConfig bad_cfg = CpDefaultChartConfig();
+    bad_cfg.m_title = HUGE_TITLE.c_str();
+    CpChartHandle rejected_chart = nullptr;
+    runner.CheckEqual(CpChartLineCreate(&bad_cfg, &rejected_chart),
+                      CP_STATUS_INVALID_ARGUMENT,
+                      "CpChartLineCreate rejects oversized C string title");
+
+    // 3. Reject integer overflow in CpDecimateMinMax and CpChartHeatmapSetMatrix
+    const std::vector<CpDataPoint2D> SRC_PTS{
+        CpDataPoint2D{.m_x = 0.0, .m_y = 1.0},
+        CpDataPoint2D{.m_x = 1.0, .m_y = 2.0},
+        CpDataPoint2D{.m_x = 2.0, .m_y = 3.0},
+        CpDataPoint2D{.m_x = 3.0, .m_y = 4.0},
+    };
+    std::vector<CpDataPoint2D> dst_pts(4U, CpDataPoint2D{.m_x = 0.0, .m_y = 0.0});
+    std::size_t written = 0U;
+    runner.CheckEqual(CpDecimateMinMax(SRC_PTS.data(),
+                                       SRC_PTS.size(),
+                                       dst_pts.data(),
+                                       dst_pts.size(),
+                                       HALF_MAX_PLUS_ONE,
+                                       &written),
+                      CP_STATUS_INVALID_ARGUMENT,
+                      "CpDecimateMinMax rejects bucket_count * 2 overflow");
+
+    CpChartHandle heatmap = nullptr;
+    runner.CheckEqual(CpChartHeatmapCreate(nullptr, nullptr, &heatmap),
+                      CP_STATUS_OK,
+                      "Create Heatmap for overflow check");
+    const std::vector<double> TINY_MAT{1.0, 2.0};
+    runner.CheckEqual(
+        CpChartHeatmapSetMatrix(heatmap, HALF_MAX_PLUS_ONE, 2U, TINY_MAT.data(), TINY_MAT.size()),
+        CP_STATUS_INVALID_ARGUMENT,
+        "CpChartHeatmapSetMatrix rejects rows * cols overflow");
+    CpChartDestroy(heatmap);
+
+    // 4. Verify CpFrameListGetCommands caching & CpFrameListReset cache invalidation
+    CpChartHandle line_chart = nullptr;
+    runner.CheckEqual(CpChartLineCreate(nullptr, &line_chart), CP_STATUS_OK, "Create LineChart");
+    const CpLineSeriesSpec LINE_SPEC{
+        .m_name = "FastSeries",
+        .m_has_custom_color = false,
+        .m_custom_color = CpColorRgba{.m_red = 0U, .m_green = 0U, .m_blue = 0U, .m_alpha = 255U},
+        .m_mode = CP_LINE_MODE_LINE_ONLY,
+        .m_dash_style = CP_DASH_SOLID,
+        .m_line_width = 1.5,
+        .m_show_markers = false,
+        .m_visible = true,
+        .m_decimation = CP_DECIMATE_LTTB,
+        .m_max_render_points = 256U,
+        .m_max_retained_samples = 1024U,
+    };
+    std::size_t ser_idx = 0U;
+    runner.CheckEqual(
+        CpChartLineAddSeries(line_chart, &LINE_SPEC, SRC_PTS.data(), SRC_PTS.size(), &ser_idx),
+        CP_STATUS_OK,
+        "Add series via zero-copy span");
+    runner.CheckEqual(CpChartBuildFrame(line_chart, VIEWPORT, frame_list),
+                      CP_STATUS_OK,
+                      "Build frame for command cache check");
+
+    const CpDrawCommand *cmds_first = nullptr;
+    const CpDrawCommand *cmds_second = nullptr;
+    std::size_t count_first = 0U;
+    std::size_t count_second = 0U;
+    runner.CheckEqual(CpFrameListGetCommands(frame_list, &cmds_first, &count_first),
+                      CP_STATUS_OK,
+                      "First CpFrameListGetCommands");
+    runner.CheckEqual(CpFrameListGetCommands(frame_list, &cmds_second, &count_second),
+                      CP_STATUS_OK,
+                      "Second CpFrameListGetCommands");
+    runner.Check(cmds_first != nullptr && cmds_first == cmds_second && count_first == count_second,
+                 "Repeated CpFrameListGetCommands reuses cached C command buffer");
+
+    runner.CheckEqual(CpFrameListReset(frame_list, VIEWPORT), CP_STATUS_OK, "Reset FrameList");
+    const CpDrawCommand *cmds_after_reset = nullptr;
+    std::size_t count_after_reset = 99U;
+    runner.CheckEqual(CpFrameListGetCommands(frame_list, &cmds_after_reset, &count_after_reset),
+                      CP_STATUS_OK,
+                      "CpFrameListGetCommands after reset");
+    runner.Check(cmds_after_reset == nullptr && count_after_reset == 0U,
+                 "CpFrameListReset invalidates cached C commands");
+
+    CpChartDestroy(line_chart);
+    CpFrameListDestroy(frame_list);
+}
+
 }  // namespace
 
 int main() {
@@ -1012,5 +1125,6 @@ int main() {
     test_telemetry_ffi_handles(runner);
     test_decimation_and_stats_ffi(runner);
     test_all_chart_families_2d_and_3d(runner);
+    test_ffi_security_and_caching_guards(runner);
     return runner.Report("chartplus_ffi_tests");
 }

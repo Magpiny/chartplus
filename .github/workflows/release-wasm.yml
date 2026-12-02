@@ -1,0 +1,95 @@
+# chartplus/.github/workflows/release-wasm.yml
+name: Build & Dispatch WebAssembly Artifacts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "include/chartplus/**"
+      - "src/**"
+      - "bindings/js/CMakeLists.txt"
+      - "bindings/js/wasm/**"
+      - "CMakeLists.txt"
+      - "cmake/**"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-wasm-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout chartplus core
+        uses: actions/checkout@v4
+
+      - name: Install Boost headers & Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libboost-dev
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: "4.0.4"
+
+      - name: Configure & build chartplus_wasm
+        run: |
+          emcmake cmake -S . -B build/wasm \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCHARTPLUS_BUILD_WASM=ON \
+            -DCHARTPLUS_BUILD_WX=OFF \
+            -DCHARTPLUS_BUILD_FFI=OFF \
+            -DCHARTPLUS_BUILD_TESTS=OFF \
+            -DCHARTPLUS_BUILD_EXAMPLES=OFF
+          cmake --build build/wasm --target chartplus_wasm -j$(nproc)
+
+      - name: Package Wasm bundle & SHA-256 manifest
+        id: package
+        run: |
+          mkdir -p dist-bundle
+          cp bindings/js/wasm-dist/chartplus_wasm.wasm dist-bundle/
+          cp bindings/js/wasm-dist/chartplus_wasm.js dist-bundle/
+          WASM_SHA=$(sha256sum dist-bundle/chartplus_wasm.wasm | awk '{print $1}')
+          JS_SHA=$(sha256sum dist-bundle/chartplus_wasm.js | awk '{print $1}')
+          TAG_NAME="${GITHUB_REF_NAME:-wasm-latest}"
+          cat > dist-bundle/abi-manifest.json <<EOF
+          {
+            "sourceRepo": "${GITHUB_REPOSITORY}",
+            "coreCommit": "${GITHUB_SHA}",
+            "releaseTag": "${TAG_NAME}",
+            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "sha256": {
+              "chartplus_wasm.wasm": "${WASM_SHA}",
+              "chartplus_wasm.js": "${JS_SHA}"
+            }
+          }
+          EOF
+          tar -czf chartplus-wasm-bundle.tar.gz -C dist-bundle .
+          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload bundle to rolling wasm-latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wasm-latest
+          name: "Latest WebAssembly Core Artifacts"
+          prerelease: true
+          files: chartplus-wasm-bundle.tar.gz
+
+      - name: Upload bundle to versioned release (if tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: chartplus-wasm-bundle.tar.gz
+
+      - name: Notify chartplusjs repository
+        if: env.DISPATCH_TOKEN != ''
+        env:
+          DISPATCH_TOKEN: ${{ secrets.CHARTPLUSJS_DISPATCH_TOKEN }}
+        run: |
+          curl -f -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
+            https://api.github.com/repos/magpiny/chartplusjs/dispatches \
+            -d "{\"event_type\":\"core-wasm-updated\",\"client_payload\":{\"core_sha\":\"${GITHUB_SHA}\",\"tag\":\"${{ steps.package.outputs.tag }}\"}}"

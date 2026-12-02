@@ -19,6 +19,7 @@
 #include "chartplus/render/draw_commands.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <ranges>
 #include <utility>
@@ -239,7 +240,9 @@ struct BarBoxGeometry {
         return {};
     }
 
-    const std::string LABEL_TEXT = AxisScale::FormatTickValue(bar.m_raw_value, 0.1);
+    std::array<char, 64> label_buf{};
+    const std::string_view LABEL_TEXT =
+        AxisScale::FormatTickValueTo(std::span<char>{label_buf}, bar.m_raw_value, 0.1);
     const double ANCHOR_X = (bar.m_raw_value >= 0.0) ? (bar.m_front_rect.Right() + 5.0)
                                                      : (bar.m_front_rect.m_left - 5.0);
     const double CENTER_Y = bar.m_front_rect.m_top + (bar.m_front_rect.m_height * 0.5);
