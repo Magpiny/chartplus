@@ -66,6 +66,22 @@ add_test(
     COMMAND chartplus_extended_charts_tests
 )
 
+add_executable(chartplus_export_tests
+    export_tests.cpp
+)
+
+target_link_libraries(chartplus_export_tests PRIVATE
+    chartplus::core
+)
+
+chartplus_apply_compiler_flags(chartplus_export_tests)
+chartplus_apply_sanitizers(chartplus_export_tests)
+
+add_test(
+    NAME chartplus_export_tests
+    COMMAND chartplus_export_tests
+)
+
 if(CHARTPLUS_BUILD_FFI)
     add_executable(chartplus_ffi_tests
         ffi_tests.cpp

@@ -91,6 +91,7 @@
 #include "chartplus/ffi/cp_charts.h"
 #include "chartplus/ffi/cp_config.h"
 #include "chartplus/ffi/cp_export.h"
+#include "chartplus/ffi/cp_exporter.h"
 #include "chartplus/ffi/cp_render.h"
 #include "chartplus/ffi/cp_status.h"
 #include "chartplus/ffi/cp_telemetry.h"

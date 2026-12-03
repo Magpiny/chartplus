@@ -1117,6 +1117,85 @@ void test_ffi_security_and_caching_guards(TestRunner &runner) {
     CpFrameListDestroy(frame_list);
 }
 
+void test_ffi_svg_pdf_png_export(TestRunner &runner) {
+    CpChartConfig cfg = CpDefaultChartConfig();
+    cfg.m_title = "FFI Export Test";
+    CpChartHandle chart = nullptr;
+    runner.CheckEqual(CpChartLineCreate(&cfg, &chart), CP_STATUS_OK, "Create chart for FFI export");
+
+    const std::array<CpDataPoint2D, 3U> PTS{{
+        {.m_x = 0.0, .m_y = 1.0},
+        {.m_x = 1.0, .m_y = 3.0},
+        {.m_x = 2.0, .m_y = 2.0},
+    }};
+    CpLineSeriesSpec spec{};
+    spec.m_name = "Series";
+    spec.m_mode = CP_LINE_MODE_LINE_ONLY;
+    spec.m_visible = true;
+    std::size_t idx = 0U;
+    runner.CheckEqual(CpChartLineAddSeries(chart, &spec, PTS.data(), PTS.size(), &idx),
+                      CP_STATUS_OK,
+                      "Add series for FFI export");
+
+    const CpViewport VIEWPORT = CpMakeViewport(320.0, 200.0);
+    CpFrameListHandle frame = nullptr;
+    runner.CheckEqual(CpFrameListCreate(VIEWPORT, &frame), CP_STATUS_OK, "Create FFI frame");
+    runner.CheckEqual(CpChartBuildFrame(chart, VIEWPORT, frame), CP_STATUS_OK, "Build FFI frame");
+
+    CpExportOptions opts = CpDefaultExportOptions();
+    opts.m_title = "FFI Export";
+    opts.m_deterministic = true;
+
+    CpExportBufferHandle svg_buf = nullptr;
+    runner.CheckEqual(CpExportFrameToSvg(frame, &opts, &svg_buf),
+                      CP_STATUS_OK,
+                      "CpExportFrameToSvg");
+    runner.Check(CpExportBufferGetSize(svg_buf) > 50U && CpExportBufferGetData(svg_buf) != nullptr,
+                 "FFI SVG buffer non-empty");
+    CpExportBufferDestroy(svg_buf);
+
+    CpExportBufferHandle pdf_buf = nullptr;
+    opts.m_pdf_page_size = CP_PDF_PAGE_LETTER;
+    runner.CheckEqual(CpExportFrameToPdf(frame, &opts, &pdf_buf),
+                      CP_STATUS_OK,
+                      "CpExportFrameToPdf");
+    runner.Check(CpExportBufferGetSize(pdf_buf) > 100U && CpExportBufferGetData(pdf_buf) != nullptr,
+                 "FFI PDF buffer non-empty");
+    CpExportBufferDestroy(pdf_buf);
+
+    CpExportBufferHandle png_buf = nullptr;
+    runner.CheckEqual(CpExportFrameToPng(frame, &opts, &png_buf),
+                      CP_STATUS_OK,
+                      "CpExportFrameToPng");
+    runner.Check(CpExportBufferGetSize(png_buf) > 64U && CpExportBufferGetData(png_buf) != nullptr,
+                 "FFI PNG buffer non-empty");
+    CpExportBufferDestroy(png_buf);
+
+    // Multi-page PDF via C ABI
+    CpPdfDocumentHandle doc = nullptr;
+    runner.CheckEqual(CpPdfDocumentCreate(&opts, &doc), CP_STATUS_OK, "CpPdfDocumentCreate");
+    runner.CheckEqual(CpPdfDocumentAddFrame(doc, frame), CP_STATUS_OK, "CpPdfDocumentAddFrame");
+    CpExportBufferHandle multi_buf = nullptr;
+    runner.CheckEqual(CpPdfDocumentFinalize(doc, &multi_buf),
+                      CP_STATUS_OK,
+                      "CpPdfDocumentFinalize");
+    runner.Check(CpExportBufferGetSize(multi_buf) > 100U, "FFI multi-page PDF non-empty");
+    CpExportBufferDestroy(multi_buf);
+    CpPdfDocumentDestroy(doc);
+
+    // Null-pointer safety
+    runner.CheckEqual(CpExportFrameToSvg(nullptr, &opts, &svg_buf),
+                      CP_STATUS_NULL_POINTER,
+                      "Null frame guard");
+    CpFontFaceHandle bad_font = nullptr;
+    runner.CheckEqual(CpFontFaceCreateFromMemory(nullptr, 0U, &bad_font),
+                      CP_STATUS_NULL_POINTER,
+                      "Null font buffer guard");
+
+    CpFrameListDestroy(frame);
+    CpChartDestroy(chart);
+}
+
 }  // namespace
 
 int main() {
@@ -1126,5 +1205,6 @@ int main() {
     test_decimation_and_stats_ffi(runner);
     test_all_chart_families_2d_and_3d(runner);
     test_ffi_security_and_caching_guards(runner);
+    test_ffi_svg_pdf_png_export(runner);
     return runner.Report("chartplus_ffi_tests");
 }

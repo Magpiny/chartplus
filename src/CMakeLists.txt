@@ -10,6 +10,10 @@ set(CHARTPLUS_UTILITIES_SOURCES
     utilities/statistics.cpp
     utilities/marching_squares.cpp
     utilities/rf_math.cpp
+    utilities/deflate.cpp
+    utilities/png_encoder.cpp
+    utilities/ttf_font.cpp
+    utilities/ttf_subset.cpp
 )
 
 set(CHARTPLUS_DS_SOURCES
@@ -58,12 +62,20 @@ set(CHARTPLUS_RENDER_SOURCES
     render/frame_list.cpp
 )
 
+set(CHARTPLUS_EXPORT_SOURCES
+    export/svg_exporter.cpp
+    export/pdf_exporter.cpp
+    export/raster_renderer.cpp
+    export/png_exporter.cpp
+)
+
 add_library(chartplus_core STATIC
     ${CHARTPLUS_UTILITIES_SOURCES}
     ${CHARTPLUS_DS_SOURCES}
     ${CHARTPLUS_GEOMETRY_SOURCES}
     ${CHARTPLUS_KERNEL_SOURCES}
     ${CHARTPLUS_RENDER_SOURCES}
+    ${CHARTPLUS_EXPORT_SOURCES}
 )
 
 add_library(chartplus::core ALIAS chartplus_core)
@@ -111,6 +123,7 @@ if(CHARTPLUS_BUILD_FFI)
         ffi/cp_telemetry.cpp
         ffi/cp_render.cpp
         ffi/cp_charts.cpp
+        ffi/cp_exporter.cpp
     )
 
     add_library(chartplus_ffi SHARED
