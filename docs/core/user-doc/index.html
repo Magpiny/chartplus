@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChartPlus Core — Why ChartPlus &amp; Getting Started</title>
+    <link rel="stylesheet" href="../../assets/portal.css">
+    <script src="../../assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../../index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a href="../../index.html">Home</a>
+                <a class="active" href="index.html">Core User Guide</a>
+                <a href="ui-integrations.html">UI Backends</a>
+                <a href="language-bindings.html">Language Bindings</a>
+                <a href="../../ui/wx/user-doc/index.html">wxWidgets Guide</a>
+                <a href="../../ui/wx/user-doc/chart-catalog.html">28 Charts</a>
+                <a href="../../api/html/index.html">API Reference</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="doc-layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">Core User Guide</div>
+            <ul>
+                <li><a class="active" href="index.html">Why ChartPlus &amp; Install</a></li>
+                <li><a href="ui-integrations.html">Direct2D, SDL3, Cocoa, Raylib &amp; Qt</a></li>
+                <li><a href="exporting-and-fonts.html">SVG, PDF &amp; PNG Exporting</a></li>
+                <li><a href="language-bindings.html">Bindings (Python, Rust, Go, C#, WASM)</a></li>
+            </ul>
+            <div class="sidebar-title">On This Page</div>
+            <ul>
+                <li><a href="#why-chartplus">Why ChartPlus?</a></li>
+                <li><a href="#audience">Who Is It For?</a></li>
+                <li><a href="#zero-deps">The Zero-Dependency Advantage</a></li>
+                <li><a href="#install">Installing &amp; Building</a></li>
+                <li><a href="#first-chart">Your First Core Chart</a></li>
+            </ul>
+            <div class="sidebar-title">Technical Reference</div>
+            <ul>
+                <li><a href="../../api/html/index.html">Doxygen API &amp; Diagrams</a></li>
+            </ul>
+        </aside>
+
+        <article class="doc-article">
+            <h1>Why ChartPlus?</h1>
+            <p>
+                Fair question: <em>there are already dozens of charting libraries out there</em> — matplotlib,
+                Plotly, ECharts, QtCharts, QCustomPlot, ImPlot, Chart.js. Why build another one?
+            </p>
+            <p>
+                If you have ever tried to ship a serious native desktop or embedded C++ application, you have probably
+                run into one of three painful walls:
+            </p>
+            <ul>
+                <li><strong>Web-based libraries</strong> (Plotly, ECharts, Chart.js) force you to bundle a 150 MB Chromium WebView just to draw a line graph, and choke when you feed them a million live sensor points.</li>
+                <li><strong>Toolkit-locked libraries</strong> (QtCharts, QCustomPlot) tie all your charting logic to a single GUI framework and license. Switch from Qt to wxWidgets, SDL3, or Direct2D — or run headless on a Linux server to generate PDF reports — and you have to rewrite everything.</li>
+                <li><strong>Immediate-mode debug plotters</strong> (ImPlot) are fast on screen, but cannot export publication-grade vector PDFs or SVGs with embedded Unicode typography, nor do they provide native desktop accessibility, printing, or XRC layouts.</li>
+            </ul>
+
+            <div class="callout">
+                <strong>ChartPlus takes a different path:</strong> all chart math, layout, decimation, theming,
+                and vector/raster exporting live inside a tiny, UI-agnostic C++23 core (<code>chartplus_core</code>)
+                that compiles every chart into a flat, backend-agnostic <code>FrameList</code>. You can render that
+                <code>FrameList</code> anywhere — or use our flagship native wxWidgets library,
+                <a href="../../ui/wx/user-doc/index.html"><code>libwxchartplus</code></a>.
+            </div>
+
+            <h2 id="audience">Who Is ChartPlus Built For?</h2>
+            <ul>
+                <li><strong>wxWidgets Desktop Engineers</strong> who want a drop-in, idiomatic <code>wxChartPlusCtrl</code> that feels like a built-in wxWidgets control (two-step <code>Create()</code>, sizers, XRC, native printing, clipboard copy, HiDPI, dark mode, and 28 ready-to-run examples).</li>
+                <li><strong>Telemetry, Medical, Aerospace &amp; Embedded Teams</strong> streaming hundreds of thousands to 1M+ samples per second who need bounded memory, wait-free SPSC queues, LTTB decimation, and rock-solid progressive sweeps.</li>
+                <li><strong>Quantitative &amp; Financial Developers</strong> who need Candlesticks, Heikin-Ashi, Renko, Kagi, Volume Profile (VPVR/POC/VA), and composite overlays (e.g. Candlestick + SMA/EMA lines) in one clean C++23 library.</li>
+                <li><strong>RF &amp; Scientific Toolmakers</strong> working with Smith charts, Polar antenna patterns, Marching-Squares Contours, Box-and-Whisker, Violin KDEs, and asymmetric Error Bars.</li>
+                <li><strong>Polyglot Teams</strong> who want one shared, deterministic rendering &amp; PDF/SVG/PNG engine callable from Python, Rust, Go, C#, or WebAssembly via the C11 FFI.</li>
+            </ul>
+
+            <h2 id="zero-deps">The Zero Runtime Dependency Advantage</h2>
+            <p>
+                At runtime, <code>chartplus_core</code> depends on <strong>nothing outside the C++23 standard library</strong>.
+                Boost headers are strictly isolated as a build-time-only private dependency — they never leak into
+                public headers under <code>include/chartplus/</code>, and downstream users do not need Boost installed.
+            </p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Capability</th>
+                        <th>Typical C++ Chart Lib</th>
+                        <th>ChartPlus Core</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>SVG / PDF 1.7 / PNG Export</td>
+                        <td>Requires Cairo + FreeType + libpng + zlib</td>
+                        <td><strong>Built-in, zero external runtime libraries</strong></td>
+                    </tr>
+                    <tr>
+                        <td>1,200,000-Sample Line Chart</td>
+                        <td>OOM or multi-second freeze</td>
+                        <td><strong>~80 ms</strong> (even under Debug+ASan), &lt;2,000 arena vertices</td>
+                    </tr>
+                    <tr>
+                        <td>UI Framework Lock-In</td>
+                        <td>Locked to Qt, ImGui, or WebView</td>
+                        <td><strong>10-method <code>IRenderer</code></strong> works with any toolkit</td>
+                    </tr>
+                    <tr>
+                        <td>Security &amp; Fuzz Hardening</td>
+                        <td>Rarely tested for malformed fonts/XSS</td>
+                        <td>Strict UTF-8/XML escaping, checked TTF parser, ASan/UBSan/TSan</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2 id="install">Installing &amp; Building</h2>
+
+            <h3>Option 0 — Download Prebuilt Binaries from GitHub Releases (Fastest)</h3>
+            <p>
+                Every tagged release on <a href="https://github.com/Magpiny/chartplus/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+                publishes tested binaries for <strong>Linux</strong>, <strong>macOS</strong>, and <strong>Windows</strong> alongside <code>SHA256SUMS.txt</code>:
+            </p>
+            <ul>
+                <li><strong>Standalone shared libraries</strong> (<code>libchartplus-&lt;tag&gt;-linux-x86_64.so</code>, <code>libchartplus-&lt;tag&gt;-macos-arm64.dylib</code>, <code>chartplus-&lt;tag&gt;-windows-x64.dll</code> + <code>.lib</code>) — drop straight into Python, Rust, Go, C#, or C FFI projects.</li>
+                <li><strong>Full SDK archives</strong> (<code>.tar.gz</code> / <code>.zip</code> with headers, static core, <code>libwxchartplus</code>, and CMake configs) — unpack and pass <code>-DCMAKE_PREFIX_PATH=/path/to/sdk</code> to CMake with no source build needed.</li>
+            </ul>
+
+            <h3>Option 1 — CMake <code>find_package</code> (Build from Source)</h3>
+            <p>Install ChartPlus once to a prefix (or system directory), then link <code>chartplus::core</code>:</p>
+<pre><code># Configure, build, and install ChartPlus
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
+cmake --build build --parallel
+cmake --install build</code></pre>
+<pre><code># In your own project's CMakeLists.txt
+find_package(ChartPlus REQUIRED)
+target_link_libraries(my_app PRIVATE chartplus::core)</code></pre>
+
+            <h3>Option 2 — CMake <code>FetchContent</code></h3>
+<pre><code>include(FetchContent)
+FetchContent_Declare(
+    chartplus
+    GIT_REPOSITORY https://github.com/magpiny/chartplus.git
+    GIT_TAG        main
+)
+set(CHARTPLUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(CHARTPLUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(CHARTPLUS_BUILD_WX OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(chartplus)
+
+target_link_libraries(my_app PRIVATE chartplus::core)</code></pre>
+
+            <h3>Option 3 — Conan 2</h3>
+            <p>ChartPlus integrates cleanly with Conan 2 via <code>CMakeToolchain</code> and <code>CMakeDeps</code>:</p>
+<pre><code># conanfile.py
+from conan import ConanFile
+from conan.tools.cmake import CMake, cmake_layout
+
+class ChartPlusConan(ConanFile):
+    name = "chartplus"
+    version = "0.1.8"
+    license = "Apache-2.0"
+    settings = "os", "compiler", "build_type", "arch"
+    generators = "CMakeToolchain", "CMakeDeps"
+    requires = "boost/1.86.0"  # build-time header-only dependency
+
+    def layout(self):
+        cmake_layout(self)
+
+    def build(self):
+        cmake = CMake(self)
+        cmake.configure(variables={"CHARTPLUS_BUILD_TESTS": "OFF", "CHARTPLUS_BUILD_EXAMPLES": "OFF"})
+        cmake.build()
+
+    def package(self):
+        CMake(self).install()
+
+    def package_info(self):
+        self.cpp_info.libs = ["chartplus_core"]</code></pre>
+
+            <h3>Option 4 — Meson or pkg-config</h3>
+            <p>Once installed, you can link against <code>libchartplus_core.a</code> (or shared <code>libchartplus.so</code> for C11 FFI) from Meson, Bazel, or plain Makefiles using standard include and library paths:</p>
+<pre><code># meson.build
+chartplus_dep = declare_dependency(
+    include_directories: include_directories('/usr/local/include'),
+    link_args: ['-L/usr/local/lib', '-lchartplus_core'],
+)
+executable('my_app', 'main.cpp', dependencies: [chartplus_dep])</code></pre>
+
+            <h2 id="first-chart">Your First Headless Core Chart (15 Lines)</h2>
+            <p>No window, no display server, no external dependencies — build a chart and export a crisp SVG right away:</p>
+<pre><code>#include &lt;chartplus/export/svg_exporter.hpp&gt;
+#include &lt;chartplus/geometry/viewport.hpp&gt;
+#include &lt;chartplus/kernel/chart_line.hpp&gt;
+#include &lt;chartplus/render/frame_list.hpp&gt;
+#include &lt;fstream&gt;
+
+int main() {
+    using namespace chartplus;
+    kernel::ChartConfig cfg;
+    cfg.m_title = "Reactor Core Temperature";
+    kernel::ChartLine chart(cfg);
+
+    const std::array&lt;ds::DataPoint2D, 4&gt; pts{{ {0, 310}, {1, 325}, {2, 318}, {3, 340} }};
+    kernel::LineSeriesSpec spec;
+    spec.m_name = "Sensor A";
+    if (!chart.AddSeries(spec, pts)) return 1;
+
+    const auto vp = geometry::Viewport::Create(960.0, 540.0);
+    render::FrameList frame(*vp);
+    if (!chart.BuildFrame(*vp, frame)) return 2;
+
+    if (const auto svg = exporter::ExportToSvg(frame); svg.has_value()) {
+        std::ofstream("reactor.svg") &lt;&lt; *svg;
+    }
+}</code></pre>
+        </article>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><strong>ChartPlus Core User Guide</strong> &bull; Apache-2.0 &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div><a href="ui-integrations.html">Next: Integrating with Direct2D, SDL3, Cocoa, Raylib &amp; Qt &rarr;</a></div>
+        </div>
+    </footer>
+</body>
+</html>

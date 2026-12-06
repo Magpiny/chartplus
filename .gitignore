@@ -50,6 +50,7 @@ libs/
 coverage/
 vgcore.*
 core
+!docs/core/
 core.*
 asan.log*
 tsan.log*

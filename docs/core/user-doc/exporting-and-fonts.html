@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG, PDF 1.7 &amp; PNG Exporting and TrueType Fonts — ChartPlus Core</title>
+    <link rel="stylesheet" href="../../assets/portal.css">
+    <script src="../../assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../../index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a href="../../index.html">Home</a>
+                <a href="index.html">Core User Guide</a>
+                <a href="ui-integrations.html">UI Backends</a>
+                <a href="language-bindings.html">Language Bindings</a>
+                <a href="../../ui/wx/user-doc/index.html">wxWidgets Guide</a>
+                <a href="../../ui/wx/user-doc/chart-catalog.html">28 Charts</a>
+                <a href="../../api/html/index.html">API Reference</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="doc-layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">Core User Guide</div>
+            <ul>
+                <li><a href="index.html">Why ChartPlus &amp; Install</a></li>
+                <li><a href="ui-integrations.html">Direct2D, SDL3, Cocoa, Raylib &amp; Qt</a></li>
+                <li><a class="active" href="exporting-and-fonts.html">SVG, PDF &amp; PNG Exporting</a></li>
+                <li><a href="language-bindings.html">Bindings (Python, Rust, Go, C#, WASM)</a></li>
+            </ul>
+        </aside>
+
+        <article class="doc-article">
+            <h1>Zero-Dependency SVG, PDF 1.7 &amp; PNG Exporting</h1>
+            <p>
+                Every export backend in ChartPlus is implemented directly as an <code>IRenderer</code> over
+                <code>render::FrameList</code> — meaning the SVG, PDF, and PNG you export match what you see on screen
+                down to the pixel, with <strong>zero Cairo, FreeType, libpng, or zlib runtime dependencies</strong>.
+            </p>
+
+            <h2>Exporting All Three Formats</h2>
+<pre><code>#include &lt;chartplus/export/pdf_exporter.hpp&gt;
+#include &lt;chartplus/export/png_exporter.hpp&gt;
+#include &lt;chartplus/export/svg_exporter.hpp&gt;
+#include &lt;chartplus/utilities/ttf_font.hpp&gt;
+
+// Optional: load any Unicode TrueType (.ttf) font for exact glyph embedding &amp; measurement
+auto font = chartplus::utilities::TtfFont::LoadFromFile("/usr/share/fonts/TTF/DejaVuSans.ttf");
+
+chartplus::exporter::ExportOptions opts;
+opts.m_title = "Quarterly Telemetry Report";
+if (font.has_value()) {
+    opts.m_font = *font;
+}
+
+const auto svg_text  = chartplus::exporter::ExportToSvg(frame, opts);  // std::expected&lt;std::string, ExportError&gt;
+const auto pdf_bytes = chartplus::exporter::ExportToPdf(frame, opts);  // std::expected&lt;std::vector&lt;uint8_t&gt;, ExportError&gt;
+const auto png_bytes = chartplus::exporter::ExportToPng(frame, opts);  // std::expected&lt;std::vector&lt;uint8_t&gt;, ExportError&gt;</code></pre>
+
+            <h2>What Happens Under the Hood</h2>
+            <ul>
+                <li><strong>SVG (<code>ExportToSvg</code>):</strong> Emits compact, strictly XML-escaped UTF-8 SVG 1.1 markup (preventing XSS/injection when embedding charts in web pages) with optional glyph-to-path outlining.</li>
+                <li><strong>PDF 1.7 (<code>ExportToPdf</code>):</strong> Produces a valid vector PDF with Type0 / CIDFontType2 subsetted TrueType fonts, a <code>/ToUnicode</code> CMap (so Greek symbols like <code>λ</code>, <code>Ω</code>, <code>°C</code>, and <code>±</code> remain selectable and searchable in PDF viewers!), and UTF-16BE document metadata.</li>
+                <li><strong>PNG (<code>ExportToPng</code>):</strong> Runs ChartPlus's built-in analytic anti-aliased <code>RasterRenderer</code>, compresses scanlines using an RFC 1950/1951 DEFLATE encoder, and writes CRC-32-verified PNG chunks directly to memory.</li>
+            </ul>
+
+            <div class="callout">
+                <strong>Using <code>libwxchartplus</code>?</strong> You do not even need to find a <code>.ttf</code> file yourself —
+                <code>WxFontResolver::ResolveDefaultUnicodeFont()</code> automatically discovers and caches the best Unicode
+                TrueType font on Linux, Windows, and macOS, and <code>wxChartPlusCtrl::ExportSvg/Pdf/Png()</code> wires it up automatically.
+            </div>
+
+            <h2>Built-In Security Guards</h2>
+            <p>
+                Because charts often display untrusted user data or run in server-side report generators, ChartPlus enforces
+                strict safety limits by default:
+            </p>
+            <ul>
+                <li><code>TtfFont::LoadFromMemory()</code> validates every SFNT table offset and length with overflow-checked arithmetic and caps font size at 32 MiB and composite glyph recursion depth at 4.</li>
+                <li>All SVG text nodes and attributes escape <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code>, <code>&quot;</code>, and <code>&#39;</code>.</li>
+                <li><code>ExportOptions</code> enforces hard output byte and pixel dimension budgets to prevent DoS / OOM attacks.</li>
+            </ul>
+        </article>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><a href="ui-integrations.html">&larr; UI Backends</a> &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div><a href="language-bindings.html">Next: Language Bindings (Python, Rust, Go, C#, WASM) &rarr;</a></div>
+        </div>
+    </footer>
+</body>
+</html>

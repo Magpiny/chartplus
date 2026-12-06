@@ -71,46 +71,100 @@
             .replace(/>/g, "&gt;");
     }
 
+    const KEYWORDS = new Set([
+        "auto", "bool", "break", "case", "catch", "char", "class", "const", "constexpr",
+        "continue", "default", "delete", "do", "double", "else", "enum", "explicit",
+        "extern", "false", "float", "for", "if", "inline", "int", "long", "mutable",
+        "namespace", "new", "noexcept", "nullptr", "override", "private", "protected",
+        "public", "return", "short", "signed", "sizeof", "static", "struct", "switch",
+        "template", "this", "throw", "true", "try", "typedef", "typename", "unsigned",
+        "using", "virtual", "void", "while", "def", "from", "import", "as", "in", "not",
+        "and", "or", "fn", "let", "mut", "pub", "unsafe", "func", "package", "defer",
+        "cmake_minimum_required", "find_package", "target_link_libraries",
+        "add_executable", "set", "option", "include", "FetchContent_Declare",
+        "FetchContent_MakeAvailable"
+    ]);
+
+    const TYPES = new Set([
+        "std", "chartplus", "kernel", "geometry", "render", "exporter", "ds", "ui", "wx",
+        "size_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "int32_t", "int64_t",
+        "string", "string_view", "vector", "array", "span", "shared_ptr", "unique_ptr",
+        "expected", "optional", "wxChartPlusCtrl", "wxChartPlusEvent", "WxChartSyncGroup",
+        "WxChartPrintout", "wxChartPlusXmlHandler", "WxRenderer", "WxFontResolver",
+        "IRenderer", "FrameList", "Viewport", "ChartConfig", "ChartBase", "ChartComposite",
+        "ChartLine", "ChartScatter", "ChartColumnGraph", "ChartBarGraph", "ChartCombo",
+        "ChartCandlestick", "ChartPie", "ChartHeatmap", "ChartHistogram", "ChartBoxWhisker",
+        "ChartViolin", "ChartBubble", "ChartContour", "ChartRadar", "ChartGantt",
+        "ChartErrorBar", "ChartHorizon", "ChartWaterfall", "ChartPolar", "ChartSmith",
+        "ChartFunnel", "LiveWindowMode", "ThemePreset", "wxWindow", "wxFrame", "wxPanel",
+        "wxApp", "wxString", "wxColour", "wxDC", "wxGraphicsContext"
+    ]);
+
+    /**
+     * Single-pass tokenizer over raw (unescaped) source text.
+     * Each matched span is HTML-escaped and wrapped once — zero placeholder collisions
+     * and zero nested HTML corruption.
+     */
     function highlightCode(rawText, lang) {
-        const escaped = escapeHtml(rawText);
-        const tokens = [];
-        const stash = (cls, match) => {
-            const idx = tokens.length;
-            tokens.push(`<span class="${cls}">${match}</span>`);
-            return `\u0000${idx}\u0000`;
-        };
-
-        let out = escaped;
-
-        // 1. Comments (//..., /*...*/, or #... for Shell/CMake/Python)
-        out = out.replace(/\/\*[\s\S]*?\*\//g, (m) => stash("tok-cmt", m));
-        out = out.replace(/\/\/[^\n]*/g, (m) => stash("tok-cmt", m));
-        if (lang === "Shell" || lang === "CMake" || lang === "Python") {
-            out = out.replace(/(^|[ \t])#[^\n]*/gm, (m) => stash("tok-cmt", m));
+        if (lang === "XML / XRC") {
+            const xmlToken = /<!--[\s\S]*?-->|<\/?[a-zA-Z_][\w:-]*|\/?>|"(?:\\.|[^"\\])*"|\b[a-zA-Z_][\w:-]*(?==)/g;
+            let result = "";
+            let lastIdx = 0;
+            let match;
+            while ((match = xmlToken.exec(rawText)) !== null) {
+                if (match.index > lastIdx) {
+                    result += escapeHtml(rawText.slice(lastIdx, match.index));
+                }
+                const tok = match[0];
+                const esc = escapeHtml(tok);
+                if (tok.startsWith("<!--")) {
+                    result += `<span class="tok-cmt">${esc}</span>`;
+                } else if (tok.startsWith('"')) {
+                    result += `<span class="tok-str">${esc}</span>`;
+                } else if (tok.startsWith("<") || tok.endsWith(">")) {
+                    result += `<span class="tok-kw">${esc}</span>`;
+                } else {
+                    result += `<span class="tok-type">${esc}</span>`;
+                }
+                lastIdx = xmlToken.lastIndex;
+            }
+            result += escapeHtml(rawText.slice(lastIdx));
+            return result;
         }
 
-        // 2. Preprocessor directives (#include, #define, etc.)
-        if (lang === "C++" || lang === "Code") {
-            out = out.replace(/^[ \t]*#[a-zA-Z_]+[^\n]*/gm, (m) => stash("tok-pp", m));
+        const isHashComment = lang === "Shell" || lang === "CMake" || lang === "Python";
+        const tokenRegex = isHashComment
+            ? /\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?(?:[uUlLfF]+)?\b|\b[a-zA-Z_]\w*\b/g
+            : /\/\*[\s\S]*?\*\/|\/\/[^\n]*|^[ \t]*#[a-zA-Z_]+[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?(?:[uUlLfF]+)?\b|\b[a-zA-Z_]\w*\b/gm;
+
+        let result = "";
+        let lastIdx = 0;
+        let match;
+        while ((match = tokenRegex.exec(rawText)) !== null) {
+            if (match.index > lastIdx) {
+                result += escapeHtml(rawText.slice(lastIdx, match.index));
+            }
+            const tok = match[0];
+            const esc = escapeHtml(tok);
+            if (tok.startsWith("/*") || tok.startsWith("//") || (isHashComment && tok.startsWith("#"))) {
+                result += `<span class="tok-cmt">${esc}</span>`;
+            } else if (!isHashComment && /^\s*#/.test(tok)) {
+                result += `<span class="tok-pp">${esc}</span>`;
+            } else if (tok.startsWith('"') || tok.startsWith("'")) {
+                result += `<span class="tok-str">${esc}</span>`;
+            } else if (/^(?:0x|\d)/.test(tok)) {
+                result += `<span class="tok-num">${esc}</span>`;
+            } else if (KEYWORDS.has(tok)) {
+                result += `<span class="tok-kw">${esc}</span>`;
+            } else if (TYPES.has(tok)) {
+                result += `<span class="tok-type">${esc}</span>`;
+            } else {
+                result += esc;
+            }
+            lastIdx = tokenRegex.lastIndex;
         }
-
-        // 3. Strings ("..." and '...')
-        out = out.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, (m) => stash("tok-str", m));
-
-        // 4. Keywords
-        const kwRegex = /\b(auto|bool|break|case|catch|char|class|const|constexpr|continue|default|delete|do|double|else|enum|explicit|extern|false|float|for|if|inline|int|long|mutable|namespace|new|noexcept|nullptr|override|private|protected|public|return|short|signed|sizeof|static|struct|switch|template|this|throw|true|try|typedef|typename|unsigned|using|virtual|void|while|def|from|import|as|in|not|and|or|fn|let|mut|pub|unsafe|func|package|defer|cmake_minimum_required|find_package|target_link_libraries|add_executable|set|option|include|FetchContent_Declare|FetchContent_MakeAvailable)\b/g;
-        out = out.replace(kwRegex, '<span class="tok-kw">$1</span>');
-
-        // 5. Types & ChartPlus / wxWidgets classes
-        const typeRegex = /\b(std|chartplus|kernel|geometry|render|exporter|ds|ui|wx|size_t|uint8_t|uint16_t|uint32_t|uint64_t|int32_t|int64_t|string|string_view|vector|array|span|shared_ptr|unique_ptr|expected|optional|wxChartPlusCtrl|wxChartPlusEvent|WxChartSyncGroup|WxChartPrintout|wxChartPlusXmlHandler|WxRenderer|WxFontResolver|IRenderer|FrameList|Viewport|ChartConfig|ChartBase|ChartComposite|ChartLine|ChartScatter|ChartColumnGraph|ChartBarGraph|ChartCombo|ChartCandlestick|ChartPie|ChartHeatmap|ChartHistogram|ChartBoxWhisker|ChartViolin|ChartBubble|ChartContour|ChartRadar|ChartGantt|ChartErrorBar|ChartHorizon|ChartWaterfall|ChartPolar|ChartSmith|ChartFunnel|LiveWindowMode|ThemePreset|wxWindow|wxFrame|wxPanel|wxApp|wxString|wxColour|wxDC|wxGraphicsContext)\b/g;
-        out = out.replace(typeRegex, '<span class="tok-type">$1</span>');
-
-        // 6. Numbers
-        out = out.replace(/\b(0x[0-9a-fA-F]+|\d+(?:\.\d+)?(?:[uUlLfF]+)?)\b/g, '<span class="tok-num">$1</span>');
-
-        // Restore stashed tokens
-        out = out.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
-        return out;
+        result += escapeHtml(rawText.slice(lastIdx));
+        return result;
     }
 
     function enhanceCodeBlocks() {

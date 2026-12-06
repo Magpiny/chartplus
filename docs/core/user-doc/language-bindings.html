@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Writing Language Bindings (Python, Rust, Go, C#, WASM) — ChartPlus</title>
+    <link rel="stylesheet" href="../../assets/portal.css">
+    <script src="../../assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../../index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a href="../../index.html">Home</a>
+                <a href="index.html">Core User Guide</a>
+                <a href="ui-integrations.html">UI Backends</a>
+                <a class="active" href="language-bindings.html">Language Bindings</a>
+                <a href="../../ui/wx/user-doc/index.html">wxWidgets Guide</a>
+                <a href="../../ui/wx/user-doc/chart-catalog.html">28 Charts</a>
+                <a href="../../api/html/index.html">API Reference</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="doc-layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">Core User Guide</div>
+            <ul>
+                <li><a href="index.html">Why ChartPlus &amp; Install</a></li>
+                <li><a href="ui-integrations.html">Direct2D, SDL3, Cocoa, Raylib &amp; Qt</a></li>
+                <li><a href="exporting-and-fonts.html">SVG, PDF &amp; PNG Exporting</a></li>
+                <li><a class="active" href="language-bindings.html">Bindings (Python, Rust, Go, C#, WASM)</a></li>
+            </ul>
+            <div class="sidebar-title">Languages</div>
+            <ul>
+                <li><a href="#ffi-contract">C11 ABI Contract</a></li>
+                <li><a href="#python">Python (ctypes)</a></li>
+                <li><a href="#rust">Rust (FFI + Drop)</a></li>
+                <li><a href="#go">Go (cgo)</a></li>
+                <li><a href="#csharp">C# / .NET</a></li>
+                <li><a href="#wasm">JavaScript / WebAssembly</a></li>
+            </ul>
+        </aside>
+
+        <article class="doc-article">
+            <h1>Writing Language Bindings via the C11 FFI</h1>
+            <p>
+                ChartPlus ships a clean, exception-free <strong>C11 Foreign Function Interface</strong>
+                (<code>libchartplus.so</code> / <code>chartplus.dll</code> / <code>libchartplus.dylib</code>) under
+                <code>include/chartplus/ffi/</code>. Every C++ exception is caught at the ABI boundary and translated into a
+                <code>cp_status_t</code> error code, making it safe to call from almost any language on earth.
+            </p>
+
+            <h2 id="ffi-contract">Three Simple Rules for Every Binding</h2>
+            <ol>
+                <li><strong>Opaque handles:</strong> Charts, frames, and export buffers are opaque pointers (<code>cp_chart_t*</code>, <code>cp_frame_t*</code>, <code>cp_export_buffer_t*</code>). Always pair every <code>*_create</code> / <code>*_export_*</code> with its matching <code>*_destroy</code> inside your language's RAII destructor (<code>Drop</code>, <code>__del__</code>/context manager, <code>defer</code>, <code>IDisposable</code>).</li>
+                <li><strong>Check <code>cp_status_t</code>:</strong> <code>CP_STATUS_OK == 0</code> means success; call <code>cp_status_message(status)</code> for a human-readable error string.</li>
+                <li><strong>Never free library-owned buffers with your runtime's allocator:</strong> always call <code>cp_export_buffer_destroy(buf)</code>.</li>
+            </ol>
+
+            <h2 id="python">1. Python (<code>ctypes</code>)</h2>
+<pre><code>import ctypes
+from pathlib import Path
+
+lib = ctypes.CDLL("./build/src/libchartplus.so")
+
+# Declare key signatures
+lib.cp_chart_line_create.restype = ctypes.c_void_p
+lib.cp_chart_destroy.argtypes = [ctypes.c_void_p]
+lib.cp_export_buffer_data.argtypes = [ctypes.c_void_p]
+lib.cp_export_buffer_data.restype = ctypes.POINTER(ctypes.c_uint8)
+lib.cp_export_buffer_size.argtypes = [ctypes.c_void_p]
+lib.cp_export_buffer_size.restype = ctypes.c_size_t
+lib.cp_export_buffer_destroy.argtypes = [ctypes.c_void_p]
+
+class ChartLine:
+    def __init__(self):
+        self._ptr = lib.cp_chart_line_create(None)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        if self._ptr:
+            lib.cp_chart_destroy(self._ptr)
+            self._ptr = None</code></pre>
+
+            <h2 id="rust">2. Rust (Safe RAII Wrapper over <code>extern "C"</code>)</h2>
+            <p>Use <code>bindgen</code> against <code>include/chartplus/ffi/chartplus.h</code> and wrap opaque handles with <code>Drop</code>:</p>
+<pre><code>use std::ptr::NonNull;
+
+#[repr(C)]
+pub struct cp_chart_t { _private: [u8; 0] }
+
+extern "C" {
+    fn cp_chart_line_create(cfg: *const std::ffi::c_void) -&gt; *mut cp_chart_t;
+    fn cp_chart_destroy(chart: *mut cp_chart_t);
+}
+
+pub struct LineChart {
+    raw: NonNull&lt;cp_chart_t&gt;,
+}
+
+impl LineChart {
+    pub fn new() -&gt; Option&lt;Self&gt; {
+        let ptr = unsafe { cp_chart_line_create(std::ptr::null()) };
+        NonNull::new(ptr).map(|raw| Self { raw })
+    }
+}
+
+impl Drop for LineChart {
+    fn drop(&amp;mut self) {
+        unsafe { cp_chart_destroy(self.raw.as_ptr()) };
+    }
+}</code></pre>
+
+            <h2 id="go">3. Go (<code>cgo</code>)</h2>
+<pre><code>package chartplus
+
+/*
+#cgo CFLAGS: -I/usr/local/include
+#cgo LDFLAGS: -L/usr/local/lib -lchartplus
+#include &lt;chartplus/ffi/chartplus.h&gt;
+*/
+import "C"
+
+type LineChart struct {
+    ptr *C.cp_chart_t
+}
+
+func NewLineChart() *LineChart {
+    return &amp;LineChart{ptr: C.cp_chart_line_create(nil)}
+}
+
+func (c *LineChart) Close() {
+    if c.ptr != nil {
+        C.cp_chart_destroy(c.ptr)
+        c.ptr = nil
+    }
+}</code></pre>
+
+            <h2 id="csharp">4. C# / .NET 8+ (<code>[LibraryImport]</code>)</h2>
+<pre><code>using System;
+using System.Runtime.InteropServices;
+
+public sealed partial class ChartLine : IDisposable
+{
+    private nint _handle;
+
+    [LibraryImport("chartplus")]
+    private static partial nint cp_chart_line_create(nint config);
+
+    [LibraryImport("chartplus")]
+    private static partial void cp_chart_destroy(nint chart);
+
+    public ChartLine() =&gt; _handle = cp_chart_line_create(0);
+
+    public void Dispose()
+    {
+        if (_handle != 0) { cp_chart_destroy(_handle); _handle = 0; }
+        GC.SuppressFinalize(this);
+    }
+}</code></pre>
+
+            <h2 id="wasm">5. JavaScript &amp; WebAssembly (Emscripten)</h2>
+            <p>
+                ChartPlus includes an Emscripten WebAssembly target (<code>CHARTPLUS_BUILD_WASM=ON</code> in
+                <code>bindings/js/</code>). Build with <code>emcmake cmake -DCHARTPLUS_BUILD_WASM=ON</code> to compile
+                <code>chartplus_core</code> directly to <code>.wasm</code> and render onto HTML5 <code>&lt;canvas&gt;</code>
+                or generate client-side SVG/PDF/PNG downloads in the browser!
+            </p>
+        </article>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><a href="exporting-and-fonts.html">&larr; SVG, PDF &amp; PNG Exporting</a> &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div><a href="../../ui/wx/user-doc/index.html">Next: libwxchartplus User Guide &rarr;</a></div>
+        </div>
+    </footer>
+</body>
+</html>

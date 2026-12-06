@@ -39,10 +39,14 @@ constexpr std::size_t MAX_COMPACTION_SLACK = 16384U;
 }
 
 [[nodiscard]] bool is_monotonic_non_decreasing_x(std::span<const ds::DataPoint2D> points) noexcept {
-    return std::ranges::all_of(points | std::views::adjacent<2>, [](const auto &pair_pts) noexcept {
-        const auto &[prev_pt, next_pt] = pair_pts;
-        return next_pt.m_x >= prev_pt.m_x;
-    });
+    if (points.size() < 2U) {
+        return true;
+    }
+    return std::ranges::all_of(std::views::zip(points, points.subspan(1U)),
+                               [](const auto &pair_pts) noexcept {
+                                   const auto &[prev_pt, next_pt] = pair_pts;
+                                   return next_pt.m_x >= prev_pt.m_x;
+                               });
 }
 
 [[nodiscard]] bool validate_series_points(std::span<const ds::DataPoint2D> points) noexcept {
@@ -239,7 +243,10 @@ constexpr std::size_t MAX_COMPACTION_SLACK = 16384U;
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    for (const auto &[start_pt, end_pt] : screen_pts | std::views::adjacent<2>) {
+    if (screen_pts.size() < 2U) {
+        return {};
+    }
+    for (const auto &[start_pt, end_pt] : std::views::zip(screen_pts, screen_pts.subspan(1U))) {
         const geometry::ScreenPoint TOP_LEFT = ctx.m_projection.ProjectPoint(start_pt, z_depth);
         const geometry::ScreenPoint TOP_RIGHT = ctx.m_projection.ProjectPoint(end_pt, z_depth);
         const geometry::ScreenPoint BOT_RIGHT = ctx.m_projection.ProjectPoint(
@@ -284,7 +291,10 @@ constexpr std::size_t MAX_COMPACTION_SLACK = 16384U;
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    for (const auto &[start_pt, end_pt] : screen_pts | std::views::adjacent<2>) {
+    if (screen_pts.size() < 2U) {
+        return {};
+    }
+    for (const auto &[start_pt, end_pt] : std::views::zip(screen_pts, screen_pts.subspan(1U))) {
         const Ribbon3DQuad RIBBON =
             ctx.m_projection.BuildRibbonQuad(start_pt, end_pt, z_start, ribbon_depth, color);
         const render::FillStyle RIBBON_FILL{

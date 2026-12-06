@@ -297,7 +297,10 @@ constexpr double COMBO_GROUP_GAP_RATIO = 0.12;
         .m_dash = render::LineDashStyle::SOLID,
     };
 
-    for (const auto &[start_pt, end_pt] : screen_pts | std::views::adjacent<2>) {
+    if (screen_pts.size() < 2U) {
+        return {};
+    }
+    for (const auto &[start_pt, end_pt] : std::views::zip(screen_pts, screen_pts.subspan(1U))) {
         const geometry::ScreenPoint F_0 = ctx.m_projection.ProjectPoint(start_pt, 0.0);
         const geometry::ScreenPoint F_1 = ctx.m_projection.ProjectPoint(end_pt, 0.0);
         const geometry::ScreenPoint B_1 = ctx.m_projection.ProjectPoint(
@@ -371,7 +374,10 @@ constexpr double COMBO_GROUP_GAP_RATIO = 0.12;
         .m_width = 1.0,
         .m_dash = render::LineDashStyle::SOLID,
     };
-    for (const auto &[start_pt, end_pt] : screen_pts | std::views::adjacent<2>) {
+    if (screen_pts.size() < 2U) {
+        return {};
+    }
+    for (const auto &[start_pt, end_pt] : std::views::zip(screen_pts, screen_pts.subspan(1U))) {
         const Ribbon3DQuad RIBBON =
             ctx.m_projection.BuildRibbonQuad(start_pt, end_pt, 0.0, RIBBON_DEPTH, color);
         const render::FillStyle RIBBON_FILL{

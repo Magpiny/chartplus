@@ -46,7 +46,7 @@ struct ScalarRange {
     if (coords.size() < 2U) {
         return false;
     }
-    return std::ranges::all_of(coords | std::views::adjacent<2>,
+    return std::ranges::all_of(std::views::zip(coords, coords.subspan(1U)),
                                [](const auto &pair_vals) noexcept {
                                    const auto &[prev_val, next_val] = pair_vals;
                                    return std::isfinite(prev_val) && std::isfinite(next_val) &&

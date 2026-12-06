@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrating ChartPlus Core with Direct2D, SDL3, Cocoa, Raylib &amp; Qt</title>
+    <link rel="stylesheet" href="../../assets/portal.css">
+    <script src="../../assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../../index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a href="../../index.html">Home</a>
+                <a href="index.html">Core User Guide</a>
+                <a class="active" href="ui-integrations.html">UI Backends</a>
+                <a href="language-bindings.html">Language Bindings</a>
+                <a href="../../ui/wx/user-doc/index.html">wxWidgets Guide</a>
+                <a href="../../ui/wx/user-doc/chart-catalog.html">28 Charts</a>
+                <a href="../../api/html/index.html">API Reference</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="doc-layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">Core User Guide</div>
+            <ul>
+                <li><a href="index.html">Why ChartPlus &amp; Install</a></li>
+                <li><a class="active" href="ui-integrations.html">Direct2D, SDL3, Cocoa, Raylib &amp; Qt</a></li>
+                <li><a href="exporting-and-fonts.html">SVG, PDF &amp; PNG Exporting</a></li>
+                <li><a href="language-bindings.html">Bindings (Python, Rust, Go, C#, WASM)</a></li>
+            </ul>
+            <div class="sidebar-title">UI Frameworks</div>
+            <ul>
+                <li><a href="#how-it-works">How <code>IRenderer</code> Works</a></li>
+                <li><a href="#direct2d">Windows Direct2D</a></li>
+                <li><a href="#sdl3">SDL3</a></li>
+                <li><a href="#cocoa">Apple Cocoa / CoreGraphics</a></li>
+                <li><a href="#raylib">Raylib</a></li>
+                <li><a href="#qt">Qt 6 (QPainter)</a></li>
+            </ul>
+        </aside>
+
+        <article class="doc-article">
+            <h1>Integrating ChartPlus Core with Any UI Framework</h1>
+            <p>
+                ChartPlus never calls OS drawing APIs inside <code>chartplus_core</code>. Instead, every chart compiles
+                into a flat, cache-friendly <code>render::FrameList</code> of just <strong>10 simple drawing primitives</strong>:
+                <code>Clear</code>, <code>SetClip</code>, <code>ResetClip</code>, <code>DrawLine</code>,
+                <code>DrawRect</code>, <code>DrawCircle</code>, <code>DrawPolyline</code>, <code>DrawPolygon</code>,
+                <code>DrawArcSector</code>, and <code>DrawText</code>.
+            </p>
+            <p>
+                Implement those 10 methods in a tiny subclass of <code>chartplus::render::IRenderer</code> — usually
+                around 80–120 lines of code — and <strong>all 28 chart types immediately work natively</strong> in your
+                chosen graphics or UI framework.
+            </p>
+
+            <h2 id="how-it-works">The 3-Step Integration Pattern</h2>
+<pre><code>// 1. Build a FrameList whenever your data or window size changes
+const auto vp = chartplus::geometry::Viewport::Create(width, height);
+chartplus::render::FrameList frame(*vp);
+chart-&gt;BuildFrame(*vp, frame);
+
+// 2. Replay the FrameList into your custom IRenderer inside your paint loop
+MyFrameworkRenderer renderer(native_canvas);
+static_cast&lt;void&gt;(frame.ReplayTo(renderer));</code></pre>
+
+            <h2 id="direct2d">1. Windows Direct2D (<code>ID2D1RenderTarget</code> + DirectWrite)</h2>
+            <p>
+                On Windows, Direct2D gives you hardware-accelerated vector lines, subpixel ClearType text via DirectWrite,
+                and crisp DPI scaling. Bind your <code>ID2D1RenderTarget*</code> and <code>IDWriteFactory*</code> to an
+                <code>IRenderer</code> adapter:
+            </p>
+<pre><code>class Direct2DRenderer final : public chartplus::render::IRenderer {
+public:
+    Direct2DRenderer(ID2D1RenderTarget *rt, IDWriteFactory *dwrite)
+        : m_rt(rt), m_dwrite(dwrite) {}
+
+    void Clear(const chartplus::render::ClearCmd &amp;cmd) override {
+        m_rt-&gt;Clear(ToD2DColor(cmd.m_color));
+    }
+
+    void DrawLine(const chartplus::render::DrawLineCmd &amp;cmd) override {
+        Microsoft::WRL::ComPtr&lt;ID2D1SolidColorBrush&gt; brush;
+        m_rt-&gt;CreateSolidColorBrush(ToD2DColor(cmd.m_stroke.m_color), &amp;brush);
+        m_rt-&gt;DrawLine(
+            D2D1::Point2F(static_cast&lt;float&gt;(cmd.m_start.m_x_coord),
+                          static_cast&lt;float&gt;(cmd.m_start.m_y_coord)),
+            D2D1::Point2F(static_cast&lt;float&gt;(cmd.m_end.m_x_coord),
+                          static_cast&lt;float&gt;(cmd.m_end.m_y_coord)),
+            brush.Get(), static_cast&lt;float&gt;(cmd.m_stroke.m_width));
+    }
+
+    void DrawRect(const chartplus::render::DrawRectCmd &amp;cmd) override {
+        const D2D1_RECT_F rect = D2D1::RectF(
+            static_cast&lt;float&gt;(cmd.m_rect.m_left),
+            static_cast&lt;float&gt;(cmd.m_rect.m_top),
+            static_cast&lt;float&gt;(cmd.m_rect.m_left + cmd.m_rect.m_width),
+            static_cast&lt;float&gt;(cmd.m_rect.m_top + cmd.m_rect.m_height));
+        if (cmd.m_fill.m_mode == chartplus::render::FillMode::SOLID) {
+            Microsoft::WRL::ComPtr&lt;ID2D1SolidColorBrush&gt; fill;
+            m_rt-&gt;CreateSolidColorBrush(ToD2DColor(cmd.m_fill.m_color), &amp;fill);
+            m_rt-&gt;FillRectangle(rect, fill.Get());
+        }
+    }
+    // Implement SetClip (PushAxisAlignedClip), DrawPolygon (ID2D1PathGeometry),
+    // DrawArcSector (AddArc), and DrawText (IDWriteTextFormat) similarly.
+private:
+    static D2D1_COLOR_F ToD2DColor(chartplus::render::ColorRgba c) noexcept {
+        return D2D1::ColorF(c.m_red / 255.0f, c.m_green / 255.0f,
+                            c.m_blue / 255.0f, c.m_alpha / 255.0f);
+    }
+    ID2D1RenderTarget *m_rt;
+    IDWriteFactory *m_dwrite;
+};</code></pre>
+
+            <h2 id="sdl3">2. SDL3 (<code>SDL_Renderer</code> / <code>SDL_RenderGeometry</code>)</h2>
+            <p>
+                For games, simulators, and cross-platform tools built on <strong>SDL3</strong>, you have two great options:
+                either implement <code>IRenderer</code> directly using <code>SDL_RenderLine</code> /
+                <code>SDL_RenderFillRect</code> / <code>SDL_RenderGeometry</code> (with <code>SDL_ttf</code> for labels),
+                or stream ChartPlus's built-in anti-aliased <code>RasterRenderer</code> RGBA buffer directly into an
+                <code>SDL_Texture</code> for 100% identical output on every GPU!
+            </p>
+<pre><code>// Fast zero-adapter SDL3 option: blit ChartPlus's anti-aliased RasterRenderer into an SDL_Texture
+chartplus::exporter::RasterRenderer raster(opts);
+static_cast&lt;void&gt;(frame.ReplayTo(raster));
+
+SDL_UpdateTexture(chart_texture, nullptr, raster.Pixels().data(),
+                  static_cast&lt;int&gt;(raster.PixelWidth() * 4U));
+SDL_RenderTexture(sdl_renderer, chart_texture, nullptr, &amp;dest_rect);</code></pre>
+
+            <h2 id="cocoa">3. Apple Cocoa / CoreGraphics (macOS &amp; iOS)</h2>
+            <div class="callout">
+                Apple uses <strong>UIKit / Appkit / SwiftUI</strong>, which shares the exact same <code>CGContext</code> &amp; CoreText APIs —
+                so one Objective-C++ <code>CoreGraphicsRenderer</code> works on <em>both</em> macOS and iOS!
+            </div>
+<pre><code>// Objective-C++ (.mm) adapter inside NSView::drawRect: or UIView::drawRect:
+class CoreGraphicsRenderer final : public chartplus::render::IRenderer {
+public:
+    explicit CoreGraphicsRenderer(CGContextRef ctx) : m_ctx(ctx) {}
+
+    void Clear(const chartplus::render::ClearCmd &amp;cmd) override {
+        CGContextSetRGBFillColor(m_ctx, cmd.m_color.m_red / 255.0,
+            cmd.m_color.m_green / 255.0, cmd.m_color.m_blue / 255.0, cmd.m_color.m_alpha / 255.0);
+        CGContextFillRect(m_ctx, CGContextGetClipBoundingBox(m_ctx));
+    }
+
+    void DrawLine(const chartplus::render::DrawLineCmd &amp;cmd) override {
+        CGContextSetRGBStrokeColor(m_ctx, cmd.m_stroke.m_color.m_red / 255.0,
+            cmd.m_stroke.m_color.m_green / 255.0, cmd.m_stroke.m_color.m_blue / 255.0,
+            cmd.m_stroke.m_color.m_alpha / 255.0);
+        CGContextSetLineWidth(m_ctx, cmd.m_stroke.m_width);
+        CGContextBeginPath(m_ctx);
+        CGContextMoveToPoint(m_ctx, cmd.m_start.m_x_coord, cmd.m_start.m_y_coord);
+        CGContextAddLineToPoint(m_ctx, cmd.m_end.m_x_coord, cmd.m_end.m_y_coord);
+        CGContextStrokePath(m_ctx);
+    }
+    // Use CGContextClipToRect, CGContextAddArc, and CTLineDraw for text.
+private:
+    CGContextRef m_ctx;
+};</code></pre>
+
+            <h2 id="raylib">4. Raylib (Immediate-Mode Telemetry HUDs)</h2>
+            <p>
+                Raylib makes it effortless to drop ChartPlus charts right into a robotics, drone, or game telemetry HUD:
+            </p>
+<pre><code>class RaylibRenderer final : public chartplus::render::IRenderer {
+public:
+    explicit RaylibRenderer(Font font) : m_font(font) {}
+
+    void Clear(const chartplus::render::ClearCmd &amp;cmd) override {
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), ToRayColor(cmd.m_color));
+    }
+
+    void DrawLine(const chartplus::render::DrawLineCmd &amp;cmd) override {
+        DrawLineEx(
+            Vector2{static_cast&lt;float&gt;(cmd.m_start.m_x_coord), static_cast&lt;float&gt;(cmd.m_start.m_y_coord)},
+            Vector2{static_cast&lt;float&gt;(cmd.m_end.m_x_coord), static_cast&lt;float&gt;(cmd.m_end.m_y_coord)},
+            static_cast&lt;float&gt;(cmd.m_stroke.m_width), ToRayColor(cmd.m_stroke.m_color));
+    }
+
+    void DrawCircle(const chartplus::render::DrawCircleCmd &amp;cmd) override {
+        DrawCircleV(Vector2{static_cast&lt;float&gt;(cmd.m_center.m_x_coord), static_cast&lt;float&gt;(cmd.m_center.m_y_coord)},
+                    static_cast&lt;float&gt;(cmd.m_radius), ToRayColor(cmd.m_fill.m_color));
+    }
+
+    void DrawText(const chartplus::render::DrawTextCmd &amp;cmd, std::string_view label) override {
+        std::string null_terminated(label);
+        DrawTextEx(m_font, null_terminated.c_str(),
+                   Vector2{static_cast&lt;float&gt;(cmd.m_anchor.m_x_coord), static_cast&lt;float&gt;(cmd.m_anchor.m_y_coord)},
+                   static_cast&lt;float&gt;(cmd.m_font_size_pt * 1.33), 1.0f, ToRayColor(cmd.m_color));
+    }
+private:
+    static Color ToRayColor(chartplus::render::ColorRgba c) noexcept {
+        return Color{c.m_red, c.m_green, c.m_blue, c.m_alpha};
+    }
+    Font m_font;
+};</code></pre>
+
+            <h2 id="qt">5. Qt 6 (<code>QPainter</code> inside a <code>QWidget</code>)</h2>
+            <p>
+                Already using Qt 6 but want Apache-2.0 licensing, 28 chart types, and built-in PDF/SVG/PNG export?
+                Wrap <code>QPainter</code> in ~90 lines:
+            </p>
+<pre><code>class QtPainterRenderer final : public chartplus::render::IRenderer {
+public:
+    explicit QtPainterRenderer(QPainter *painter) : m_painter(painter) {
+        m_painter-&gt;setRenderHint(QPainter::Antialiasing, true);
+        m_painter-&gt;setRenderHint(QPainter::TextAntialiasing, true);
+    }
+
+    void Clear(const chartplus::render::ClearCmd &amp;cmd) override {
+        m_painter-&gt;fillRect(m_painter-&gt;viewport(), ToQColor(cmd.m_color));
+    }
+
+    void DrawRect(const chartplus::render::DrawRectCmd &amp;cmd) override {
+        const QRectF r(cmd.m_rect.m_left, cmd.m_rect.m_top, cmd.m_rect.m_width, cmd.m_rect.m_height);
+        m_painter-&gt;setBrush(cmd.m_fill.m_mode == chartplus::render::FillMode::SOLID
+                                ? QBrush(ToQColor(cmd.m_fill.m_color)) : Qt::NoBrush);
+        m_painter-&gt;setPen(QPen(ToQColor(cmd.m_stroke.m_color), cmd.m_stroke.m_width));
+        m_painter-&gt;drawRect(r);
+    }
+
+    void DrawPolyline(std::span&lt;const chartplus::geometry::ScreenPoint&gt; pts,
+                      const chartplus::render::StrokeStyle &amp;stroke) override {
+        QPolygonF poly;
+        poly.reserve(static_cast&lt;qsizetype&gt;(pts.size()));
+        for (const auto &amp;p : pts) poly.append(QPointF(p.m_x_coord, p.m_y_coord));
+        m_painter-&gt;setPen(QPen(ToQColor(stroke.m_color), stroke.m_width));
+        m_painter-&gt;drawPolyline(poly);
+    }
+private:
+    static QColor ToQColor(chartplus::render::ColorRgba c) noexcept {
+        return QColor(c.m_red, c.m_green, c.m_blue, c.m_alpha);
+    }
+    QPainter *m_painter;
+};</code></pre>
+        </article>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><a href="index.html">&larr; Why ChartPlus &amp; Install</a> &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div><a href="exporting-and-fonts.html">Next: SVG, PDF 1.7 &amp; PNG Exporting &rarr;</a></div>
+        </div>
+    </footer>
+</body>
+</html>
