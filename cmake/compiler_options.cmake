@@ -43,6 +43,9 @@ function(chartplus_apply_compiler_flags target_name)
             target_compile_definitions(${target_name} PRIVATE
                 _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
             )
+        elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+            # Suppress GCC 14/15 libstdc++ false positive on std::vector::reserve() + push_back() at -O3
+            target_compile_options(${target_name} PRIVATE -Wno-free-nonheap-object)
         endif()
 
         # Enable _FORTIFY_SOURCE=3 and ELF binary hardening on Linux builds

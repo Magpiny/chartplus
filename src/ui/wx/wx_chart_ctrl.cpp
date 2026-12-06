@@ -1262,10 +1262,12 @@ void wxChartPlusCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt
                                      0.0,
                                      1.0);
 
-    const ZoomDomainBounds DOMAIN =
+    const ZoomDomainBounds ACTIVE_DOMAIN =
         m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
-    const double DATA_X = DOMAIN.m_min_x + (NORM_X * (DOMAIN.m_max_x - DOMAIN.m_min_x));
-    const double DATA_Y = DOMAIN.m_min_y + (NORM_Y * (DOMAIN.m_max_y - DOMAIN.m_min_y));
+    const double DATA_X =
+        ACTIVE_DOMAIN.m_min_x + (NORM_X * (ACTIVE_DOMAIN.m_max_x - ACTIVE_DOMAIN.m_min_x));
+    const double DATA_Y =
+        ACTIVE_DOMAIN.m_min_y + (NORM_Y * (ACTIVE_DOMAIN.m_max_y - ACTIVE_DOMAIN.m_min_y));
 
     const std::string READOUT = m_readout_formatter
                                     ? m_readout_formatter(DATA_X, DATA_Y, NORM_X, NORM_Y)
@@ -1303,10 +1305,12 @@ void wxChartPlusCtrl::EmitPointClickEvent(const geometry::ScreenPoint &click_pt)
                                             std::max(1.0, PLOT_RECT.m_height)),
                                      0.0,
                                      1.0);
-    const ZoomDomainBounds DOMAIN =
+    const ZoomDomainBounds ACTIVE_DOMAIN =
         m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
-    const double DATA_X = DOMAIN.m_min_x + (NORM_X * (DOMAIN.m_max_x - DOMAIN.m_min_x));
-    const double DATA_Y = DOMAIN.m_min_y + (NORM_Y * (DOMAIN.m_max_y - DOMAIN.m_min_y));
+    const double DATA_X =
+        ACTIVE_DOMAIN.m_min_x + (NORM_X * (ACTIVE_DOMAIN.m_max_x - ACTIVE_DOMAIN.m_min_x));
+    const double DATA_Y =
+        ACTIVE_DOMAIN.m_min_y + (NORM_Y * (ACTIVE_DOMAIN.m_max_y - ACTIVE_DOMAIN.m_min_y));
 
     wxChartPlusEvent click_evt(wxEVT_CHARTPLUS_POINT_CLICKED, GetId());
     click_evt.SetEventObject(this);

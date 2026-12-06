@@ -17,6 +17,10 @@
 #include <mutex>
 #include <string_view>
 
+#ifdef ERROR
+#undef ERROR
+#endif
+
 namespace chartplus::utilities {
 
 /// @brief Severity levels for diagnostic log output.

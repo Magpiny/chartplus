@@ -25,6 +25,9 @@
 #ifdef _WIN32
 #include <io.h>
 #include <windows.h>
+#ifdef ERROR
+#undef ERROR
+#endif
 #else
 #include <unistd.h>
 #endif

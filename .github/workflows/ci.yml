@@ -407,10 +407,12 @@ jobs:
         if: runner.os == 'macOS'
         run: ctest --test-dir build/release --output-on-failure --timeout 180
 
-      - name: Configure, Build, Test & Install (Windows)
+      - name: Configure & Build (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           cmake -S . -B build/release -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache `
@@ -425,6 +427,13 @@ jobs:
             -DCHARTPLUS_BUILD_EXAMPLES=ON `
             -DCHARTPLUS_BUILD_DOCS=OFF
           cmake --build build/release --parallel
+
+      - name: Run CTest Suite & Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           ctest --test-dir build/release --output-on-failure --timeout 180
           cmake --install build/release
 
@@ -449,6 +458,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           Copy-Item -Recurse examples/composite "$env:RUNNER_TEMP\outside-composite"
           cmake -S "$env:RUNNER_TEMP\outside-composite" -B "$env:RUNNER_TEMP\outside-build" -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
