@@ -1,6 +1,6 @@
 // /////////////////////////////////////////////////////////////////////////////
 // Name:        src/ui/wx/wx_chart_ctrl.cpp
-// Purpose:     Implementation of interactive DPI-aware WxChartCtrl widget
+// Purpose:     Implementation of flagship DPI-aware wxChartPlusCtrl widget
 // Author:      Wanjare <samuelwanjare@protonmail.com>
 // Created:     2026-11-25
 // Copyright:   (c) 2026 Magpiny. All rights reserved.
@@ -11,25 +11,43 @@
 
 #include "chartplus/ui/wx/wx_chart_ctrl.hpp"
 
+#include "chartplus/export/pdf_exporter.hpp"
+#include "chartplus/export/png_exporter.hpp"
+#include "chartplus/export/svg_exporter.hpp"
+#include "chartplus/kernel/chart_funnel.hpp"
+#include "chartplus/kernel/chart_pie.hpp"
+#include "chartplus/kernel/chart_polar.hpp"
+#include "chartplus/kernel/chart_radar.hpp"
+#include "chartplus/kernel/chart_smith.hpp"
+#include "chartplus/ui/wx/wx_chart_sync.hpp"
+#include "chartplus/ui/wx/wx_font_resolver.hpp"
 #include <wx/brush.h>
+#include <wx/clipbrd.h>
 #include <wx/colour.h>
+#include <wx/dataobj.h>
 #include <wx/dcbuffer.h>
 #include <wx/dcclient.h>
 #include <wx/dcmemory.h>
+#include <wx/filedlg.h>
 #include <wx/graphics.h>
+#include <wx/menu.h>
 #include <wx/pen.h>
+#include <wx/print.h>
+#include <wx/settings.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <format>
+#include <memory>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace chartplus::ui::wx {
 
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
-wxDEFINE_EVENT(EVT_CHARTPLUS_LEGEND_TOGGLED, wxCommandEvent);
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
-wxDEFINE_EVENT(EVT_CHARTPLUS_ZOOM_CHANGED, wxCommandEvent);
+wxIMPLEMENT_DYNAMIC_CLASS(wxChartPlusCtrl, wxControl);
 
 namespace {
 
@@ -37,12 +55,13 @@ constexpr double MIN_DRAG_ZOOM_PX = 8.0;
 constexpr double MIN_DOMAIN_SPAN = 1.0e-12;
 constexpr double IMMEDIATE_MODE_HZ_THRESHOLD = 30.0;
 constexpr double EMA_SMOOTHING_ALPHA = 0.25;
+constexpr double KEYBOARD_PAN_FRACTION = 0.12;
 
 [[nodiscard]] bool is_valid_domain(const ZoomDomainBounds &bounds) noexcept {
     return std::isfinite(bounds.m_min_x) && std::isfinite(bounds.m_max_x) &&
            std::isfinite(bounds.m_min_y) && std::isfinite(bounds.m_max_y) &&
-           (bounds.m_max_x - bounds.m_min_x > MIN_DOMAIN_SPAN) &&
-           (bounds.m_max_y - bounds.m_min_y > MIN_DOMAIN_SPAN);
+           ((bounds.m_max_x - bounds.m_min_x) > MIN_DOMAIN_SPAN) &&
+           ((bounds.m_max_y - bounds.m_min_y) > MIN_DOMAIN_SPAN);
 }
 
 [[nodiscard]] ZoomDomainBounds clamp_domain_to_limits(
@@ -55,17 +74,21 @@ constexpr double EMA_SMOOTHING_ALPHA = 0.25;
     const double MAX_SPAN_X = max_bounds.m_max_x - max_bounds.m_min_x;
     const double MAX_SPAN_Y = max_bounds.m_max_y - max_bounds.m_min_y;
 
-    double span_x = std::clamp(candidate.m_max_x - candidate.m_min_x, MIN_DOMAIN_SPAN, MAX_SPAN_X);
-    double span_y = std::clamp(candidate.m_max_y - candidate.m_min_y, MIN_DOMAIN_SPAN, MAX_SPAN_Y);
+    const double SPAN_X =
+        std::clamp(candidate.m_max_x - candidate.m_min_x, MIN_DOMAIN_SPAN, MAX_SPAN_X);
+    const double SPAN_Y =
+        std::clamp(candidate.m_max_y - candidate.m_min_y, MIN_DOMAIN_SPAN, MAX_SPAN_Y);
 
-    double min_x = std::clamp(candidate.m_min_x, max_bounds.m_min_x, max_bounds.m_max_x - span_x);
-    double min_y = std::clamp(candidate.m_min_y, max_bounds.m_min_y, max_bounds.m_max_y - span_y);
+    const double MIN_X =
+        std::clamp(candidate.m_min_x, max_bounds.m_min_x, max_bounds.m_max_x - SPAN_X);
+    const double MIN_Y =
+        std::clamp(candidate.m_min_y, max_bounds.m_min_y, max_bounds.m_max_y - SPAN_Y);
 
     return ZoomDomainBounds{
-        .m_min_x = min_x,
-        .m_max_x = min_x + span_x,
-        .m_min_y = min_y,
-        .m_max_y = min_y + span_y,
+        .m_min_x = MIN_X,
+        .m_max_x = MIN_X + SPAN_X,
+        .m_min_y = MIN_Y,
+        .m_max_y = MIN_Y + SPAN_Y,
     };
 }
 
@@ -76,24 +99,60 @@ constexpr double EMA_SMOOTHING_ALPHA = 0.25;
     };
 }
 
+[[nodiscard]] bool is_radial_stage_kernel(const kernel::IChartBase *chart) noexcept {
+    if (chart == nullptr) {
+        return false;
+    }
+    return (dynamic_cast<const kernel::ChartPie *>(chart) != nullptr) ||
+           (dynamic_cast<const kernel::ChartRadar *>(chart) != nullptr) ||
+           (dynamic_cast<const kernel::ChartPolar *>(chart) != nullptr) ||
+           (dynamic_cast<const kernel::ChartSmith *>(chart) != nullptr) ||
+           (dynamic_cast<const kernel::ChartFunnel *>(chart) != nullptr);
+}
+
+[[nodiscard]] exporter::ExportFormat infer_format_from_path(std::string_view file_path,
+                                                            int filter_index) {
+    std::string ext = std::filesystem::path{file_path}.extension().string();
+    for (char &chr : ext) {
+        chr = static_cast<char>(std::tolower(static_cast<unsigned char>(chr)));
+    }
+    if (ext == ".svg") {
+        return exporter::ExportFormat::SVG;
+    }
+    if (ext == ".pdf") {
+        return exporter::ExportFormat::PDF;
+    }
+    if (ext == ".png") {
+        return exporter::ExportFormat::PNG;
+    }
+    if (filter_index == 1) {
+        return exporter::ExportFormat::SVG;
+    }
+    if (filter_index == 2) {
+        return exporter::ExportFormat::PDF;
+    }
+    return exporter::ExportFormat::PNG;
+}
+
 template<typename DcType>
-    requires requires(wxGraphicsRenderer &renderer, const DcType &d_c) {
-        renderer.CreateContext(d_c);
-        wxGraphicsContext::Create(d_c);
+    requires requires(wxGraphicsRenderer &renderer, const DcType &target_dc) {
+        renderer.CreateContext(target_dc);
+        wxGraphicsContext::Create(target_dc);
     }
 [[nodiscard]] std::unique_ptr<wxGraphicsContext> create_graphics_context_from_dc(
-    const DcType &d_c, RenderBackend backend) {
+    const DcType &target_dc, RenderBackend backend) {
     if ((backend == RenderBackend::AUTO) || (backend == RenderBackend::HARDWARE_ACCEL)) {
         wxGraphicsRenderer *default_renderer = wxGraphicsRenderer::GetDefaultRenderer();
         if (default_renderer != nullptr) {
-            if (wxGraphicsContext *ctx = default_renderer->CreateContext(d_c); ctx != nullptr) {
+            if (wxGraphicsContext *ctx = default_renderer->CreateContext(target_dc);
+                ctx != nullptr) {
                 return std::unique_ptr<wxGraphicsContext>{ctx};
             }
         }
     }
 
     return std::unique_ptr<wxGraphicsContext>{
-        wxGraphicsContext::Create(d_c),
+        wxGraphicsContext::Create(target_dc),
     };
 }
 
@@ -110,55 +169,168 @@ template<typename DcType>
 
 }  // namespace
 
-WxChartCtrl::WxChartCtrl(
-    wxWindow *parent, wxWindowID win_id, const wxPoint &pos, const wxSize &size, long style)
-    : wxControl(parent,
-                win_id,
-                pos,
-                size,
-                static_cast<long>(static_cast<unsigned long>(style) |
-                                  static_cast<unsigned long>(wxFULL_REPAINT_ON_RESIZE) |
-                                  static_cast<unsigned long>(wxWANTS_CHARS))) {
+wxChartPlusCtrl::wxChartPlusCtrl(wxWindow *parent,
+                                 wxWindowID win_id,
+                                 const wxPoint &pos,
+                                 const wxSize &size,
+                                 long style,
+                                 const wxValidator &validator,
+                                 const wxString &name) {
+    Create(parent, win_id, pos, size, style, validator, name);
+}
+
+wxChartPlusCtrl::~wxChartPlusCtrl() {
+    if (m_sync_group != nullptr) {
+        m_sync_group->Detach(this);
+        m_sync_group = nullptr;
+    }
+}
+
+bool wxChartPlusCtrl::Create(wxWindow *parent,
+                             wxWindowID win_id,
+                             const wxPoint &pos,
+                             const wxSize &size,
+                             long style,
+                             const wxValidator &validator,
+                             const wxString &name) {
+    ApplyStyleFlags(style);
+
+    // Strip custom wxCP_* bits before passing standard window style flags to wxControl
+    constexpr unsigned long CUSTOM_MASK = 0x00FFUL;
+    const unsigned long WX_STYLE_BITS = (static_cast<unsigned long>(style) & ~CUSTOM_MASK) |
+                                        static_cast<unsigned long>(wxFULL_REPAINT_ON_RESIZE) |
+                                        static_cast<unsigned long>(wxWANTS_CHARS);
+
+    if (!wxControl::Create(
+            parent, win_id, pos, size, static_cast<long>(WX_STYLE_BITS), validator, name)) {
+        return false;
+    }
+
     SetBackgroundStyle(wxBG_STYLE_PAINT);
     BindEvents();
+    SetInitialSize(size);
+    return true;
 }
 
-void WxChartCtrl::BindEvents() {
-    Bind(wxEVT_PAINT, &WxChartCtrl::OnPaint, this);
-    Bind(wxEVT_SIZE, &WxChartCtrl::OnSize, this);
-    Bind(wxEVT_MOTION, &WxChartCtrl::OnMouseMove, this);
-    Bind(wxEVT_LEFT_DOWN, &WxChartCtrl::OnMouseLeftDown, this);
-    Bind(wxEVT_LEFT_UP, &WxChartCtrl::OnMouseLeftUp, this);
-    Bind(wxEVT_LEFT_DCLICK, &WxChartCtrl::OnMouseLeftDClick, this);
-    Bind(wxEVT_MIDDLE_DOWN, &WxChartCtrl::OnMouseMiddleDown, this);
-    Bind(wxEVT_MIDDLE_UP, &WxChartCtrl::OnMouseMiddleUp, this);
-    Bind(wxEVT_MOUSEWHEEL, &WxChartCtrl::OnMouseWheel, this);
-    Bind(wxEVT_LEAVE_WINDOW, &WxChartCtrl::OnMouseLeave, this);
-    Bind(wxEVT_MOUSE_CAPTURE_LOST, &WxChartCtrl::OnMouseCaptureLost, this);
-    Bind(wxEVT_KEY_DOWN, &WxChartCtrl::OnKeyDown, this);
+void wxChartPlusCtrl::ApplyStyleFlags(long style) noexcept {
+    const auto BITS = static_cast<unsigned long>(style);
+    if ((BITS & 0x00FFUL) == 0UL) {
+        return;
+    }
+    m_interaction_config.m_enable_crosshair = ((BITS & wxCP_CROSSHAIR) != 0UL);
+    m_interaction_config.m_enable_drag_zoom = ((BITS & wxCP_DRAG_ZOOM) != 0UL);
+    m_interaction_config.m_enable_wheel_zoom = ((BITS & wxCP_WHEEL_ZOOM) != 0UL);
+    m_interaction_config.m_enable_pan = ((BITS & wxCP_PAN) != 0UL);
+    m_interaction_config.m_enable_legend_toggle = ((BITS & wxCP_LEGEND_TOGGLE) != 0UL);
+    m_interaction_config.m_enable_context_menu = ((BITS & wxCP_CONTEXT_MENU) != 0UL);
+    m_interaction_config.m_enable_keyboard_shortcuts = ((BITS & wxCP_KEYBOARD_SHORTCUTS) != 0UL);
+    m_auto_system_theme = ((BITS & wxCP_AUTO_SYSTEM_THEME) != 0UL);
 }
 
-void WxChartCtrl::SetChart(kernel::IChartBase *chart) {
+wxSize wxChartPlusCtrl::DoGetBestClientSize() const {
+    return FromDIP(wxSize(480, 320));
+}
+
+void wxChartPlusCtrl::BindEvents() {
+    Bind(wxEVT_PAINT, &wxChartPlusCtrl::OnPaint, this);
+    Bind(wxEVT_SIZE, &wxChartPlusCtrl::OnSize, this);
+    Bind(wxEVT_DPI_CHANGED, &wxChartPlusCtrl::OnDpiChanged, this);
+    Bind(wxEVT_SYS_COLOUR_CHANGED, &wxChartPlusCtrl::OnSysColourChanged, this);
+    Bind(wxEVT_CONTEXT_MENU, &wxChartPlusCtrl::OnContextMenu, this);
+    Bind(wxEVT_MOTION, &wxChartPlusCtrl::OnMouseMove, this);
+    Bind(wxEVT_LEFT_DOWN, &wxChartPlusCtrl::OnMouseLeftDown, this);
+    Bind(wxEVT_LEFT_UP, &wxChartPlusCtrl::OnMouseLeftUp, this);
+    Bind(wxEVT_LEFT_DCLICK, &wxChartPlusCtrl::OnMouseLeftDClick, this);
+    Bind(wxEVT_MIDDLE_DOWN, &wxChartPlusCtrl::OnMouseMiddleDown, this);
+    Bind(wxEVT_MIDDLE_UP, &wxChartPlusCtrl::OnMouseMiddleUp, this);
+    Bind(wxEVT_MOUSEWHEEL, &wxChartPlusCtrl::OnMouseWheel, this);
+    Bind(wxEVT_LEAVE_WINDOW, &wxChartPlusCtrl::OnMouseLeave, this);
+    Bind(wxEVT_MOUSE_CAPTURE_LOST, &wxChartPlusCtrl::OnMouseCaptureLost, this);
+    Bind(wxEVT_KEY_DOWN, &wxChartPlusCtrl::OnKeyDown, this);
+}
+
+void wxChartPlusCtrl::SetChart(kernel::IChartBase *chart) {
     m_owned_chart.reset();
     m_chart = chart;
     m_has_saved_axis_config = false;
     m_is_live_paused = false;
+    m_hover_overlay.m_active = false;
+    ApplySystemThemeIfEnabled();
     m_is_frame_dirty = true;
     m_is_bitmap_dirty = true;
     Refresh(false);
 }
 
-void WxChartCtrl::SetChart(std::shared_ptr<kernel::IChartBase> chart) {
+void wxChartPlusCtrl::SetChart(std::shared_ptr<kernel::IChartBase> chart) {
     m_owned_chart = std::move(chart);
     m_chart = m_owned_chart.get();
     m_has_saved_axis_config = false;
     m_is_live_paused = false;
+    m_hover_overlay.m_active = false;
+    ApplySystemThemeIfEnabled();
     m_is_frame_dirty = true;
     m_is_bitmap_dirty = true;
     Refresh(false);
 }
 
-void WxChartCtrl::SetInitialDataBounds(ZoomDomainBounds bounds) {
+void wxChartPlusCtrl::Toggle3D() {
+    if (m_chart == nullptr) {
+        return;
+    }
+    kernel::ChartConfig cfg = m_chart->GetConfig();
+    cfg.m_projection_3d.m_dimension =
+        (cfg.m_projection_3d.m_dimension == kernel::RenderDimension::DIM_3D)
+            ? kernel::RenderDimension::DIM_2D
+            : kernel::RenderDimension::DIM_3D;
+    m_chart->SetConfig(std::move(cfg));
+    RefreshChart();
+}
+
+void wxChartPlusCtrl::SetAutoSystemTheme(bool enabled) {
+    m_auto_system_theme = enabled;
+    ApplySystemThemeIfEnabled();
+}
+
+void wxChartPlusCtrl::ApplySystemThemeIfEnabled() {
+    if (!m_auto_system_theme || (m_chart == nullptr)) {
+        return;
+    }
+    const bool IS_DARK = wxSystemSettings::GetAppearance().IsDark();
+    const kernel::ThemePreset TARGET_PRESET =
+        IS_DARK ? kernel::ThemePreset::MIDNIGHT_PRO : kernel::ThemePreset::CLINICAL_LIGHT;
+    kernel::ChartConfig cfg = m_chart->GetConfig();
+    if (cfg.m_theme_preset != TARGET_PRESET) {
+        cfg.m_theme_preset = TARGET_PRESET;
+        m_chart->SetConfig(std::move(cfg));
+        m_is_frame_dirty = true;
+        m_is_bitmap_dirty = true;
+        Refresh(false);
+    }
+}
+
+void wxChartPlusCtrl::SetSyncGroup(WxChartSyncGroup *sync_group) {
+    if (m_sync_group == sync_group) {
+        return;
+    }
+    if (m_sync_group != nullptr) {
+        m_sync_group->Detach(this);
+    }
+    if (sync_group != nullptr) {
+        sync_group->Attach(this);
+    }
+}
+
+bool wxChartPlusCtrl::IsCartesianInteractionEnabled() const noexcept {
+    if (m_interaction_config.m_domain_mode == InteractionDomainMode::CARTESIAN_2D) {
+        return true;
+    }
+    if (m_interaction_config.m_domain_mode == InteractionDomainMode::RADIAL_STAGE) {
+        return false;
+    }
+    return !is_radial_stage_kernel(m_chart);
+}
+
+void wxChartPlusCtrl::SetInitialDataBounds(ZoomDomainBounds bounds) {
     if (!is_valid_domain(bounds)) {
         return;
     }
@@ -171,7 +343,7 @@ void WxChartCtrl::SetInitialDataBounds(ZoomDomainBounds bounds) {
     Refresh(false);
 }
 
-void WxChartCtrl::ResetZoom() {
+void wxChartPlusCtrl::ResetZoom() {
     m_is_live_paused = false;
     if (m_initial_bounds.has_value()) {
         m_active_bounds = m_initial_bounds;
@@ -183,12 +355,26 @@ void WxChartCtrl::ResetZoom() {
     m_is_bitmap_dirty = true;
     Refresh(false);
 
-    wxCommandEvent zoom_evt(EVT_CHARTPLUS_ZOOM_CHANGED, GetId());
-    zoom_evt.SetEventObject(this);
-    ProcessWindowEvent(zoom_evt);
+    PostZoomChangedEvents(false);
+    if (m_sync_group != nullptr) {
+        m_sync_group->BroadcastResetZoom(this);
+    }
 }
 
-void WxChartCtrl::SetRenderBackend(RenderBackend backend) {
+void wxChartPlusCtrl::PostZoomChangedEvents(bool zoom_active) {
+    wxChartPlusEvent typed_evt(wxEVT_CHARTPLUS_ZOOM_CHANGED, GetId());
+    typed_evt.SetEventObject(this);
+    typed_evt.SetZoomActive(zoom_active);
+    typed_evt.SetZoomBounds(m_active_bounds);
+    ProcessWindowEvent(typed_evt);
+
+    wxCommandEvent legacy_evt(EVT_CHARTPLUS_ZOOM_CHANGED, GetId());
+    legacy_evt.SetEventObject(this);
+    legacy_evt.SetInt(zoom_active ? 1 : 0);
+    ProcessWindowEvent(legacy_evt);
+}
+
+void wxChartPlusCtrl::SetRenderBackend(RenderBackend backend) {
     if (m_render_backend != backend) {
         m_render_backend = backend;
         m_is_bitmap_dirty = true;
@@ -196,7 +382,7 @@ void WxChartCtrl::SetRenderBackend(RenderBackend backend) {
     }
 }
 
-void WxChartCtrl::SetUiRenderMode(UiRenderMode mode) {
+void wxChartPlusCtrl::SetUiRenderMode(UiRenderMode mode) {
     if (m_ui_render_mode != mode) {
         m_ui_render_mode = mode;
         m_is_bitmap_dirty = true;
@@ -204,13 +390,13 @@ void WxChartCtrl::SetUiRenderMode(UiRenderMode mode) {
     }
 }
 
-void WxChartCtrl::SetAntialiasQuality(AntialiasQuality quality) {
+void wxChartPlusCtrl::SetAntialiasQuality(AntialiasQuality quality) {
     m_renderer.SetAntialiasQuality(quality);
     m_is_bitmap_dirty = true;
     Refresh(false);
 }
 
-void WxChartCtrl::SetInteractionConfig(ChartInteractionConfig config) noexcept {
+void wxChartPlusCtrl::SetInteractionConfig(ChartInteractionConfig config) noexcept {
     m_interaction_config = config;
     if (!m_interaction_config.m_enable_crosshair && m_hover_overlay.m_active) {
         m_hover_overlay.m_active = false;
@@ -218,15 +404,15 @@ void WxChartCtrl::SetInteractionConfig(ChartInteractionConfig config) noexcept {
     }
 }
 
-void WxChartCtrl::SetLegendToggleCallback(LegendToggleCallback callback) {
+void wxChartPlusCtrl::SetLegendToggleCallback(LegendToggleCallback callback) {
     m_legend_toggle_callback = std::move(callback);
 }
 
-void WxChartCtrl::SetReadoutFormatter(ReadoutFormatter formatter) {
+void wxChartPlusCtrl::SetReadoutFormatter(ReadoutFormatter formatter) {
     m_readout_formatter = std::move(formatter);
 }
 
-void WxChartCtrl::RefreshChart() {
+void wxChartPlusCtrl::RefreshChart() {
     const auto NOW = std::chrono::steady_clock::now();
     const double ELAPSED_SEC = std::chrono::duration<double>(NOW - m_last_refresh_tp).count();
     m_last_refresh_tp = NOW;
@@ -244,7 +430,7 @@ void WxChartCtrl::RefreshChart() {
     Refresh(false);
 }
 
-UiRenderMode WxChartCtrl::GetEffectiveUiRenderMode() const noexcept {
+UiRenderMode wxChartPlusCtrl::GetEffectiveUiRenderMode() const noexcept {
     if (m_ui_render_mode != UiRenderMode::AUTO) {
         return m_ui_render_mode;
     }
@@ -257,7 +443,7 @@ UiRenderMode WxChartCtrl::GetEffectiveUiRenderMode() const noexcept {
     return UiRenderMode::RETAINED;
 }
 
-geometry::Viewport WxChartCtrl::BuildLogicalViewport() const noexcept {
+geometry::Viewport wxChartPlusCtrl::BuildLogicalViewport() const noexcept {
     const wxSize CLIENT_SIZE = GetClientSize();
     const double WIDTH = std::max(static_cast<double>(CLIENT_SIZE.GetWidth()), 120.0);
     const double HEIGHT = std::max(static_cast<double>(CLIENT_SIZE.GetHeight()), 90.0);
@@ -268,7 +454,7 @@ geometry::Viewport WxChartCtrl::BuildLogicalViewport() const noexcept {
     return m_frame_list.GetViewport();
 }
 
-geometry::RectBounds WxChartCtrl::ComputeEffectivePlotRect(
+geometry::RectBounds wxChartPlusCtrl::ComputeEffectivePlotRect(
     const geometry::Viewport &base_viewport) const noexcept {
     if (m_chart == nullptr) {
         return base_viewport.GetPlotRect();
@@ -292,7 +478,7 @@ geometry::RectBounds WxChartCtrl::ComputeEffectivePlotRect(
     return base_viewport.GetPlotRect();
 }
 
-bool WxChartCtrl::RebuildFrameIfNeeded(const geometry::Viewport &viewport) {
+bool wxChartPlusCtrl::RebuildFrameIfNeeded(const geometry::Viewport &viewport) {
     if (m_chart == nullptr) {
         return false;
     }
@@ -315,7 +501,167 @@ bool WxChartCtrl::RebuildFrameIfNeeded(const geometry::Viewport &viewport) {
     return true;
 }
 
-void WxChartCtrl::OnPaint(wxPaintEvent & /*evt*/) {
+exporter::ExportOptions wxChartPlusCtrl::PrepareExportOptions(
+    const exporter::ExportOptions &options) const {
+    exporter::ExportOptions resolved = options;
+    if (resolved.m_font == nullptr) {
+        resolved.m_font = WxFontResolver::ResolveDefaultUnicodeFont();
+    }
+    if (resolved.m_title.empty() && (m_chart != nullptr)) {
+        resolved.m_title = m_chart->GetConfig().m_title;
+    }
+    return resolved;
+}
+
+auto wxChartPlusCtrl::ExportSvg(const exporter::ExportOptions &options)
+    -> std::expected<std::string, exporter::ExportError> {
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    if (!RebuildFrameIfNeeded(VIEWPORT)) {
+        return std::unexpected(exporter::ExportError::RENDER_FAILURE);
+    }
+    return exporter::ExportToSvg(m_frame_list, PrepareExportOptions(options));
+}
+
+auto wxChartPlusCtrl::ExportPdf(const exporter::ExportOptions &options)
+    -> std::expected<std::vector<std::uint8_t>, exporter::ExportError> {
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    if (!RebuildFrameIfNeeded(VIEWPORT)) {
+        return std::unexpected(exporter::ExportError::RENDER_FAILURE);
+    }
+    return exporter::ExportToPdf(m_frame_list, PrepareExportOptions(options));
+}
+
+auto wxChartPlusCtrl::ExportPng(const exporter::ExportOptions &options)
+    -> std::expected<std::vector<std::uint8_t>, exporter::ExportError> {
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    if (!RebuildFrameIfNeeded(VIEWPORT)) {
+        return std::unexpected(exporter::ExportError::RENDER_FAILURE);
+    }
+    return exporter::ExportToPng(m_frame_list, PrepareExportOptions(options));
+}
+
+auto wxChartPlusCtrl::ExportToFile(std::string_view file_path,
+                                   exporter::ExportFormat format,
+                                   const exporter::ExportOptions &options)
+    -> std::expected<void, exporter::ExportError> {
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    if (!RebuildFrameIfNeeded(VIEWPORT)) {
+        return std::unexpected(exporter::ExportError::RENDER_FAILURE);
+    }
+    const auto RES =
+        exporter::ExportToFile(m_frame_list, file_path, format, PrepareExportOptions(options));
+    if (RES) {
+        wxChartPlusEvent done_evt(wxEVT_CHARTPLUS_EXPORT_COMPLETED, GetId());
+        done_evt.SetEventObject(this);
+        done_evt.SetExportFormat(format);
+        done_evt.SetFilePath(wxString::FromUTF8(file_path.data(), file_path.size()));
+        ProcessWindowEvent(done_evt);
+    }
+    return RES;
+}
+
+bool wxChartPlusCtrl::ShowExportDialog(wxWindow *dialog_parent) {
+    if (m_chart == nullptr) {
+        return false;
+    }
+    wxWindow *parent_win = (dialog_parent != nullptr) ? dialog_parent : this;
+    const wxString WILDCARD =
+        wxS("PNG Image (*.png)|*.png|SVG Vector (*.svg)|*.svg|PDF Document (*.pdf)|*.pdf");
+    wxFileDialog dlg(parent_win,
+                     wxS("Export Chart"),
+                     wxEmptyString,
+                     wxS("chart.png"),
+                     WILDCARD,
+                     wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    if (dlg.ShowModal() != wxID_OK) {
+        return false;
+    }
+
+    const std::string PATH_UTF8 = dlg.GetPath().ToUTF8().data();
+    const exporter::ExportFormat FORMAT = infer_format_from_path(PATH_UTF8, dlg.GetFilterIndex());
+    exporter::ExportOptions opts{};
+    if (FORMAT == exporter::ExportFormat::PNG) {
+        opts.m_scale = 2.0;
+    }
+    return ExportToFile(PATH_UTF8, FORMAT, opts).has_value();
+}
+
+wxBitmap wxChartPlusCtrl::RenderToBitmap(double scale) {
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    if (!RebuildFrameIfNeeded(VIEWPORT)) {
+        return wxNullBitmap;
+    }
+
+    const double CLAMP_SCALE = std::clamp(std::isfinite(scale) ? scale : 2.0, 1.0, 4.0);
+    const int LOGICAL_W = std::max(1, static_cast<int>(std::lround(VIEWPORT.TotalWidth())));
+    const int LOGICAL_H = std::max(1, static_cast<int>(std::lround(VIEWPORT.TotalHeight())));
+
+    wxBitmap bitmap{};
+    bitmap.CreateWithDIPSize(wxSize(LOGICAL_W, LOGICAL_H), CLAMP_SCALE, 32);
+    if (!bitmap.IsOk()) {
+        return wxNullBitmap;
+    }
+
+    wxMemoryDC mem_dc(bitmap);
+    if (mem_dc.IsOk()) {
+        std::unique_ptr<wxGraphicsContext> mem_gc =
+            create_graphics_context_from_dc(mem_dc, RenderBackend::CPU_SOFTWARE);
+        if (mem_gc != nullptr) {
+            WxRenderer snap_renderer{};
+            snap_renderer.SetDpiScale(CLAMP_SCALE);
+            snap_renderer.SetAntialiasQuality(AntialiasQuality::HIGH_QUALITY);
+            const ScopedWxContext CTX_GUARD(snap_renderer, mem_gc.get());
+            if (const auto RES = m_frame_list.ReplayTo(snap_renderer); !RES) {
+                mem_dc.SelectObject(wxNullBitmap);
+                return wxNullBitmap;
+            }
+        }
+        mem_dc.SelectObject(wxNullBitmap);
+    }
+    return bitmap;
+}
+
+bool wxChartPlusCtrl::CopyToClipboard(double scale) {
+    const wxBitmap SNAP = RenderToBitmap(scale);
+    if (!SNAP.IsOk() || (wxTheClipboard == nullptr)) {
+        return false;
+    }
+    if (!wxTheClipboard->Open()) {
+        return false;
+    }
+    auto data_obj = std::make_unique<wxBitmapDataObject>(SNAP);
+    const bool COPIED = wxTheClipboard->SetData(data_obj.release());
+    wxTheClipboard->Close();
+    return COPIED;
+}
+
+std::unique_ptr<WxChartPrintout> wxChartPlusCtrl::CreatePrintout(const wxString &title,
+                                                                 bool light_theme_for_print) const {
+    if (m_owned_chart == nullptr) {
+        return nullptr;
+    }
+    const wxString JOB_TITLE =
+        title.empty() ? wxString::FromUTF8(m_owned_chart->GetConfig().m_title) : title;
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    const wxSize LOG_SIZE(std::max(120, static_cast<int>(std::lround(VIEWPORT.TotalWidth()))),
+                          std::max(90, static_cast<int>(std::lround(VIEWPORT.TotalHeight()))));
+    const std::optional<kernel::ThemePreset> OVERRIDE_THEME =
+        light_theme_for_print
+            ? std::optional<kernel::ThemePreset>{kernel::ThemePreset::CLINICAL_LIGHT}
+            : std::nullopt;
+    return std::make_unique<WxChartPrintout>(m_owned_chart, JOB_TITLE, LOG_SIZE, OVERRIDE_THEME);
+}
+
+bool wxChartPlusCtrl::PrintChart(bool show_prompt) {
+    auto printout = CreatePrintout();
+    if (printout == nullptr) {
+        return false;
+    }
+    wxPrinter printer{};
+    return printer.Print(this, printout.get(), show_prompt);
+}
+
+void wxChartPlusCtrl::OnPaint(wxPaintEvent & /*evt*/) {
     wxAutoBufferedPaintDC paint_dc(this);
 
     if (m_chart == nullptr) {
@@ -338,7 +684,7 @@ void WxChartCtrl::OnPaint(wxPaintEvent & /*evt*/) {
     }
 }
 
-void WxChartCtrl::RenderImmediatePath(wxDC &target_dc, const geometry::Viewport &viewport) {
+void wxChartPlusCtrl::RenderImmediatePath(wxDC &target_dc, const geometry::Viewport &viewport) {
     if ((viewport.TotalWidth() <= 0.0) || (viewport.TotalHeight() <= 0.0)) {
         return;
     }
@@ -365,8 +711,8 @@ void WxChartCtrl::RenderImmediatePath(wxDC &target_dc, const geometry::Viewport 
     }
 }
 
-void WxChartCtrl::RefreshRetainedBitmapIfNeeded(const geometry::Viewport &viewport,
-                                                double content_scale) {
+void wxChartPlusCtrl::RefreshRetainedBitmapIfNeeded(const geometry::Viewport &viewport,
+                                                    double content_scale) {
     const int LOGICAL_W = std::max(1, static_cast<int>(std::lround(viewport.TotalWidth())));
     const int LOGICAL_H = std::max(1, static_cast<int>(std::lround(viewport.TotalHeight())));
     const int BITMAP_W =
@@ -401,7 +747,7 @@ void WxChartCtrl::RefreshRetainedBitmapIfNeeded(const geometry::Viewport &viewpo
     mem_dc.SelectObject(wxNullBitmap);
 }
 
-void WxChartCtrl::RenderRetainedPath(wxDC &target_dc, const geometry::Viewport &viewport) {
+void wxChartPlusCtrl::RenderRetainedPath(wxDC &target_dc, const geometry::Viewport &viewport) {
     const double CONTENT_SCALE = std::max(1.0, GetContentScaleFactor());
     RefreshRetainedBitmapIfNeeded(viewport, CONTENT_SCALE);
 
@@ -434,8 +780,8 @@ void WxChartCtrl::RenderRetainedPath(wxDC &target_dc, const geometry::Viewport &
     }
 }
 
-void WxChartCtrl::DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
-                                   const geometry::Viewport &viewport) const {
+void wxChartPlusCtrl::DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
+                                       const geometry::Viewport &viewport) const {
     if ((m_chart == nullptr) || !m_hover_overlay.m_active) {
         return;
     }
@@ -514,7 +860,7 @@ void WxChartCtrl::DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
     graphics_ctx.DrawText(TEXT, box_x + PAD_X, box_y + PAD_Y);
 }
 
-void WxChartCtrl::DrawSelectionBoxOverlay(wxGraphicsContext &graphics_ctx) const {
+void wxChartPlusCtrl::DrawSelectionBoxOverlay(wxGraphicsContext &graphics_ctx) const {
     const double CONTENT_SCALE = std::max(1.0, GetContentScaleFactor());
     const double LEFT =
         std::min(m_drag_start_pt.m_x_coord, m_drag_current_pt.m_x_coord) * CONTENT_SCALE;
@@ -535,14 +881,57 @@ void WxChartCtrl::DrawSelectionBoxOverlay(wxGraphicsContext &graphics_ctx) const
     graphics_ctx.DrawRectangle(LEFT, TOP, WIDTH, HEIGHT);
 }
 
-void WxChartCtrl::OnSize(wxSizeEvent &evt) {
+void wxChartPlusCtrl::OnSize(wxSizeEvent &evt) {
     m_is_frame_dirty = true;
     m_is_bitmap_dirty = true;
     Refresh(false);
     evt.Skip();
 }
 
-void WxChartCtrl::OnMouseMove(wxMouseEvent &evt) {
+void wxChartPlusCtrl::OnDpiChanged(wxDPIChangedEvent &evt) {
+    m_is_frame_dirty = true;
+    m_is_bitmap_dirty = true;
+    Refresh(false);
+    evt.Skip();
+}
+
+void wxChartPlusCtrl::OnSysColourChanged(wxSysColourChangedEvent &evt) {
+    ApplySystemThemeIfEnabled();
+    evt.Skip();
+}
+
+void wxChartPlusCtrl::OnContextMenu(wxContextMenuEvent & /*evt*/) {
+    if (!m_interaction_config.m_enable_context_menu || (m_chart == nullptr)) {
+        return;
+    }
+
+    wxMenu menu{};
+    if (IsCartesianInteractionEnabled()) {
+        menu.Append(ID_CTX_RESET_ZOOM, wxS("Reset Zoom\tEsc"));
+    }
+    menu.Append(ID_CTX_TOGGLE_3D, wxS("Toggle 2D / 3D View"));
+    menu.AppendSeparator();
+    menu.Append(ID_CTX_COPY_IMAGE, wxS("Copy Image to Clipboard\tCtrl+C"));
+    menu.Append(ID_CTX_EXPORT_CHART, wxS("Export Chart (PNG / SVG / PDF)...\tCtrl+S"));
+    if (m_owned_chart != nullptr) {
+        menu.Append(ID_CTX_PRINT_CHART, wxS("Print Chart...\tCtrl+P"));
+    }
+
+    const int CHOICE = GetPopupMenuSelectionFromUser(menu);
+    if (CHOICE == ID_CTX_RESET_ZOOM) {
+        ResetZoom();
+    } else if (CHOICE == ID_CTX_TOGGLE_3D) {
+        Toggle3D();
+    } else if (CHOICE == ID_CTX_COPY_IMAGE) {
+        static_cast<void>(CopyToClipboard());
+    } else if (CHOICE == ID_CTX_EXPORT_CHART) {
+        static_cast<void>(ShowExportDialog());
+    } else if (CHOICE == ID_CTX_PRINT_CHART) {
+        static_cast<void>(PrintChart());
+    }
+}
+
+void wxChartPlusCtrl::OnMouseMove(wxMouseEvent &evt) {
     const geometry::ScreenPoint CURSOR_PT = to_screen_point(evt.GetPosition());
 
     if (m_drag_action == DragAction::ZOOM_BOX) {
@@ -554,9 +943,9 @@ void WxChartCtrl::OnMouseMove(wxMouseEvent &evt) {
     if (m_drag_action == DragAction::PAN_VIEW) {
         const geometry::Viewport VIEWPORT = BuildLogicalViewport();
         const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(VIEWPORT);
-        const double DELTA_X = CURSOR_PT.m_x_coord - m_drag_start_pt.m_x_coord;
-        const double DELTA_Y = CURSOR_PT.m_y_coord - m_drag_start_pt.m_y_coord;
-        ApplyPanDelta(DELTA_X, DELTA_Y, PLOT_RECT);
+        ApplyPanDelta(CURSOR_PT.m_x_coord - m_drag_start_pt.m_x_coord,
+                      CURSOR_PT.m_y_coord - m_drag_start_pt.m_y_coord,
+                      PLOT_RECT);
         return;
     }
 
@@ -565,7 +954,7 @@ void WxChartCtrl::OnMouseMove(wxMouseEvent &evt) {
     }
 }
 
-void WxChartCtrl::OnMouseLeftDown(wxMouseEvent &evt) {
+void wxChartPlusCtrl::OnMouseLeftDown(wxMouseEvent &evt) {
     SetFocus();
     if (m_chart == nullptr) {
         evt.Skip();
@@ -580,6 +969,11 @@ void WxChartCtrl::OnMouseLeftDown(wxMouseEvent &evt) {
         if (m_interaction_config.m_enable_legend_toggle) {
             HandleLegendClick(CLICK_PT);
         }
+        return;
+    }
+
+    if (!IsCartesianInteractionEnabled()) {
+        EmitPointClickEvent(CLICK_PT);
         return;
     }
 
@@ -601,30 +995,41 @@ void WxChartCtrl::OnMouseLeftDown(wxMouseEvent &evt) {
         m_drag_start_pt = CLICK_PT;
         m_drag_current_pt = CLICK_PT;
         CaptureMouse();
+    } else {
+        EmitPointClickEvent(CLICK_PT);
     }
 }
 
-void WxChartCtrl::OnMouseLeftUp(wxMouseEvent &evt) {
+void wxChartPlusCtrl::OnMouseLeftUp(wxMouseEvent &evt) {
     const DragAction COMPLETED_ACTION = m_drag_action;
     const geometry::ScreenPoint RELEASE_PT = to_screen_point(evt.GetPosition());
     m_drag_action = DragAction::NONE;
     ReleaseMouseCaptureIfHeld();
 
     if (COMPLETED_ACTION == DragAction::ZOOM_BOX) {
-        const geometry::Viewport VIEWPORT = BuildLogicalViewport();
-        const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(VIEWPORT);
-        ApplyZoomRect(m_drag_start_pt, RELEASE_PT, PLOT_RECT);
+        const double DRAG_DIST = std::hypot(RELEASE_PT.m_x_coord - m_drag_start_pt.m_x_coord,
+                                            RELEASE_PT.m_y_coord - m_drag_start_pt.m_y_coord);
+        if (DRAG_DIST < MIN_DRAG_ZOOM_PX) {
+            EmitPointClickEvent(RELEASE_PT);
+        } else {
+            const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+            const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(VIEWPORT);
+            ApplyZoomRect(m_drag_start_pt, RELEASE_PT, PLOT_RECT);
+        }
         Refresh(false);
     }
 }
 
-void WxChartCtrl::OnMouseLeftDClick(wxMouseEvent & /*evt*/) {
-    ResetZoom();
+void wxChartPlusCtrl::OnMouseLeftDClick(wxMouseEvent & /*evt*/) {
+    if (IsCartesianInteractionEnabled()) {
+        ResetZoom();
+    }
 }
 
-void WxChartCtrl::OnMouseMiddleDown(wxMouseEvent &evt) {
+void wxChartPlusCtrl::OnMouseMiddleDown(wxMouseEvent &evt) {
     SetFocus();
-    if ((m_chart == nullptr) || !m_interaction_config.m_enable_pan) {
+    if ((m_chart == nullptr) || !m_interaction_config.m_enable_pan ||
+        !IsCartesianInteractionEnabled()) {
         evt.Skip();
         return;
     }
@@ -641,15 +1046,16 @@ void WxChartCtrl::OnMouseMiddleDown(wxMouseEvent &evt) {
     }
 }
 
-void WxChartCtrl::OnMouseMiddleUp(wxMouseEvent & /*evt*/) {
+void wxChartPlusCtrl::OnMouseMiddleUp(wxMouseEvent & /*evt*/) {
     if (m_drag_action == DragAction::PAN_VIEW) {
         m_drag_action = DragAction::NONE;
         ReleaseMouseCaptureIfHeld();
     }
 }
 
-void WxChartCtrl::OnMouseWheel(wxMouseEvent &evt) {
-    if ((m_chart == nullptr) || !m_interaction_config.m_enable_wheel_zoom) {
+void wxChartPlusCtrl::OnMouseWheel(wxMouseEvent &evt) {
+    if ((m_chart == nullptr) || !m_interaction_config.m_enable_wheel_zoom ||
+        !IsCartesianInteractionEnabled()) {
         evt.Skip();
         return;
     }
@@ -671,23 +1077,30 @@ void WxChartCtrl::OnMouseWheel(wxMouseEvent &evt) {
     const double FACTOR = std::max(1.01, m_interaction_config.m_wheel_zoom_factor);
     const double ZOOM_SCALE = std::pow(FACTOR, -STEPS);
 
-    ApplyWheelZoom(CURSOR_PT, ZOOM_SCALE, PLOT_RECT);
+    // Ctrl+Wheel zooms X-axis only; Alt+Wheel zooms Y-axis only; plain Wheel zooms both axes
+    const double SCALE_X = evt.AltDown() ? 1.0 : ZOOM_SCALE;
+    const double SCALE_Y = evt.ControlDown() ? 1.0 : ZOOM_SCALE;
+    ApplyWheelZoom(CURSOR_PT, SCALE_X, SCALE_Y, PLOT_RECT);
 }
 
-void WxChartCtrl::OnMouseLeave(wxMouseEvent & /*evt*/) {
+void wxChartPlusCtrl::OnMouseLeave(wxMouseEvent & /*evt*/) {
     if (m_hover_overlay.m_active && (m_drag_action == DragAction::NONE)) {
         m_hover_overlay.m_active = false;
         Refresh(false);
+        if (m_sync_group != nullptr) {
+            m_sync_group->BroadcastHoverClear(this);
+        }
     }
 }
 
-void WxChartCtrl::OnMouseCaptureLost(wxMouseCaptureLostEvent & /*evt*/) {
+void wxChartPlusCtrl::OnMouseCaptureLost(wxMouseCaptureLostEvent & /*evt*/) {
     m_drag_action = DragAction::NONE;
     Refresh(false);
 }
 
-void WxChartCtrl::OnKeyDown(wxKeyEvent &evt) {
-    if (evt.GetKeyCode() == WXK_ESCAPE) {
+void wxChartPlusCtrl::OnKeyDown(wxKeyEvent &evt) {
+    const int KEY_CODE = evt.GetKeyCode();
+    if (KEY_CODE == WXK_ESCAPE) {
         if (m_drag_action != DragAction::NONE) {
             m_drag_action = DragAction::NONE;
             ReleaseMouseCaptureIfHeld();
@@ -697,10 +1110,85 @@ void WxChartCtrl::OnKeyDown(wxKeyEvent &evt) {
         ResetZoom();
         return;
     }
-    evt.Skip();
+
+    if (!m_interaction_config.m_enable_keyboard_shortcuts) {
+        evt.Skip();
+        return;
+    }
+
+    if (evt.ControlDown()) {
+        if (KEY_CODE == 'C') {
+            static_cast<void>(CopyToClipboard());
+            return;
+        }
+        if (KEY_CODE == 'S') {
+            static_cast<void>(ShowExportDialog());
+            return;
+        }
+        if (KEY_CODE == 'P') {
+            static_cast<void>(PrintChart());
+            return;
+        }
+    }
+
+    if (!IsCartesianInteractionEnabled()) {
+        evt.Skip();
+        return;
+    }
+
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(VIEWPORT);
+    const geometry::ScreenPoint CENTER_PT{
+        .m_x_coord = PLOT_RECT.m_left + (0.5 * PLOT_RECT.m_width),
+        .m_y_coord = PLOT_RECT.m_top + (0.5 * PLOT_RECT.m_height),
+    };
+
+    switch (KEY_CODE) {
+        case WXK_HOME:
+            ResetZoom();
+            break;
+        case '+':
+        case '=':
+        case WXK_NUMPAD_ADD: {
+            const double INV = 1.0 / std::max(1.01, m_interaction_config.m_wheel_zoom_factor);
+            ApplyWheelZoom(CENTER_PT, INV, INV, PLOT_RECT);
+            break;
+        }
+        case '-':
+        case WXK_NUMPAD_SUBTRACT: {
+            const double FAC = std::max(1.01, m_interaction_config.m_wheel_zoom_factor);
+            ApplyWheelZoom(CENTER_PT, FAC, FAC, PLOT_RECT);
+            break;
+        }
+        case WXK_LEFT:
+        case WXK_RIGHT:
+        case WXK_UP:
+        case WXK_DOWN: {
+            m_pan_start_bounds =
+                m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
+            const double STEP_X = PLOT_RECT.m_width * KEYBOARD_PAN_FRACTION;
+            const double STEP_Y = PLOT_RECT.m_height * KEYBOARD_PAN_FRACTION;
+            double delta_x = 0.0;
+            double delta_y = 0.0;
+            if (KEY_CODE == WXK_LEFT) {
+                delta_x = STEP_X;
+            } else if (KEY_CODE == WXK_RIGHT) {
+                delta_x = -STEP_X;
+            } else if (KEY_CODE == WXK_UP) {
+                delta_y = STEP_Y;
+            } else {
+                delta_y = -STEP_Y;
+            }
+            ApplyPanDelta(delta_x, delta_y, PLOT_RECT);
+            break;
+        }
+        default:
+            evt.Skip();
+            break;
+    }
 }
 
-void WxChartCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt) {
+void wxChartPlusCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt) {
     if (m_chart == nullptr) {
         return;
     }
@@ -711,6 +1199,9 @@ void WxChartCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt) {
         if (m_hover_overlay.m_active) {
             m_hover_overlay.m_active = false;
             Refresh(false);
+            if (m_sync_group != nullptr) {
+                m_sync_group->BroadcastHoverClear(this);
+            }
         }
         return;
     }
@@ -739,9 +1230,45 @@ void WxChartCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt) {
         .m_readout_text = READOUT,
     };
     Refresh(false);
+
+    wxChartPlusEvent hover_evt(wxEVT_CHARTPLUS_POINT_HOVERED, GetId());
+    hover_evt.SetEventObject(this);
+    hover_evt.SetDataPoint(DATA_X, DATA_Y);
+    hover_evt.SetNormalizedPoint(NORM_X, NORM_Y);
+    ProcessWindowEvent(hover_evt);
+
+    if (m_sync_group != nullptr) {
+        m_sync_group->BroadcastHoverX(this, NORM_X, DATA_X);
+    }
 }
 
-void WxChartCtrl::HandleLegendClick(const geometry::ScreenPoint &click_pt) {
+void wxChartPlusCtrl::EmitPointClickEvent(const geometry::ScreenPoint &click_pt) {
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(VIEWPORT);
+    if (!PLOT_RECT.Contains(click_pt)) {
+        return;
+    }
+    const double NORM_X =
+        std::clamp((click_pt.m_x_coord - PLOT_RECT.m_left) / std::max(1.0, PLOT_RECT.m_width),
+                   0.0,
+                   1.0);
+    const double NORM_Y = std::clamp(1.0 - ((click_pt.m_y_coord - PLOT_RECT.m_top) /
+                                            std::max(1.0, PLOT_RECT.m_height)),
+                                     0.0,
+                                     1.0);
+    const ZoomDomainBounds DOMAIN =
+        m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
+    const double DATA_X = DOMAIN.m_min_x + (NORM_X * (DOMAIN.m_max_x - DOMAIN.m_min_x));
+    const double DATA_Y = DOMAIN.m_min_y + (NORM_Y * (DOMAIN.m_max_y - DOMAIN.m_min_y));
+
+    wxChartPlusEvent click_evt(wxEVT_CHARTPLUS_POINT_CLICKED, GetId());
+    click_evt.SetEventObject(this);
+    click_evt.SetDataPoint(DATA_X, DATA_Y);
+    click_evt.SetNormalizedPoint(NORM_X, NORM_Y);
+    ProcessWindowEvent(click_evt);
+}
+
+void wxChartPlusCtrl::HandleLegendClick(const geometry::ScreenPoint &click_pt) {
     if (m_chart == nullptr) {
         return;
     }
@@ -756,9 +1283,18 @@ void WxChartCtrl::HandleLegendClick(const geometry::ScreenPoint &click_pt) {
 
     for (const kernel::LegendItemLayout &item : LEGEND_LAYOUT.m_items) {
         if (item.m_hit_rect.Contains(click_pt)) {
+            wxChartPlusEvent typed_evt(wxEVT_CHARTPLUS_LEGEND_CLICKED, GetId());
+            typed_evt.SetEventObject(this);
+            typed_evt.SetSeriesIndex(item.m_series_idx);
+            ProcessWindowEvent(typed_evt);
+            if (!typed_evt.IsAllowed()) {
+                return;
+            }
+
             if (m_legend_toggle_callback) {
                 m_legend_toggle_callback(item.m_series_idx);
             }
+
             wxCommandEvent toggle_evt(EVT_CHARTPLUS_LEGEND_TOGGLED, GetId());
             toggle_evt.SetEventObject(this);
             toggle_evt.SetInt(static_cast<int>(item.m_series_idx));
@@ -772,9 +1308,9 @@ void WxChartCtrl::HandleLegendClick(const geometry::ScreenPoint &click_pt) {
     }
 }
 
-void WxChartCtrl::ApplyZoomRect(const geometry::ScreenPoint &start_pt,
-                                const geometry::ScreenPoint &end_pt,
-                                const geometry::RectBounds &plot_rect) {
+void wxChartPlusCtrl::ApplyZoomRect(const geometry::ScreenPoint &start_pt,
+                                    const geometry::ScreenPoint &end_pt,
+                                    const geometry::RectBounds &plot_rect) {
     const double SEL_LEFT = std::clamp(std::min(start_pt.m_x_coord, end_pt.m_x_coord),
                                        plot_rect.m_left,
                                        plot_rect.Right());
@@ -825,14 +1361,15 @@ void WxChartCtrl::ApplyZoomRect(const geometry::ScreenPoint &start_pt,
     m_is_frame_dirty = true;
     m_is_bitmap_dirty = true;
 
-    wxCommandEvent zoom_evt(EVT_CHARTPLUS_ZOOM_CHANGED, GetId());
-    zoom_evt.SetEventObject(this);
-    ProcessWindowEvent(zoom_evt);
+    PostZoomChangedEvents(true);
+    if (m_sync_group != nullptr) {
+        m_sync_group->BroadcastZoomX(this, NEXT_BOUNDS.m_min_x, NEXT_BOUNDS.m_max_x);
+    }
 }
 
-void WxChartCtrl::ApplyPanDelta(double delta_px_x,
-                                double delta_px_y,
-                                const geometry::RectBounds &plot_rect) {
+void wxChartPlusCtrl::ApplyPanDelta(double delta_px_x,
+                                    double delta_px_y,
+                                    const geometry::RectBounds &plot_rect) {
     if (!is_valid_domain(m_pan_start_bounds)) {
         return;
     }
@@ -856,11 +1393,16 @@ void WxChartCtrl::ApplyPanDelta(double delta_px_x,
     m_is_frame_dirty = true;
     m_is_bitmap_dirty = true;
     Refresh(false);
+
+    if ((m_sync_group != nullptr) && m_active_bounds.has_value()) {
+        m_sync_group->BroadcastZoomX(this, m_active_bounds->m_min_x, m_active_bounds->m_max_x);
+    }
 }
 
-void WxChartCtrl::ApplyWheelZoom(const geometry::ScreenPoint &cursor_pt,
-                                 double zoom_scale,
-                                 const geometry::RectBounds &plot_rect) {
+void wxChartPlusCtrl::ApplyWheelZoom(const geometry::ScreenPoint &cursor_pt,
+                                     double zoom_scale_x,
+                                     double zoom_scale_y,
+                                     const geometry::RectBounds &plot_rect) {
     const ZoomDomainBounds BASE_BOUNDS =
         m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
     if (!is_valid_domain(BASE_BOUNDS)) {
@@ -881,8 +1423,8 @@ void WxChartCtrl::ApplyWheelZoom(const geometry::ScreenPoint &cursor_pt,
     const double FOCUS_X = BASE_BOUNDS.m_min_x + (NORM_X * OLD_SPAN_X);
     const double FOCUS_Y = BASE_BOUNDS.m_min_y + (NORM_Y * OLD_SPAN_Y);
 
-    const double NEW_SPAN_X = std::max(MIN_DOMAIN_SPAN, OLD_SPAN_X * zoom_scale);
-    const double NEW_SPAN_Y = std::max(MIN_DOMAIN_SPAN, OLD_SPAN_Y * zoom_scale);
+    const double NEW_SPAN_X = std::max(MIN_DOMAIN_SPAN, OLD_SPAN_X * zoom_scale_x);
+    const double NEW_SPAN_Y = std::max(MIN_DOMAIN_SPAN, OLD_SPAN_Y * zoom_scale_y);
 
     const ZoomDomainBounds CANDIDATE{
         .m_min_x = FOCUS_X - (NORM_X * NEW_SPAN_X),
@@ -898,12 +1440,13 @@ void WxChartCtrl::ApplyWheelZoom(const geometry::ScreenPoint &cursor_pt,
     m_is_bitmap_dirty = true;
     Refresh(false);
 
-    wxCommandEvent zoom_evt(EVT_CHARTPLUS_ZOOM_CHANGED, GetId());
-    zoom_evt.SetEventObject(this);
-    ProcessWindowEvent(zoom_evt);
+    PostZoomChangedEvents(true);
+    if ((m_sync_group != nullptr) && m_active_bounds.has_value()) {
+        m_sync_group->BroadcastZoomX(this, m_active_bounds->m_min_x, m_active_bounds->m_max_x);
+    }
 }
 
-void WxChartCtrl::SyncZoomBoundsToChartConfig() {
+void wxChartPlusCtrl::SyncZoomBoundsToChartConfig() {
     if ((m_chart == nullptr) || !m_active_bounds.has_value() || !m_is_live_paused) {
         return;
     }
@@ -924,7 +1467,7 @@ void WxChartCtrl::SyncZoomBoundsToChartConfig() {
     m_chart->SetConfig(std::move(cfg));
 }
 
-void WxChartCtrl::RestoreSavedAxisConfig() {
+void wxChartPlusCtrl::RestoreSavedAxisConfig() {
     if ((m_chart == nullptr) || !m_has_saved_axis_config) {
         return;
     }
@@ -935,10 +1478,65 @@ void WxChartCtrl::RestoreSavedAxisConfig() {
     m_chart->SetConfig(std::move(cfg));
 }
 
-void WxChartCtrl::ReleaseMouseCaptureIfHeld() noexcept {
+void wxChartPlusCtrl::ReleaseMouseCaptureIfHeld() noexcept {
     if (HasCapture()) {
         ReleaseMouse();
     }
+}
+
+void wxChartPlusCtrl::ApplySyncedHoverX(double norm_x, double data_x) {
+    if ((m_chart == nullptr) || !m_interaction_config.m_enable_crosshair) {
+        return;
+    }
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(VIEWPORT);
+    const double CLAMP_X = std::clamp(norm_x, 0.0, 1.0);
+    m_hover_overlay = kernel::HoverOverlay{
+        .m_active = true,
+        .m_cursor_pos =
+            geometry::ScreenPoint{
+                .m_x_coord = PLOT_RECT.m_left + (CLAMP_X * PLOT_RECT.m_width),
+                .m_y_coord = PLOT_RECT.m_top + (0.5 * PLOT_RECT.m_height),
+            },
+        .m_readout_text = std::format("X: {:.3g}", data_x),
+    };
+    Refresh(false);
+}
+
+void wxChartPlusCtrl::ClearSyncedHover() {
+    if (m_hover_overlay.m_active) {
+        m_hover_overlay.m_active = false;
+        Refresh(false);
+    }
+}
+
+void wxChartPlusCtrl::ApplySyncedZoomX(double min_x, double max_x) {
+    if (!IsCartesianInteractionEnabled() || !std::isfinite(min_x) || !std::isfinite(max_x) ||
+        ((max_x - min_x) <= MIN_DOMAIN_SPAN)) {
+        return;
+    }
+    ZoomDomainBounds next = m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
+    next.m_min_x = min_x;
+    next.m_max_x = max_x;
+    m_is_live_paused = true;
+    m_active_bounds = next;
+    SyncZoomBoundsToChartConfig();
+    m_is_frame_dirty = true;
+    m_is_bitmap_dirty = true;
+    Refresh(false);
+}
+
+void wxChartPlusCtrl::ApplySyncedResetZoom() {
+    m_is_live_paused = false;
+    if (m_initial_bounds.has_value()) {
+        m_active_bounds = m_initial_bounds;
+    } else {
+        m_active_bounds.reset();
+    }
+    RestoreSavedAxisConfig();
+    m_is_frame_dirty = true;
+    m_is_bitmap_dirty = true;
+    Refresh(false);
 }
 
 }  // namespace chartplus::ui::wx

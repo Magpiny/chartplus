@@ -4,11 +4,15 @@
 include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
 
-find_package(wxWidgets REQUIRED COMPONENTS core base)
+find_package(wxWidgets REQUIRED COMPONENTS core base xrc)
 
 set(WXCHARTPLUS_SOURCES
     wx_font_resolver.cpp
     wx_renderer.cpp
+    wx_chart_event.cpp
+    wx_chart_sync.cpp
+    wx_chart_printout.cpp
+    wx_chart_xrc.cpp
     wx_chart_ctrl.cpp
 )
 
