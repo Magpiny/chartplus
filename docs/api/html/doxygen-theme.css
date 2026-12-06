@@ -1,0 +1,191 @@
+/* Custom Doxygen Theme — Harmonised with ChartPlus Sky Blue / Navy / Smoke White */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+    --page-background-color: #f5f7fa;
+    --page-foreground-color: #0f223d;
+    --page-secondary-foreground-color: #3b516e;
+    --primary-color: #0ea5e9;
+    --primary-dark-color: #0b1f3a;
+    --primary-light-color: #38bdf8;
+    --primary-lighter-color: #bae6fd;
+    --primary-lightest-color: #e0f2fe;
+    --header-background-color: #0b1f3a;
+    --header-foreground-color: #ffffff;
+    --nav-background-color: #ffffff;
+    --nav-foreground-color: #0f223d;
+    --code-background-color: #081629;
+    --code-foreground-color: #e2e8f0;
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-family-monospace: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body,
+table,
+div,
+p,
+dl {
+    font-family: var(--font-family);
+    color: var(--page-foreground-color);
+}
+
+body {
+    background-color: var(--page-background-color);
+}
+
+#top {
+    background: linear-gradient(135deg, #081629, #0b1f3a 60%, #1e3a5f);
+    border-bottom: 3px solid #38bdf8;
+}
+
+#projectname,
+#projectbrief,
+#projectnumber {
+    color: #ffffff !important;
+}
+
+#titlearea {
+    border-bottom: none;
+    padding: 0.6rem 1rem;
+}
+
+.tabs,
+.tabs2,
+.tabs3 {
+    background: #132b4f;
+    border-bottom: 1px solid #1e3a5f;
+}
+
+.tablist a {
+    color: #dbeafe !important;
+    text-shadow: none !important;
+    background: transparent !important;
+}
+
+.tablist li.current a,
+.tablist a:hover {
+    color: #ffffff !important;
+    background: rgba(56, 189, 248, 0.22) !important;
+}
+
+#side-nav {
+    background: #ffffff;
+    border-right: 1px solid #d5dee8;
+}
+
+.contents {
+    background: #ffffff;
+    border: 1px solid #d5dee8;
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    margin: 1rem 1.5rem;
+    box-shadow: 0 1px 4px rgba(11, 31, 58, 0.06);
+}
+
+a {
+    color: #0284c7;
+}
+
+a:hover {
+    color: #0b1f3a;
+}
+
+.memtitle {
+    background: #e0f2fe;
+    border-color: #bae6fd;
+    color: #0b1f3a;
+    border-radius: 8px 8px 0 0;
+}
+
+.memproto {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    color: #0b1f3a;
+}
+
+.memdoc {
+    background: #ffffff;
+    border-color: #d5dee8;
+    border-radius: 0 0 8px 8px;
+}
+
+div.fragment {
+    background: #081629;
+    color: #e2e8f0;
+    border: 1px solid #1e3a5f;
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    font-family: var(--font-family-monospace);
+}
+
+div.line {
+    font-family: var(--font-family-monospace);
+    color: #e2e8f0;
+}
+
+/* Built by Magpiny footer credit */
+.navpath ul::after {
+    content: "Built by Magpiny";
+    float: right;
+    padding: 0 1rem;
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: var(--primary-color);
+}
+
+/* ============================================================================
+   Doxygen Dark Mode (html.dark-mode — toggled via Doxygen's built-in switch)
+   ============================================================================ */
+html.dark-mode {
+    --page-background-color: #071324;
+    --page-foreground-color: #eaf2fb;
+    --page-secondary-foreground-color: #b8cae0;
+    --nav-background-color: #0b192e;
+    --nav-foreground-color: #eaf2fb;
+}
+
+html.dark-mode body {
+    background-color: #071324;
+    color: #eaf2fb;
+}
+
+html.dark-mode #side-nav,
+html.dark-mode #nav-tree {
+    background: #0b192e;
+    border-right-color: #1e3a5f;
+    color: #d4e3f5;
+}
+
+html.dark-mode .contents,
+html.dark-mode .memdoc {
+    background: #0d1f38;
+    border-color: #1e3a5f;
+    color: #eaf2fb;
+}
+
+html.dark-mode .memtitle {
+    background: #132b4f;
+    border-color: #24466f;
+    color: #f0f9ff;
+}
+
+html.dark-mode .memproto {
+    background: #102542;
+    border-color: #24466f;
+    color: #e0f2fe;
+}
+
+html.dark-mode a {
+    color: #38bdf8;
+}
+
+html.dark-mode a:hover {
+    color: #7dd3fc;
+}
+
+html.dark-mode div.fragment {
+    background: #050e1b;
+    border-color: #24466f;
+}

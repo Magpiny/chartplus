@@ -1,277 +1,371 @@
 <div align="center">
-  <img src="assets/chartplus.png" alt="Chartplus Logo" width="180" />
+  <img src="assets/chartplus.png" alt="ChartPlus Logo" width="168" />
 
-  <h1>Chartplus</h1>
+  <h1>ChartPlus</h1>
 
   <p>
-    <strong>A high-performance chart library built for real-time telemetry and scientific analytics.</strong>
+    <strong><em>Charts, and more&hellip;</em></strong><br />
+    Fast, crisp, dependency-free charting for real-time telemetry, scientific analysis, and publication-ready reports.
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/C%2B%2B-23-00599C?style=flat-square&logo=c%2B%2B" alt="C++23" />
-    <img src="https://img.shields.io/badge/CMake-4.2%2B-064F8C?style=flat-square&logo=cmake" alt="CMake 4.2+" />
-    <img src="https://img.shields.io/badge/UI-wxWidgets%203.3-2C5AA0?style=flat-square" alt="wxWidgets 3.3+" />
-    <img src="https://img.shields.io/badge/License-Apache%202.0-D22128?style=flat-square" alt="Apache 2.0 License" />
-    <img src="https://img.shields.io/badge/Status-v0.1.0--dev-orange?style=flat-square" alt="Status" />
+    <a href="https://github.com/Magpiny/chartplus/actions/workflows/ci.yml">
+      <img src="https://github.com/Magpiny/chartplus/actions/workflows/ci.yml/badge.svg" alt="CI" />
+    </a>
+    <a href="https://github.com/Magpiny/chartplus/actions/workflows/release.yml">
+      <img src="https://github.com/Magpiny/chartplus/actions/workflows/release.yml/badge.svg" alt="Native Releases" />
+    </a>
+    <a href="https://github.com/Magpiny/chartplus/actions/workflows/release-wasm.yml">
+      <img src="https://github.com/Magpiny/chartplus/actions/workflows/release-wasm.yml/badge.svg" alt="WebAssembly Build" />
+    </a>
+    <a href="https://magpiny.github.io/chartplus">
+      <img src="https://img.shields.io/badge/Docs-magpiny.github.io%2Fchartplus-0284c7?style=flat&logo=readthedocs&logoColor=white" alt="Documentation" />
+    </a>
+    <a href="https://github.com/Magpiny/chartplus/releases">
+      <img src="https://img.shields.io/badge/Version-0.1.8-0b1f3a?style=flat" alt="Version 0.1.8" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-Apache%202.0-38bdf8?style=flat" alt="Apache 2.0 License" />
+    </a>
+  </p>
+
+  <p>
+    <a href="https://magpiny.github.io/chartplus"><strong>Documentation Hub</strong></a> &middot;
+    <a href="https://magpiny.github.io/chartplus/ui/wx/user-doc/chart-catalog.html"><strong>28-Chart Gallery</strong></a> &middot;
+    <a href="https://magpiny.github.io/chartplus/core/user-doc/ui-integrations.html"><strong>UI Integrations</strong></a> &middot;
+    <a href="https://magpiny.github.io/chartplus/api/html/index.html"><strong>API Reference</strong></a>
   </p>
 </div>
 
 ---
 
-## Overview
+## Why ChartPlus?
 
-### Chartplus
+Most charting libraries force you into an uncomfortable trade-off.
 
-***Charts, and more...***
+If you pick a fast real-time plotter, it can keep up with a live hospital monitor or a high-frequency market feed — until you try to print it for a research paper or export a crisp vector PDF for a client report, and it looks like a screenshot from 1998. Pick a pretty publication library instead, and it chokes the moment you feed it a million sensor readings or try to embed it inside a native desktop app without dragging in a web browser, a JavaScript runtime, or fifty transitive dependencies.
 
-Chartplus is a charting engine I'm writing. I wanted one that could handle two very different jobs without being mediocre at either.
+**ChartPlus was built so you don't have to choose.**
 
-The first job is data that can't wait: an ECG trace on a hospital monitor, a price feed on a trading screen. Samples keep arriving, and the picture has to keep up with no tearing and no lag. The second is the slow, careful kind of chart that ends up in a bank report, a research paper, or the last stage of a data pipeline, where it has to look right on a printed page.
+The idea is simple: **keep the charting brain completely separate from the window on your screen.** All the hard work — axis ticks, logarithmic scales, statistical binning, LTTB decimation, multi-layer overlays, 2D/3D projection, and layout — lives in a tiny, deterministic core with **zero runtime dependencies**. It doesn't care whether you draw onto a native window with wxWidgets, Direct2D, SDL3, Apple Cocoa, Raylib, or Qt, or whether you export directly to SVG, PDF, or PNG on a headless server with no display at all.
 
-What makes both possible is how it's split up. The Core is pure math and data, with no windows, no GPU assumptions, and no opinions about UI. Adapters connect it to a platform, and UI toolkits sit on top. Underneath everything is a flat C ABI, so the same engine can power a native desktop app, or be called from Rust, Python, Go, Kotlin, and WebAssembly without being rewritten.
-
-The namespace is `chartplus`, and the name is the whole idea: chart, plus everything you'll want to build around it.
+And because the whole engine is also exposed through a clean C ABI (`libchartplus.so`, `libchartplus.dylib`, `chartplus.dll`), the exact same charts can power Python, Rust, Go, C#, and WebAssembly apps without rewriting a single algorithm.
 
 ---
 
-## Showcase
+## What ChartPlus Gives You Over Other Libraries
 
-All 10 core chart types running natively in `wx_chartplus_showcase` (`wxWidgets 3.3` + `WxRenderer`) with Material 3 theming, interactive hover readouts, zoom/pan, and 2D/3D isometric projection:
+| What Usually Hurts | How ChartPlus Handles It |
+| :--- | :--- |
+| **Bloated dependency trees** (Chromium, Cairo, Qt, Node, FreeType) | **Zero runtime dependencies** in `chartplus_core`. Built-in SVG, PDF (with TrueType font subsetting), and PNG (with internal Deflate) exporters. |
+| **Freezing on large datasets** | Renders **1,000,000+ samples in milliseconds** using zero-allocation LTTB decimation and flat arena draw buffers. |
+| **Locked to one GUI toolkit** | Pure UI-agnostic core (`IRenderer` has just 10 drawing primitives) **plus** a flagship native **`libwxchartplus`** (`wxChartPlusCtrl`) ready to drop into wxWidgets apps. |
+| **Jittery live streams** | Lock-free SPSC telemetry ingestion with smooth sliding windows and ICU-style **paged sweep** (`LiveWindowMode::PAGED_SWEEP`). |
+| **Single-chart limitations** | **`ChartComposite`** lets you stack multiple chart types (e.g., OHLC + Volume + Moving Averages + Trend Bands) in one synchronized viewport. |
+| **Blurry exports & broken HiDPI** | Two-layer HiDPI retained + hover overlay compositing on screen, and publication-grade vector SVG / PDF / crisp PNG exports with one method call. |
+
+---
+
+## All 28 Charts — Fresh Out of the Box
+
+Every chart below is rendered directly by ChartPlus and ships with its own **standalone 3-file example** in [`examples/`](examples/) that you can build and run in seconds.
+
+### Core & Categorical Charts
 
 <table align="center">
   <tr>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_line_area.png" alt="Line & Area Chart" width="100%" /><br />
-      <strong>1. Line & Area Chart</strong><br />
-      <sub>72-hour microclimate forecast with area fill & dashed overlay</sub>
+      <a href="examples/line/"><img src="docs/assets/screenshots/line.png" alt="Line & Area Chart" width="100%" /></a><br />
+      <strong>1. Line &amp; Area</strong> &middot; <a href="examples/line/"><code>examples/line</code></a><br />
+      <sub>Multi-series curves, translucent area fills, dashed overlays &amp; LTTB decimation</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_scatter.png" alt="Scatter Plot" width="100%" /><br />
-      <strong>2. Scatter Plot</strong><br />
-      <sub>Multi-series scientific distribution & correlation analysis</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="assets/showcase/chart_column.png" alt="Column Chart" width="100%" /><br />
-      <strong>3. Vertical Column Chart</strong><br />
-      <sub>Grouped & stacked categorical comparisons (2D / 3D prisms)</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="assets/showcase/chart_bar.png" alt="Bar Chart" width="100%" /><br />
-      <strong>4. Horizontal Bar Chart</strong><br />
-      <sub>Top-down demographic rankings with grouped horizontal bars</sub>
+      <a href="examples/scatter/"><img src="docs/assets/screenshots/scatter.png" alt="Scatter Plot" width="100%" /></a><br />
+      <strong>2. Scatter Plot</strong> &middot; <a href="examples/scatter/"><code>examples/scatter</code></a><br />
+      <sub>High-density scientific point clouds with spatial hit-testing</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_combo.png" alt="Combo Chart" width="100%" /><br />
-      <strong>5. Dual-Axis Column + Line Combo</strong><br />
-      <sub>Precipitation columns (left Y) overlaid with temperature curve (right Y)</sub>
+      <a href="examples/column_graph/"><img src="docs/assets/screenshots/column_graph.png" alt="Column Graph" width="100%" /></a><br />
+      <strong>3. Column Graph</strong> &middot; <a href="examples/column_graph/"><code>examples/column_graph</code></a><br />
+      <sub>Grouped &amp; stacked vertical bars in crisp 2D or shaded 3D</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_candle.png" alt="Candlestick & OHLC Chart" width="100%" /><br />
-      <strong>6. Financial Candlestick & OHLC</strong><br />
-      <sub>Daily BTC/USD price action with bullish/bearish wicks & bodies</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="assets/showcase/chart_doughnut.png" alt="Pie & Doughnut Chart" width="100%" /><br />
-      <strong>7. Radial Pie & Annular Doughnut</strong><br />
-      <sub>Proportional dominance breakdown with exploded slices & interactive legend</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="assets/showcase/chart_histogram.png" alt="Statistical Histogram" width="100%" /><br />
-      <strong>8. Statistical Histogram</strong><br />
-      <sub>Seismic magnitude distribution binned via Freedman–Diaconis rule</sub>
+      <a href="examples/bar_graph/"><img src="docs/assets/screenshots/bar_graph.png" alt="Bar Graph" width="100%" /></a><br />
+      <strong>4. Horizontal Bar Graph</strong> &middot; <a href="examples/bar_graph/"><code>examples/bar_graph</code></a><br />
+      <sub>Top-down rankings and categorical comparisons</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_heatmap.png" alt="Matrix Heatmap" width="100%" /><br />
-      <strong>9. 2D / 3D Matrix Heatmap</strong><br />
-      <sub>7-day × 24-hour thermal matrix with Plasma color ramp</sub>
+      <a href="examples/combo/"><img src="docs/assets/screenshots/combo.png" alt="Combo Chart" width="100%" /></a><br />
+      <strong>5. Dual-Axis Combo</strong> &middot; <a href="examples/combo/"><code>examples/combo</code></a><br />
+      <sub>Columns on the primary axis paired with line curves on a secondary Y-axis</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/showcase/chart_line_live.png" alt="1,000 Hz Live Sliding Telemetry Stream" width="100%" /><br />
-      <strong>10. 1,000 Hz Live SPSC Telemetry Stream</strong><br />
-      <sub>Lock-free SPSC ingestion, LTTB decimation & pause-on-inspect</sub>
+      <a href="examples/pie/"><img src="docs/assets/screenshots/pie.png" alt="Pie Chart" width="100%" /></a><br />
+      <strong>6. Pie Chart</strong> &middot; <a href="examples/pie/"><code>examples/pie</code></a><br />
+      <sub>Proportional slices with exploded callouts &amp; interactive legend toggling</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/doughnut/"><img src="docs/assets/screenshots/doughnut.png" alt="Doughnut Chart" width="100%" /></a><br />
+      <strong>7. Doughnut Chart</strong> &middot; <a href="examples/doughnut/"><code>examples/doughnut</code></a><br />
+      <sub>Clean annular breakdown with configurable inner radius &amp; slice labels</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/funnel/"><img src="docs/assets/screenshots/funnel.png" alt="Funnel Chart" width="100%" /></a><br />
+      <strong>8. Funnel Chart</strong> &middot; <a href="examples/funnel/"><code>examples/funnel</code></a><br />
+      <sub>Stage-by-stage conversion flow and drop-off analysis</sub>
+    </td>
+  </tr>
+</table>
+
+### Financial & Technical Analysis
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/candlestick/"><img src="docs/assets/screenshots/candlestick.png" alt="Candlestick Chart" width="100%" /></a><br />
+      <strong>9. Candlestick (OHLC)</strong> &middot; <a href="examples/candlestick/"><code>examples/candlestick</code></a><br />
+      <sub>Bullish/bearish bodies, high-low wicks, and clean price-action framing</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/heikin_ashi/"><img src="docs/assets/screenshots/heikin_ashi.png" alt="Heikin-Ashi Chart" width="100%" /></a><br />
+      <strong>10. Heikin-Ashi</strong> &middot; <a href="examples/heikin_ashi/"><code>examples/heikin_ashi</code></a><br />
+      <sub>Smoothed trend-filtering candles computed directly from OHLC feeds</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/renko/"><img src="docs/assets/screenshots/renko.png" alt="Renko Bricks" width="100%" /></a><br />
+      <strong>11. Renko</strong> &middot; <a href="examples/renko/"><code>examples/renko</code></a><br />
+      <sub>Noise-filtered fixed-size price bricks for pure momentum visibility</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/kagi/"><img src="docs/assets/screenshots/kagi.png" alt="Kagi Chart" width="100%" /></a><br />
+      <strong>12. Kagi</strong> &middot; <a href="examples/kagi/"><code>examples/kagi</code></a><br />
+      <sub>Dynamic yang/yin thickness transitions on supply-and-demand reversals</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/volume_profile/"><img src="docs/assets/screenshots/volume_profile.png" alt="Volume Profile" width="100%" /></a><br />
+      <strong>13. Volume Profile</strong> &middot; <a href="examples/volume_profile/"><code>examples/volume_profile</code></a><br />
+      <sub>Price-level liquidity distribution with Point of Control (POC) &amp; Value Area</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/waterfall/"><img src="docs/assets/screenshots/waterfall.png" alt="Waterfall Chart" width="100%" /></a><br />
+      <strong>14. Waterfall</strong> &middot; <a href="examples/waterfall/"><code>examples/waterfall</code></a><br />
+      <sub>Cumulative bridge charts for P&amp;L, cash-flow, and variance attribution</sub>
+    </td>
+  </tr>
+</table>
+
+### Statistical & Scientific Charts
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/histogram/"><img src="docs/assets/screenshots/histogram.png" alt="Histogram" width="100%" /></a><br />
+      <strong>15. Histogram</strong> &middot; <a href="examples/histogram/"><code>examples/histogram</code></a><br />
+      <sub>Automatic Freedman&ndash;Diaconis / Scott / Sturges frequency binning</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/box_whisker/"><img src="docs/assets/screenshots/box_whisker.png" alt="Box & Whisker" width="100%" /></a><br />
+      <strong>16. Box &amp; Whisker</strong> &middot; <a href="examples/box_whisker/"><code>examples/box_whisker</code></a><br />
+      <sub>Tukey quartiles, median lines, 1.5&times;IQR fences &amp; outlier markers</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/violin/"><img src="docs/assets/screenshots/violin.png" alt="Violin Plot" width="100%" /></a><br />
+      <strong>17. Violin Plot</strong> &middot; <a href="examples/violin/"><code>examples/violin</code></a><br />
+      <sub>Silverman kernel density estimation (KDE) with embedded quartile markers</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/error_bar/"><img src="docs/assets/screenshots/error_bar.png" alt="Error Bar Chart" width="100%" /></a><br />
+      <strong>18. Error Bar</strong> &middot; <a href="examples/error_bar/"><code>examples/error_bar</code></a><br />
+      <sub>Symmetric and asymmetric confidence intervals for experimental data</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/bubble/"><img src="docs/assets/screenshots/bubble.png" alt="Bubble Chart" width="100%" /></a><br />
+      <strong>19. Bubble Chart</strong> &middot; <a href="examples/bubble/"><code>examples/bubble</code></a><br />
+      <sub>Area-proportional third-variable encoding across multi-cluster datasets</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/heatmap/"><img src="docs/assets/screenshots/heatmap.png" alt="Heatmap" width="100%" /></a><br />
+      <strong>20. Heatmap</strong> &middot; <a href="examples/heatmap/"><code>examples/heatmap</code></a><br />
+      <sub>Perceptually uniform color ramps (Viridis, Plasma, Inferno) in 2D or 3D</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/contour/"><img src="docs/assets/screenshots/contour.png" alt="Contour Plot" width="100%" /></a><br />
+      <strong>21. Contour Plot</strong> &middot; <a href="examples/contour/"><code>examples/contour</code></a><br />
+      <sub>Scalar field isolines computed via Marching Squares</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/horizon/"><img src="docs/assets/screenshots/horizon.png" alt="Horizon Chart" width="100%" /></a><br />
+      <strong>22. Horizon Chart</strong> &middot; <a href="examples/horizon/"><code>examples/horizon</code></a><br />
+      <sub>Compact multi-band folded time-series for dense telemetry dashboards</sub>
+    </td>
+  </tr>
+</table>
+
+### Engineering, Radial, Planning & Live Telemetry
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/radar/"><img src="docs/assets/screenshots/radar.png" alt="Radar Chart" width="100%" /></a><br />
+      <strong>23. Radar / Spider</strong> &middot; <a href="examples/radar/"><code>examples/radar</code></a><br />
+      <sub>Multi-axis capability profiles with overlapping translucent polygons</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/polar/"><img src="docs/assets/screenshots/polar.png" alt="Polar Plot" width="100%" /></a><br />
+      <strong>24. Polar Plot</strong> &middot; <a href="examples/polar/"><code>examples/polar</code></a><br />
+      <sub>Angular-radial plots for antenna patterns, acoustics, and wind roses</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/smith/"><img src="docs/assets/screenshots/smith.png" alt="Smith Chart" width="100%" /></a><br />
+      <strong>25. RF Smith Chart</strong> &middot; <a href="examples/smith/"><code>examples/smith</code></a><br />
+      <sub>Constant resistance &amp; reactance circles with S-parameter impedance sweeps</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/gantt/"><img src="docs/assets/screenshots/gantt.png" alt="Gantt Schedule" width="100%" /></a><br />
+      <strong>26. Gantt Schedule</strong> &middot; <a href="examples/gantt/"><code>examples/gantt</code></a><br />
+      <sub>Task timelines, completion progress bars, milestones &amp; dependency links</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/live_telemetry/"><img src="docs/assets/screenshots/live_telemetry.png" alt="Live Telemetry" width="100%" /></a><br />
+      <strong>27. Live Telemetry Stream</strong> &middot; <a href="examples/live_telemetry/"><code>examples/live_telemetry</code></a><br />
+      <sub>Lock-free SPSC ingestion with ICU-style paged sweep &amp; pause-on-inspect</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/composite/"><img src="docs/assets/screenshots/composite.png" alt="Composite Overlay" width="100%" /></a><br />
+      <strong>28. Multi-Layer Composite</strong> &middot; <a href="examples/composite/"><code>examples/composite</code></a><br />
+      <sub>Stack multiple chart types in a single synchronized viewport via <code>ChartComposite</code></sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## Architecture: Core · Adapter · UI
+## Quick Start
 
-Chartplus enforces a strict three-tier boundary so charting math, data structures, and layout logic never depend on a windowing toolkit:
-
-```text
-┌───────────────────────────────────────────────────────────────────┐
-│                            UI LAYER                               │
-│          wxWidgets 3.3 (WxChartCtrl) / Qt / Web Canvas            │
-│      Windowing, OS events, input capture, DPI & font metrics      │
-├───────────────────────────────────────────────────────────────────┤
-│                          ADAPTER LAYER                            │
-│              IRenderer (WxRenderer / Skia / Wasm)                 │
-│     Translates abstract FrameList draw commands into OS pixels    │
-├───────────────────────────────────────────────────────────────────┤
-│                        CORE & FFI LAYER                           │
-│            libchartplus_core (Pure C++23) + chartplus_c.h         │
-│  Lock-free queues, ring buffers, LTTB decimation, axis scaling,   │
-│  coordinate transforms, hit-testing, and flat C ABI bindings      │
-└───────────────────────────────────────────────────────────────────┘
-```
-
-- **Headless Core (`chartplus::ds`, `geometry`, `kernel`, `render`):** Zero UI headers allowed. Transforms raw datasets into an immutable, renderer-agnostic `FrameList` of geometric draw commands (`DrawLine`, `DrawRect`, `DrawPoly`, `DrawText`, `DrawArc`).
-- **Pluggable Adapters (`chartplus::adapters`):** Concrete implementations of `IRenderer` that execute draw commands against `wxGraphicsContext`, software buffers, or web canvases.
-- **Host UI (`chartplus::ui::wx`):** Native widgets (`WxChartCtrl`) that manage event loops, HiDPI resize handling, zoom/pan interactions, and thread-safe UI repaints.
-- **Cross-Language FFI (`include/chartplus/ffi/chartplus_c.h`):** Opaque C handles and flat pointer/length buffers enabling zero-overhead wrappers in Rust (`bindgen`), Python (`cffi`/`pybind11`), Go (`cgo`), Kotlin (`JNA`), and JavaScript (`Emscripten`/WASM).
-
----
-
-## Technical Specifications & Engineering Pillars
-
-- **C++23 Standard & Idioms:** Built natively around `std::expected<T, E>` for explicit monadic error handling, `std::jthread` + `std::stop_token` for cooperative background cancellation, `std::span` / `std::mdspan` for bounds-safe memory views, `std::format` / `std::println`, and C++20/23 concepts.
-- **Zero-Allocation Hot Paths:** Live data ingestion uses pre-allocated fixed-size ring buffers and wait-free single-producer single-consumer queues (`boost::lockfree::spsc_queue`), eliminating heap allocation latency spikes during 1,000 Hz+ telemetry streams.
-- **Security & Zero-CVE Hardening:** Strict bounds checking on public accessors, overflow-safe arithmetic (`boost::safe_numerics`), `NaN`/`Inf` sanitization on external data feeds, zero raw owning pointers, and `-Wall -Wextra -Wpedantic -Werror` compilation verified under ASan, UBSan, and TSan.
-- **Audited Math & Geometry:** Powered internally by header-only Boost modules (`boost::geometry`, `boost::accumulators`, `boost::lockfree`, `boost::safe_numerics`) isolated behind clean C++23 interfaces.
-- **Contributor-Ready SDK:** Every public interface in `include/chartplus/` is documented with Doxygen contracts (`IChartBase`, `IRenderer`, `IDecimator`), allowing contributors to plug in custom chart types, overlays, and downsampling filters without modifying core internals.
-
----
-
-## Project Structure
-
-```text
-chartplus/
-├── .clang-format               # Magpiny C++23 formatting rules
-├── .clang-tidy                 # Static analysis, security & naming checks
-├── .gitignore
-├── CMakeLists.txt              # Modern CMake 4.2+ build configuration
-├── CODING_GUIDELINES.md        # Architecture, safety & C++23 style standard
-├── LICENSE                     # Apache-2.0 License
-├── README.md
-├── assets/                     # Project logos & showcase screenshots
-│   ├── chartplus.png
-│   └── showcase/               # Rendered 2D/3D showcase captures
-├── bindings/                   # Multi-language FFI wrappers
-│   ├── go/
-│   ├── kotlin/
-│   ├── python/
-│   ├── rust/
-│   └── wasm/
-├── examples/                   # Live telemetry & multi-chart showcase apps
-│   └── wx_showcase/            # 10-chart Material 3 wxWidgets 3.3 showcase
-├── include/
-│   └── chartplus/              # Public SDK headers (Doxygen documented)
-│       ├── adapters/           # IRenderer & WxRenderer
-│       ├── ds/                 # RingBuffer, SPSC queues, data series
-│       ├── ffi/                # Flat C ABI (chartplus_c.h)
-│       ├── geometry/           # Coordinate transforms, viewports, hit-testing
-│       ├── kernel/             # IChartBase, axis scalers, decimators, chart kernels
-│       ├── render/             # IRenderer, FrameList, draw commands
-│       ├── ui/wx/              # WxChartCtrl embeddable widget header
-│       └── utilities/          # C++23 std::println Logger & diagnostics
-├── src/                        # Core & FFI implementation files (.cpp)
-│   ├── ds/
-│   ├── ffi/
-│   ├── geometry/
-│   ├── kernel/
-│   └── render/
-├── tests/                      # Unit tests, sanitizer suites & benchmarks
-└── ui/                         # Toolkit-specific UI widgets
-    ├── qt/
-    └── wx/                     # wxWidgets 3.3 WxChartCtrl & WxRenderer
-```
-
----
-
-## Chart Catalog & Roadmap
-
-### Milestone 1: Foundation, Core Charts & wxWidgets UI (`v0.1.0`)
-- [x] Architecture blueprint, security hardening rules, and `CODING_GUIDELINES.md`
-- [x] **Phase 1:** CMake 4.2+ build system, C++23 `Logger`, and thread-safe `RingBuffer` / SPSC queues
-- [x] **Phase 2:** Headless coordinate geometry, viewport transforms, and `IRenderer` / `FrameList` pipeline
-- [x] **Phase 3:** Foundational 2D/3D chart kernels (`LineChart`, `ScatterChart`, `ChartColumnGraph`, `ChartBarGraph`, `ChartCombo`, `ChartCandlestick`, `ChartPie`, `ChartHistogram`, `ChartHeatmap`) with LTTB decimation and Material 3 themes
-- [x] **Phase 4:** wxWidgets 3.3 `WxChartCtrl` widget, `WxRenderer` adapter, and 10-chart `wx_chartplus_showcase` application
-- [ ] **Phase 5:** Flat C ABI (`chartplus_c.h`) initial release
-
-### Milestone 2: Hardening & Ecosystem Expansion (`v0.2.0` – `v1.0.0`)
-- [ ] **v0.2.0 (Performance Hardening):** Min-Max Level-of-Detail downsampling for 1M+ point streams and zero-allocation frame reuse.
-- [ ] **v0.3.0 (Multi-Language Bindings):** Official `chartplus-sys` / `chartplus` Rust crate, Python NumPy-compatible bindings, Go `cgo` wrapper, Kotlin `JNA` wrapper, and Emscripten WebAssembly build.
-- [ ] **v0.4.0 (Interactive Layout Engine):** Multi-pane synchronized charts (e.g., price + volume), interactive crosshairs, alert thresholds, and spatial hit-testing.
-- [ ] **v0.5.0 (20+ Chart Types):** OHLC, Heikin-Ashi, Renko, Volume Profile, Box & Whisker, Bubble, Radar/Spider, Gantt, Error Bar/Horizon, Waterfall, Polar/Smith, and Funnel charts.
-- [ ] **v1.0.0 (Production LTS):** 72-hour continuous telemetry soak verification (ASan/TSan clean), frozen C ABI stability guarantee, and full Doxygen HTML documentation site.
-
----
-
-## Quick Example
+### Drop a Chart Into a wxWidgets App
 
 ```cpp
-#include "chartplus/ds/ring_buffer.hpp"
-#include "chartplus/utilities/logger.hpp"
+#include <chartplus/ui/wx/chartplus_wx.hpp>
 
-#include <print>
+auto chart = std::make_shared<chartplus::kernel::ChartLine>();
+chartplus::kernel::ChartConfig config{};
+config.m_title        = "Sensor Telemetry";
+config.m_x_axis_title = "Time (s)";
+config.m_y_axis_title = "Voltage (mV)";
+config.m_theme_preset = chartplus::kernel::ThemePreset::CLINICAL_LIGHT;
+chart->SetConfig(config);
 
-int main() {
-    using namespace chartplus::ds;
-    using namespace chartplus::utilities;
+chart->AddSeries({
+    .m_name = "Channel A",
+    .m_points = {{0.0, 12.4}, {1.0, 18.2}, {2.0, 15.9}, {3.0, 22.1}},
+});
 
-    // Pre-allocate a fixed-size telemetry buffer (zero runtime heap allocations)
-    RingBuffer<float> bp_stream(1024, OverflowPolicy::OVERWRITE_OLDEST);
-
-    if (auto status = bp_stream.TryPush(118.5F); !status) {
-        Logger::Log(LogLevel::ERROR, "Failed to ingest telemetry sample");
-        return 1;
-    }
-
-    std::println("Buffered samples: {}", bp_stream.Size());
-    return 0;
-}
+auto *ctrl = new chartplus::ui::wx::wxChartPlusCtrl(parent, wxID_ANY);
+ctrl->SetChart(chart);
 ```
 
----
+Right out of the box, `wxChartPlusCtrl` gives your users smooth wheel zoom (`Ctrl`/`Alt` for axis-selective zoom), drag pan, hover crosshairs, clickable legend toggling, synchronized multi-chart groups (`WxChartSyncGroup`), native printing (`WxChartPrintout`), XRC support (`wxChartPlusXmlHandler`), and one-click export to **SVG**, **PDF**, and **PNG**.
 
-## Building from Source
-
-### Prerequisites
-- **Compiler:** Clang 22+ (recommended for development & `clangd`) or GCC 16+ (release verification) with full C++23 support
-- **Build System:** CMake 4.2+ & Ninja
-- **Dependencies:** Boost 1.92+ (headers) and wxWidgets 3.3+
-
-### Build Instructions
+### Run Any of the 28 Examples
 
 ```bash
-# Configure with Clang 22 and export compile_commands.json for Neovim/clangd
-cmake -B build -G Ninja \
-    -DCMAKE_CXX_COMPILER=clang++ \
-    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-    -DCHARTPLUS_BUILD_WX=ON \
-    -DCHARTPLUS_BUILD_EXAMPLES=ON
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/examples/composite/chartplus_example_composite
+```
 
-# Compile all targets
-cmake --build build -j$(nproc)
+Or build any single example on its own after installing ChartPlus:
 
-# Run test suite
-ctest --test-dir build --output-on-failure
-
-# Launch the 10-chart showcase application
-./build/examples/wx_showcase/wx_chartplus_showcase
+```bash
+cmake --install build --prefix /usr/local
+cmake -S examples/line -B build-line -G Ninja
+cmake --build build-line
+./build-line/chartplus_example_line
 ```
 
 ---
 
-## Contributing
+## Downloading Prebuilt Binaries from GitHub Releases
 
-Contributions are welcome! Before submitting a pull request:
-1. Read [`CODING_GUIDELINES.md`](CODING_GUIDELINES.md) for naming conventions (`PascalCase` types/methods, `m_` member prefixes, right-aligned pointers/references), C++23 idioms, and security requirements.
-2. Format all code with `clang-format` and verify zero diagnostics under `clang-tidy`.
-3. Document all public headers in `include/chartplus/` using Doxygen comments (`@brief`, complexity guarantees, thread-safety contracts, and class invariants).
+You don't have to compile ChartPlus from source just to try it or ship it in your app. Every tagged release on **[GitHub Releases](https://github.com/Magpiny/chartplus/releases)** is built, tested, and verified with `SHA256SUMS.txt` for **Linux**, **macOS**, and **Windows**:
+
+| Platform | Standalone Shared Library (C ABI / Bindings) | Full SDK Archive (Headers + Core + `libwxchartplus` + CMake) |
+| :--- | :--- | :--- |
+| **Linux (x86_64)** | `libchartplus-v0.1.8-linux-x86_64.so` | `chartplus-v0.1.8-linux-x86_64.tar.gz` |
+| **macOS (arm64)** | `libchartplus-v0.1.8-macos-arm64.dylib` | `chartplus-v0.1.8-macos-arm64.tar.gz` |
+| **Windows (x64)** | `chartplus-v0.1.8-windows-x64.dll` (+ `.lib`) | `chartplus-v0.1.8-windows-x64.zip` |
+
+- **Calling from Python, Rust, Go, or C#?** Grab the standalone `.so`, `.dylib`, or `.dll` directly and load it through your language's FFI.
+- **Building a native C++ or wxWidgets app?** Unpack the full SDK archive and point CMake straight at it — no Boost or source build required:
+
+```bash
+# Unpack the SDK and verify its checksum
+sha256sum -c SHA256SUMS.txt --ignore-missing
+tar -xzf chartplus-v0.1.8-linux-x86_64.tar.gz -C ./chartplus-sdk
+
+# Build your app against the prebuilt SDK
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$PWD/chartplus-sdk"
+cmake --build build
+```
+
+---
+
+## Works Everywhere You Build
+
+- **Native wxWidgets Desktop:** Link `chartplus::wx` (`libwxchartplus`) for a full interactive control on Linux (GTK3), macOS (Cocoa), and Windows (Win32).
+- **Bring Your Own Renderer:** Implement the 10-method `IRenderer` interface to draw natively with **Direct2D**, **SDL3**, **Apple Cocoa (`CGContext`)**, **Raylib**, or **Qt 6** — see the [UI Integrations Guide](https://magpiny.github.io/chartplus/core/user-doc/ui-integrations.html).
+- **Headless Servers & Pipelines:** Link `chartplus::core` with `-DCHARTPLUS_BUILD_WX=OFF` and render directly to SVG, PDF, or PNG with zero GUI libraries installed.
+- **Other Languages:** Download the prebuilt `libchartplus.so`, `libchartplus.dylib`, or `chartplus.dll` from [GitHub Releases](https://github.com/Magpiny/chartplus/releases) and call the flat C ABI from **Python, Rust, Go, C#**, or use the **WebAssembly** bundle in browsers and edge workers — see [Language Bindings](https://magpiny.github.io/chartplus/core/user-doc/language-bindings.html).
+
+---
+
+## Documentation
+
+Full user guides, backend walkthroughs, option references, and Doxygen technical docs are published at **[magpiny.github.io/chartplus](https://magpiny.github.io/chartplus)**:
+
+- **User Guide — Core Library:** [Why ChartPlus, Installation, Exporting & Bindings](https://magpiny.github.io/chartplus/core/user-doc/index.html)
+- **User Guide — `libwxchartplus`:** [Quickstart, 28-Chart Gallery, Events, Sync & Printing](https://magpiny.github.io/chartplus/ui/wx/user-doc/index.html)
+- **Technical API Reference (Doxygen):** [Class Hierarchy, Architecture Diagrams & Header Docs](https://magpiny.github.io/chartplus/api/html/index.html)
+
+---
+
+## Technical Notes & Build Requirements
+
+Under the hood, ChartPlus is engineered in strict **C++23** with compiler hardening (`-Werror`, bounds-checked STL assertions, zero-initialized locals, and CFI/FORTIFY where supported), Boost headers isolated strictly inside `src/` (never leaked into public `include/` headers), and continuous verification under **ASan**, **UBSan**, **TSan**, `clang-tidy`, and cross-platform CI across Linux, macOS, and Windows.
+
+- **Build system:** CMake 4.2+ & Ninja
+- **Build-time header dependency:** Boost 1.92+ (header-only, private to `src/`)
+- **Optional UI toolkit:** wxWidgets 3.2+ / 3.3+ (`-DCHARTPLUS_BUILD_WX=ON`)
+- **Tests:** GoogleTest (fetched/configured automatically via CTest — run `ctest --test-dir build --output-on-failure`)
 
 ---
 
 ## License
 
-Copyright © 2026 **Magpiny** (Wanjare).  
-Licensed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE) for the full text.
+ChartPlus is open-source software licensed under the [Apache License 2.0](LICENSE).
+
+---
+
+<div align="center">
+  <sub>Built by <a href="https://github.com/Magpiny"><strong>Magpiny</strong></a></sub>
+</div>

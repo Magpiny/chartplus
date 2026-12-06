@@ -1,0 +1,20 @@
+var searchData=
+[
+  ['immediate_0',['IMMEDIATE',['../namespacechartplus_1_1ui_1_1wx.html#ada6d5fdda9f8d2d984376a99bcf8b081ae35884a2445bc4ae2df52f188763273c',1,'chartplus::ui::wx']]],
+  ['info_1',['INFO',['../namespacechartplus_1_1utilities.html#a2dc7d252c5861345ac122e5b11838ad8a551b723eafd6a31d444fcb2f5920fbd3',1,'chartplus::utilities']]],
+  ['integer_5foverflow_2',['INTEGER_OVERFLOW',['../namespacechartplus_1_1utilities.html#a47090d6c1c6ca092d33a7d124dd32544a8b7641826c1f6ac585fc89759a0ea840',1,'chartplus::utilities']]],
+  ['invalid_5farena_5fslice_3',['INVALID_ARENA_SLICE',['../namespacechartplus_1_1render.html#a247023910e1e864e803cccf5f2e424eaaef1f950cd7db5e739874cac759d5ed52',1,'chartplus::render']]],
+  ['invalid_5fargument_4',['INVALID_ARGUMENT',['../namespacechartplus_1_1utilities.html#ad3994f18f20652c37b2d7f0aab07c677af295a0c3e37c94f078e1c5476479132d',1,'chartplus::utilities']]],
+  ['invalid_5fbuffer_5fsize_5',['INVALID_BUFFER_SIZE',['../namespacechartplus_1_1utilities.html#adf82c2e6ea2ba8f4161cdfbbc56de7a4a7098218d4f8427ece1f1f6746ea18341',1,'chartplus::utilities']]],
+  ['invalid_5fconfig_6',['INVALID_CONFIG',['../namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0a2188ade13df339354cd8c383dda3f8bb',1,'chartplus::kernel']]],
+  ['invalid_5fdata_5fbounds_7',['INVALID_DATA_BOUNDS',['../namespacechartplus_1_1geometry.html#a1a259df54882783a00c39b5c7da357caae0104f672056de31750e9f2b3389d952',1,'chartplus::geometry']]],
+  ['invalid_5fdimensions_8',['INVALID_DIMENSIONS',['../namespacechartplus_1_1geometry.html#a1a259df54882783a00c39b5c7da357caa85d5c1a701eb47300e4687b82001fac9',1,'chartplus::geometry::INVALID_DIMENSIONS'],['../namespacechartplus_1_1utilities.html#adf82c2e6ea2ba8f4161cdfbbc56de7a4a85d5c1a701eb47300e4687b82001fac9',1,'chartplus::utilities::INVALID_DIMENSIONS']]],
+  ['invalid_5fgrid_9',['INVALID_GRID',['../namespacechartplus_1_1utilities.html#a2a39c66520ca547b1d4ee8982f6f39f0a43a3f13f927e504db2885492b9ff23ea',1,'chartplus::utilities']]],
+  ['invalid_5flevels_10',['INVALID_LEVELS',['../namespacechartplus_1_1utilities.html#a2a39c66520ca547b1d4ee8982f6f39f0a70c42510683cdc11e8462d24c401df8f',1,'chartplus::utilities']]],
+  ['invalid_5flog_5fdomain_11',['INVALID_LOG_DOMAIN',['../namespacechartplus_1_1geometry.html#a1a259df54882783a00c39b5c7da357caa60c4d89ff546da44c5888500846ca630',1,'chartplus::geometry']]],
+  ['invalid_5foptions_12',['INVALID_OPTIONS',['../namespacechartplus_1_1exporter.html#a17e3ab35607e313ca0328e717a6dc3b5a6a45bdd1c43c7204aba8a400a62b7543',1,'chartplus::exporter']]],
+  ['invalid_5fparameter_13',['INVALID_PARAMETER',['../namespacechartplus_1_1utilities.html#a770a3eb974538ebe8eb47be8db69dbf8afeb1a30cb74c35aaf4ea067736109e30',1,'chartplus::utilities::INVALID_PARAMETER'],['../namespacechartplus_1_1utilities.html#a926988167f476b20c8c34de7a631149bafeb1a30cb74c35aaf4ea067736109e30',1,'chartplus::utilities::INVALID_PARAMETER']]],
+  ['invalid_5fsample_14',['INVALID_SAMPLE',['../namespacechartplus_1_1ds.html#ad2279982ea984f67a7e5d7beab00cf94a0741b6553b5a5159ea0ba4f6b6eac2fb',1,'chartplus::ds']]],
+  ['invalid_5ftarget_5fcount_15',['INVALID_TARGET_COUNT',['../namespacechartplus_1_1kernel.html#a5ef9d88e1a2af837d79f8d3e4cbd86bcaec4510d5fb4c50907a08785816a00e54',1,'chartplus::kernel']]],
+  ['invalid_5fviewport_16',['INVALID_VIEWPORT',['../namespacechartplus_1_1exporter.html#a17e3ab35607e313ca0328e717a6dc3b5a7d2c35f74a49769f8b5539101c6e1993',1,'chartplus::exporter::INVALID_VIEWPORT'],['../namespacechartplus_1_1render.html#a247023910e1e864e803cccf5f2e424eaa7d2c35f74a49769f8b5539101c6e1993',1,'chartplus::render::INVALID_VIEWPORT']]]
+];

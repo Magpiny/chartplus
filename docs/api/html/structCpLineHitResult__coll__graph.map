@@ -1,0 +1,7 @@
+<map id="CpLineHitResult" name="CpLineHitResult">
+<area shape="rect" id="Node000001" title="Nearest&#45;point hit&#45;test result returned by CpChartLineFindNearestPoint." alt="" coords="63,168,175,280"/>
+<area shape="rect" id="Node000002" href="$structCpDataPoint2D.html" title="Single double&#45;precision 2D coordinate or time&#45;series telemetry sample." alt="" coords="5,5,108,96"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,93,56,120,61,143,65,153,60,153,56,145,51,120,52,98"/>
+<area shape="rect" id="Node000003" href="$structCpScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="133,5,231,96"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="171,94,155,145,152,154,147,151,150,143,167,98"/>
+</map>

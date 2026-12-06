@@ -1,0 +1,8 @@
+<map id="chartplus::kernel::Prism3DFaces" name="chartplus::kernel::Prism3DFaces">
+<area shape="rect" id="Node000001" title="Screen&#45;space vertices for a shaded 3D rectangular prism (columns, bars, candles)." alt="" coords="71,312,186,419"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1RectBounds.html" title="Axis&#45;aligned rectangle in screen/pixel coordinates." alt="" coords="5,5,131,197"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="67,195,74,242,84,287,88,297,82,297,79,289,69,243,66,200"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="156,5,271,197"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="199,195,188,244,173,289,169,298,165,295,168,287,183,242,196,199"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="271,70,290,80,296,89,298,101,296,115,289,124,285,121,291,113,293,101,291,91,287,84,272,76"/>
+</map>

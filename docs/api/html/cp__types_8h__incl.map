@@ -1,0 +1,11 @@
+<map id="include/chartplus/ffi/cp_types.h" name="include/chartplus/ffi/cp_types.h">
+<area shape="rect" id="Node000001" title="Plain&#45;Old&#45;Data (POD) geometric primitives, RGBA colors, viewport descriptors, and validated sample st..." alt="" coords="208,5,342,48"/>
+<area shape="rect" id="Node000002" href="$cp__export_8h.html" title="Cross&#45;platform symbol export/import macros, calling conventions, and C/C++ linkage wrappers for the C..." alt="" coords="5,96,167,123"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="229,48,130,92,129,87,224,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="190,96,264,123"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="265,47,244,84,241,80,261,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="289,96,358,123"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="289,46,310,83,305,82,286,51"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="382,96,446,123"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="312,46,382,88,377,88,310,51"/>
+</map>

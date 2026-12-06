@@ -1,0 +1,26 @@
+var structchartplus_1_1exporter_1_1ExportOptions =
+[
+    [ "m_author", "structchartplus_1_1exporter_1_1ExportOptions.html#a48a3359e04222eea0766288990793977", null ],
+    [ "m_compress_pdf", "structchartplus_1_1exporter_1_1ExportOptions.html#a7c18683bf6ab06cdd10ca8f8156698c5", null ],
+    [ "m_compression", "structchartplus_1_1exporter_1_1ExportOptions.html#ab40ade464913c9dbdc5fc28b52c96d56", null ],
+    [ "m_description", "structchartplus_1_1exporter_1_1ExportOptions.html#abd67af4bf78474cc8858eafbb62f9a30", null ],
+    [ "m_deterministic", "structchartplus_1_1exporter_1_1ExportOptions.html#a9059b1cc434f500355b0151486d60147", null ],
+    [ "m_dpi", "structchartplus_1_1exporter_1_1ExportOptions.html#a9161f1996bf3531e152835f9d1dfdf23", null ],
+    [ "m_float_precision", "structchartplus_1_1exporter_1_1ExportOptions.html#a4420c7a9480610ad6e66edfc21193e9b", null ],
+    [ "m_font", "structchartplus_1_1exporter_1_1ExportOptions.html#a2536e6e9cd2e36a369cfe23517e0bc4f", null ],
+    [ "m_font_family", "structchartplus_1_1exporter_1_1ExportOptions.html#a11f80eeac23523e3240583290310ffc3", null ],
+    [ "m_linear_alpha_blend", "structchartplus_1_1exporter_1_1ExportOptions.html#a76bc328d94345c4abc32d1b46f34fa92", null ],
+    [ "m_max_output_bytes", "structchartplus_1_1exporter_1_1ExportOptions.html#a2edfbd30e29421a427506bab884b045c", null ],
+    [ "m_max_pixel_dim", "structchartplus_1_1exporter_1_1ExportOptions.html#ad726f3cbb97eb8f41af9b0f40380956c", null ],
+    [ "m_pdf_custom_height_mm", "structchartplus_1_1exporter_1_1ExportOptions.html#a2c5551f3861f9fb0258c3154a5a58c28", null ],
+    [ "m_pdf_custom_width_mm", "structchartplus_1_1exporter_1_1ExportOptions.html#a837b8aa6bbe19e76f7b8b21912fa6625", null ],
+    [ "m_pdf_margin_mm", "structchartplus_1_1exporter_1_1ExportOptions.html#ac030bce70a4a13a9373b67c76c49e919", null ],
+    [ "m_pdf_orientation", "structchartplus_1_1exporter_1_1ExportOptions.html#a502bf5139785991b5cbc4c795d958657", null ],
+    [ "m_pdf_page_size", "structchartplus_1_1exporter_1_1ExportOptions.html#a145130c876ad13954e0bd061aa732bb0", null ],
+    [ "m_scale", "structchartplus_1_1exporter_1_1ExportOptions.html#af283c9008494c71675b94e25626fae64", null ],
+    [ "m_svg_responsive", "structchartplus_1_1exporter_1_1ExportOptions.html#aa1198a6ab3aea9c873940eb5d6f807f6", null ],
+    [ "m_svg_text_mode", "structchartplus_1_1exporter_1_1ExportOptions.html#a484d05ae76be24fe4c4d80f7197c3c54", null ],
+    [ "m_theme_override", "structchartplus_1_1exporter_1_1ExportOptions.html#a2106bf5a848247e09a00baf080495241", null ],
+    [ "m_title", "structchartplus_1_1exporter_1_1ExportOptions.html#aa3cfbcea6670ba497b39131247462aa3", null ],
+    [ "m_transparent_background", "structchartplus_1_1exporter_1_1ExportOptions.html#ad5339d223e356d9630c11b61f48af219", null ]
+];

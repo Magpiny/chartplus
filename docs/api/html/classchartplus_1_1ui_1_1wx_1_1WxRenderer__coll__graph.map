@@ -1,0 +1,5 @@
+<map id="chartplus::ui::wx::WxRenderer" name="chartplus::ui::wx::WxRenderer">
+<area shape="rect" id="Node000001" title="Translates headless FrameList draw commands into wxGraphicsContext calls." alt="" coords="5,501,126,843"/>
+<area shape="rect" id="Node000002" href="$classchartplus_1_1render_1_1IRenderer.html" title="Pure abstract backend interface for executing 2D chart draw commands." alt="" coords="5,5,126,453"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="66,466,68,502,63,501,66,471"/>
+</map>

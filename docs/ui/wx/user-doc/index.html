@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>libwxchartplus &amp; wxChartPlusCtrl — User Guide</title>
+    <link rel="stylesheet" href="../../../assets/portal.css">
+    <script src="../../../assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../../../index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a href="../../../index.html">Home</a>
+                <a href="../../../core/user-doc/index.html">Core User Guide</a>
+                <a href="../../../core/user-doc/ui-integrations.html">UI Backends</a>
+                <a href="../../../core/user-doc/language-bindings.html">Language Bindings</a>
+                <a class="active" href="index.html">wxWidgets Guide</a>
+                <a href="chart-catalog.html">28 Charts</a>
+                <a href="../../../api/html/index.html">API Reference</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="doc-layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">libwxchartplus Guide</div>
+            <ul>
+                <li><a class="active" href="index.html">Quickstart, CMake &amp; XRC</a></li>
+                <li><a href="chart-catalog.html">28-Chart Visual Gallery</a></li>
+                <li><a href="interactions-and-events.html">Events, Sync, Print &amp; Export</a></li>
+            </ul>
+            <div class="sidebar-title">On This Page</div>
+            <ul>
+                <li><a href="#why-wx">Designed for wxWidgets Engineers</a></li>
+                <li><a href="#cmake">CMake &amp; Umbrella Header</a></li>
+                <li><a href="#quickstart">Drop-In Quickstart</a></li>
+                <li><a href="#xrc">Two-Step Create &amp; XRC</a></li>
+                <li><a href="#examples">Running Any of the 28 Examples</a></li>
+            </ul>
+            <div class="sidebar-title">Technical Reference</div>
+            <ul>
+                <li><a href="../../../api/html/index.html">Doxygen API &amp; Diagrams</a></li>
+            </ul>
+        </aside>
+
+        <article class="doc-article">
+            <h1>Getting Started with <code>libwxchartplus</code></h1>
+            <p>
+                <code>libwxchartplus</code> is ChartPlus's flagship UI library for <strong>wxWidgets 3.2+</strong>.
+                Its primary widget, <code>wxChartPlusCtrl</code>, behaves just like a native wxWidgets control:
+                drop it into any <code>wxBoxSizer</code>, bind events with <code>Bind()</code>, load it from
+                <code>.xrc</code> files, print with <code>wxPrinter</code>, or export crisp SVG, PDF, and PNG files
+                in one method call.
+            </p>
+
+            <h2 id="why-wx">Feels Like Home from Minute One</h2>
+            <ul>
+                <li><strong>One umbrella header:</strong> <code>#include &lt;chartplus/ui/wx/chartplus_wx.hpp&gt;</code> pulls in all 28 chart types, exporters, events, sync groups, XRC handler, and global-scope <code>wxChartPlusCtrl</code> / <code>wxEVT_CHARTPLUS_*</code> names.</li>
+                <li><strong>wxWidgets idioms everywhere:</strong> two-step <code>Create()</code>, <code>wxDECLARE_DYNAMIC_CLASS</code> RTTI, <code>DoGetBestClientSize()</code>, <code>wxCP_*</code> style flags, and vetoable <code>wxChartPlusEvent</code> (<code>wxNotifyEvent</code>).</li>
+                <li><strong>Fast &amp; flicker-free:</strong> automatically switches between a 2-layer HiDPI retained bitmap (for static charts with zero-replot hover crosshairs) and direct immediate mode (for live 60 Hz streams).</li>
+                <li><strong>Zero-config exports:</strong> <code>ExportSvg()</code>, <code>ExportPdf()</code>, <code>ExportPng()</code>, and <code>ShowExportDialog()</code> automatically discover your OS Unicode <code>.ttf</code> font via <code>WxFontResolver</code>.</li>
+            </ul>
+
+            <h2 id="cmake">Linking in CMake</h2>
+<pre><code>find_package(wxChartPlus REQUIRED)
+
+add_executable(my_wx_app main.cpp)
+target_link_libraries(my_wx_app PRIVATE chartplus::wx)</code></pre>
+            <p>
+                Linking <code>chartplus::wx</code> automatically brings in <code>chartplus::core</code>, include paths,
+                C++23, and the required wxWidgets components (<code>core</code>, <code>base</code>, <code>xrc</code>, <code>xml</code>).
+            </p>
+
+            <h2 id="quickstart">Drop-In Quickstart</h2>
+<pre><code>#include &lt;chartplus/ui/wx/chartplus_wx.hpp&gt;
+#include &lt;wx/wx.h&gt;
+
+class MyFrame : public wxFrame {
+public:
+    MyFrame() : wxFrame(nullptr, wxID_ANY, "My Chart App", wxDefaultPosition, wxSize(960, 600)) {
+        auto chart = std::make_shared&lt;chartplus::kernel::ChartLine&gt;();
+        chartplus::kernel::LineSeriesSpec spec;
+        spec.m_name = "Sensor A";
+        const std::array&lt;chartplus::ds::DataPoint2D, 4&gt; pts{{
+            {0.0, 12.0}, {1.0, 19.5}, {2.0, 15.0}, {3.0, 27.0}
+        }};
+        static_cast&lt;void&gt;(chart-&gt;AddSeries(spec, pts));
+
+        auto *ctrl = new wxChartPlusCtrl(this, wxID_ANY);
+        ctrl-&gt;SetChart(chart);
+
+        auto *sizer = new wxBoxSizer(wxVERTICAL);
+        sizer-&gt;Add(ctrl, wxSizerFlags(1).Expand().Border(wxALL, 8));
+        SetSizer(sizer);
+    }
+};</code></pre>
+
+            <h2 id="xrc">Two-Step <code>Create()</code> &amp; XRC Layouts</h2>
+            <p>
+                Register <code>wxChartPlusXmlHandler</code> once in your <code>wxApp::OnInit()</code> to instantiate
+                <code>wxChartPlusCtrl</code> directly from <code>.xrc</code> files created in wxFormBuilder or wxCrafter:
+            </p>
+<pre><code>// In MyApp::OnInit():
+wxXmlResource::Get()-&gt;InitAllHandlers();
+wxXmlResource::Get()-&gt;AddHandler(new wxChartPlusXmlHandler());
+wxXmlResource::Get()-&gt;Load("dashboard.xrc");</code></pre>
+<pre><code>&lt;!-- dashboard.xrc --&gt;
+&lt;object class="wxChartPlusCtrl" name="m_telemetry_chart"&gt;
+    &lt;size&gt;800,480&lt;/size&gt;
+    &lt;style&gt;wxCP_DEFAULT_STYLE|wxCP_AUTO_SYSTEM_THEME&lt;/style&gt;
+&lt;/object&gt;</code></pre>
+
+            <h2 id="examples">Building &amp; Running Any of the 28 Standalone Examples</h2>
+            <p>
+                Every single chart type has its own clean 3-file folder under <code>examples/&lt;chart_type&gt;/</code>
+                (<code>&lt;name&gt;_example.hpp</code>, <code>&lt;name&gt;_example.cpp</code>, and <code>CMakeLists.txt</code>).
+                You can build one example by itself or all 28 at once:
+            </p>
+<pre><code># Build a single example standalone (zero extra flags inside the repo!)
+cd examples/candlestick
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/chartplus_example_candlestick
+
+# Or build all 28 examples at once via the mega CMakeLists.txt
+cd examples
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel</code></pre>
+        </article>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><a href="../../../index.html">&larr; Documentation Home</a> &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div><a href="chart-catalog.html">Next: Browse All 28 Rendered Charts &rarr;</a></div>
+        </div>
+    </footer>
+</body>
+</html>

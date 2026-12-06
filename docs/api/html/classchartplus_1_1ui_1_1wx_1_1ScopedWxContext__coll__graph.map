@@ -1,0 +1,3 @@
+<map id="chartplus::ui::wx::ScopedWxContext" name="chartplus::ui::wx::ScopedWxContext">
+<area shape="rect" id="Node000001" title="RAII guard that attaches a wxGraphicsContext to WxRenderer and detaches on exit." alt="" coords="5,5,155,197"/>
+</map>

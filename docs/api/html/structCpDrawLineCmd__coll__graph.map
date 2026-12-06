@@ -1,0 +1,11 @@
+<map id="CpDrawLineCmd" name="CpDrawLineCmd">
+<area shape="rect" id="Node000001" title="Payload for CP_CMD_DRAW_LINE." alt="" coords="76,395,186,464"/>
+<area shape="rect" id="Node000002" href="$structCpScreenSegment.html" title="Directed line segment connecting two screen&#45;space pixel coordinates." alt="" coords="5,243,126,312"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="66,309,72,341,81,370,88,382,82,381,77,372,67,342,65,315"/>
+<area shape="rect" id="Node000003" href="$structCpScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="16,27,115,117"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="66,115,68,226,63,225,65,120"/>
+<area shape="rect" id="Node000004" href="$structCpStrokeStyle.html" title="Line stroke appearance parameters." alt="" coords="150,232,246,323"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="185,320,165,372,161,382,157,378,161,370,181,324"/>
+<area shape="rect" id="Node000005" href="$structCpColorRgba.html" title="8&#45;bit per channel RGBA color value in straight (non&#45;premultiplied) alpha." alt="" coords="153,5,242,139"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="199,136,200,215,195,214,197,141"/>
+</map>

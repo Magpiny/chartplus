@@ -1,0 +1,453 @@
+# .github/workflows/ci.yml
+# SPDX-License-Identifier: Apache-2.0
+name: CI — Build, Test, Sanitizers, Coverage & Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BOOST_VERSION: "1.92.0"
+
+jobs:
+  # ============================================================================
+  # 1. Static Hygiene: Boost Isolation & clang-format
+  # ============================================================================
+  lint-and-isolation:
+    name: Lint & Boost Isolation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y clang-format
+
+      - name: Verify zero Boost headers leak into public include/
+        run: |
+          if grep -rn "boost/" include/chartplus/; then
+            echo "::error::Boost header leaked into public include/chartplus/!"
+            exit 1
+          fi
+          echo "Boost header isolation verified."
+
+      - name: Verify clang-format compliance
+        run: |
+          find include/chartplus src examples tests -type f \
+            \( -name '*.hpp' -o -name '*.cpp' -o -name '*.h' \) \
+            -print0 | xargs -0 clang-format --dry-run --Werror
+
+  # ============================================================================
+  # 2. Linux Sanitizers (ASan + UBSan & TSan) — Incremental via ccache
+  # ============================================================================
+  sanitizers:
+    name: Sanitizers (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [asan-ubsan, tsan]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install CMake 4.2+ & Ninja
+        uses: lukka/get-cmake@latest
+
+      - name: Setup ccache (incremental builds)
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ccache-linux-${{ matrix.mode }}
+          max-size: 500M
+
+      - name: Install Clang, wxWidgets, GTest & Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang lld libwxgtk3.2-dev libgtest-dev xvfb curl xz-utils
+
+      - name: Cache Boost ${{ env.BOOST_VERSION }} headers
+        id: cache-boost
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/boost-${{ env.BOOST_VERSION }}
+          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}
+
+      - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers
+        if: steps.cache-boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fSL "https://github.com/boostorg/boost/releases/download/boost-${BOOST_VERSION}/boost-${BOOST_VERSION}-cmake.tar.xz" \
+            -o "${RUNNER_TEMP}/boost.tar.xz"
+          mkdir -p "${RUNNER_TEMP}/boost-src"
+          tar -xf "${RUNNER_TEMP}/boost.tar.xz" -C "${RUNNER_TEMP}/boost-src" --strip-components=1
+          cmake -S "${RUNNER_TEMP}/boost-src" -B "${RUNNER_TEMP}/boost-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" \
+            -DBOOST_ENABLE_CMAKE=ON
+          cmake --install "${RUNNER_TEMP}/boost-build"
+          rm -rf "${RUNNER_TEMP}/boost.tar.xz" "${RUNNER_TEMP}/boost-src" "${RUNNER_TEMP}/boost-build"
+
+      - name: Configure & Build (ASan + UBSan)
+        if: matrix.mode == 'asan-ubsan'
+        env:
+          CC: clang
+          CXX: clang++
+        run: |
+          cmake -S . -B build/asan -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DCHARTPLUS_ENABLE_ASAN=ON \
+            -DCHARTPLUS_BUILD_WX=ON \
+            -DCHARTPLUS_BUILD_FFI=ON \
+            -DCHARTPLUS_BUILD_TESTS=ON \
+            -DCHARTPLUS_BUILD_EXAMPLES=ON \
+            -DCHARTPLUS_BUILD_DOCS=OFF
+          cmake --build build/asan --parallel "$(nproc)"
+
+      - name: Run Full ASan + UBSan Suite (Core, Security, 1M+ Perf, UI & 28 Examples)
+        if: matrix.mode == 'asan-ubsan'
+        run: |
+          xvfb-run -a ctest --test-dir build/asan --output-on-failure --timeout 180
+
+      - name: Configure & Build (TSan)
+        if: matrix.mode == 'tsan'
+        env:
+          CC: clang
+          CXX: clang++
+        run: |
+          cmake -S . -B build/tsan -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DCHARTPLUS_ENABLE_TSAN=ON \
+            -DCHARTPLUS_BUILD_WX=OFF \
+            -DCHARTPLUS_BUILD_FFI=ON \
+            -DCHARTPLUS_BUILD_TESTS=ON \
+            -DCHARTPLUS_BUILD_EXAMPLES=OFF \
+            -DCHARTPLUS_BUILD_DOCS=OFF
+          cmake --build build/tsan --parallel "$(nproc)"
+
+      - name: Run TSan Concurrency & Core Suite
+        if: matrix.mode == 'tsan'
+        run: |
+          ctest --test-dir build/tsan --output-on-failure --timeout 180
+
+  # ============================================================================
+  # 3. Code Coverage (Self-Contained HTML Artifact + Job Summary + Optional Gist)
+  # ============================================================================
+  coverage:
+    name: Code Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install CMake 4.2+ & Ninja
+        uses: lukka/get-cmake@latest
+
+      - name: Setup ccache (incremental coverage builds)
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ccache-linux-coverage
+          max-size: 500M
+
+      - name: Install GCC, wxWidgets, GTest, gcovr & Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            g++ libwxgtk3.2-dev libgtest-dev gcovr xvfb curl xz-utils
+
+      - name: Cache Boost ${{ env.BOOST_VERSION }} headers
+        id: cache-boost
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/boost-${{ env.BOOST_VERSION }}
+          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}
+
+      - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers
+        if: steps.cache-boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fSL "https://github.com/boostorg/boost/releases/download/boost-${BOOST_VERSION}/boost-${BOOST_VERSION}-cmake.tar.xz" \
+            -o "${RUNNER_TEMP}/boost.tar.xz"
+          mkdir -p "${RUNNER_TEMP}/boost-src"
+          tar -xf "${RUNNER_TEMP}/boost.tar.xz" -C "${RUNNER_TEMP}/boost-src" --strip-components=1
+          cmake -S "${RUNNER_TEMP}/boost-src" -B "${RUNNER_TEMP}/boost-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" \
+            -DBOOST_ENABLE_CMAKE=ON
+          cmake --install "${RUNNER_TEMP}/boost-build"
+          rm -rf "${RUNNER_TEMP}/boost.tar.xz" "${RUNNER_TEMP}/boost-src" "${RUNNER_TEMP}/boost-build"
+
+      - name: Configure & Build with Coverage Instrumentation
+        run: |
+          cmake -S . -B build/coverage -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="--coverage" \
+            -DCMAKE_SHARED_LINKER_FLAGS="--coverage" \
+            -DCHARTPLUS_BUILD_WX=ON \
+            -DCHARTPLUS_BUILD_FFI=ON \
+            -DCHARTPLUS_BUILD_TESTS=ON \
+            -DCHARTPLUS_BUILD_EXAMPLES=ON \
+            -DCHARTPLUS_BUILD_DOCS=OFF
+          cmake --build build/coverage --parallel "$(nproc)"
+
+      - name: Execute All Tests Under Xvfb
+        run: |
+          xvfb-run -a ctest --test-dir build/coverage --output-on-failure --timeout 180
+
+      - name: Generate Coverage Reports & GitHub Job Summary
+        id: cov
+        run: |
+          mkdir -p coverage-report
+          gcovr -r . build/coverage \
+            --filter "src/" \
+            --filter "include/chartplus/" \
+            --html-details coverage-report/index.html \
+            --json-summary coverage-report/summary.json \
+            --xml coverage-report/cobertura.xml \
+            --txt-metric line \
+            --print-summary | tee coverage-report/summary.txt
+
+          LINE_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print(f"{d[\"line_percent\"]:.1f}")')
+          BRANCH_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print(f"{d[\"branch_percent\"]:.1f}")')
+          FUNC_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print(f"{d[\"function_percent\"]:.1f}")')
+
+          echo "line_pct=${LINE_PCT}" >> "$GITHUB_OUTPUT"
+          {
+            echo "## ChartPlus Code Coverage Summary"
+            echo ""
+            echo "| Metric | Coverage |"
+            echo "| :--- | :---: |"
+            echo "| **Lines** | **${LINE_PCT}%** |"
+            echo "| **Functions** | **${FUNC_PCT}%** |"
+            echo "| **Branches** | **${BRANCH_PCT}%** |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload HTML Coverage Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chartplus-coverage-html
+          path: coverage-report/
+          retention-days: 30
+
+      - name: Update Dynamic Coverage Badge Gist (optional)
+        if: github.ref == 'refs/heads/main' && secrets.COVERAGE_GIST_TOKEN != '' && vars.COVERAGE_GIST_ID != ''
+        uses: schneegans/dynamic-badges-action@v1.7.0
+        with:
+          auth: ${{ secrets.COVERAGE_GIST_TOKEN }}
+          gistID: ${{ vars.COVERAGE_GIST_ID }}
+          filename: chartplus-coverage.json
+          label: coverage
+          message: ${{ steps.cov.outputs.line_pct }}%
+          valColorRange: ${{ steps.cov.outputs.line_pct }}
+          minColorRange: 50
+          maxColorRange: 90
+
+  # ============================================================================
+  # 4. Cross-Platform Integration Tests (Linux, macOS, Windows)
+  #    Shares Release ccache + dependency caches with release.yml!
+  # ============================================================================
+  cross-platform-integration:
+    name: Integration (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86_64
+            os: ubuntu-latest
+            shared_ext: so
+          - name: macOS arm64
+            os: macos-latest
+            shared_ext: dylib
+          - name: Windows x64
+            os: windows-latest
+            shared_ext: dll
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install CMake 4.2+ & Ninja
+        uses: lukka/get-cmake@latest
+
+      - name: Setup ccache (shared Release cache with release.yml)
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ccache-${{ runner.os }}-release
+          max-size: 500M
+
+      # --- Platform Dependencies (Cached) ---
+      - name: Install Dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ libwxgtk3.2-dev libgtest-dev xvfb curl xz-utils
+
+      - name: Cache Homebrew Bottles (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: brew-macos-wx-gtest-v1
+
+      - name: Install Dependencies (macOS)
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          brew install wxwidgets googletest
+
+      - name: Cache vcpkg packages (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.VCPKG_INSTALLATION_ROOT }}/installed
+            ${{ runner.temp }}/vcpkg-archives
+          key: vcpkg-win-x64-wx-gtest-v1
+
+      - name: Install wxWidgets & GTest via vcpkg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-archives
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          vcpkg install wxwidgets:x64-windows gtest:x64-windows
+
+      # --- Boost 1.92.0 Headers (Cached on all 3 OSes) ---
+      - name: Cache Boost ${{ env.BOOST_VERSION }} headers
+        id: cache-boost
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/boost-${{ env.BOOST_VERSION }}
+          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}
+
+      - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers (Unix)
+        if: runner.os != 'Windows' && steps.cache-boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fSL "https://github.com/boostorg/boost/releases/download/boost-${BOOST_VERSION}/boost-${BOOST_VERSION}-cmake.tar.xz" \
+            -o "${RUNNER_TEMP}/boost.tar.xz"
+          mkdir -p "${RUNNER_TEMP}/boost-src"
+          tar -xf "${RUNNER_TEMP}/boost.tar.xz" -C "${RUNNER_TEMP}/boost-src" --strip-components=1
+          cmake -S "${RUNNER_TEMP}/boost-src" -B "${RUNNER_TEMP}/boost-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" \
+            -DBOOST_ENABLE_CMAKE=ON
+          cmake --install "${RUNNER_TEMP}/boost-build"
+          rm -rf "${RUNNER_TEMP}/boost.tar.xz" "${RUNNER_TEMP}/boost-src" "${RUNNER_TEMP}/boost-build"
+
+      - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers (Windows)
+        if: runner.os == 'Windows' && steps.cache-boost.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $url = "https://github.com/boostorg/boost/releases/download/boost-$env:BOOST_VERSION/boost-$env:BOOST_VERSION-cmake.tar.xz"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\boost.tar.xz"
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\boost-src" | Out-Null
+          tar -xf "$env:RUNNER_TEMP\boost.tar.xz" -C "$env:RUNNER_TEMP\boost-src" --strip-components=1
+          cmake -S "$env:RUNNER_TEMP\boost-src" -B "$env:RUNNER_TEMP\boost-build" -G Ninja `
+            -DCMAKE_INSTALL_PREFIX="$env:RUNNER_TEMP\boost-$env:BOOST_VERSION" `
+            -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" `
+            -DBOOST_ENABLE_CMAKE=ON
+          cmake --install "$env:RUNNER_TEMP\boost-build"
+          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\boost.tar.xz", "$env:RUNNER_TEMP\boost-src", "$env:RUNNER_TEMP\boost-build"
+
+      # --- Configure, Build, Test & Install ---
+      - name: Configure, Build & Install (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          cmake -S . -B build/release -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/chartplus-install" \
+            -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DCHARTPLUS_BUILD_WX=ON \
+            -DCHARTPLUS_BUILD_FFI=ON \
+            -DCHARTPLUS_BUILD_TESTS=ON \
+            -DCHARTPLUS_BUILD_EXAMPLES=ON \
+            -DCHARTPLUS_BUILD_DOCS=OFF
+          cmake --build build/release --parallel
+          cmake --install build/release
+
+      - name: Run CTest Suite (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ctest --test-dir build/release --output-on-failure --timeout 180
+
+      - name: Run CTest Suite (macOS)
+        if: runner.os == 'macOS'
+        run: ctest --test-dir build/release --output-on-failure --timeout 180
+
+      - name: Setup MSVC Developer Shell (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure, Build, Test & Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build/release -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache `
+            -DCMAKE_POLICY_DEFAULT_CMP0141=NEW `
+            -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DCMAKE_INSTALL_PREFIX="$env:RUNNER_TEMP\chartplus-install" `
+            -DCMAKE_PREFIX_PATH="$env:RUNNER_TEMP\boost-$env:BOOST_VERSION" `
+            -DCHARTPLUS_BUILD_WX=ON `
+            -DCHARTPLUS_BUILD_FFI=ON `
+            -DCHARTPLUS_BUILD_TESTS=ON `
+            -DCHARTPLUS_BUILD_EXAMPLES=ON `
+            -DCHARTPLUS_BUILD_DOCS=OFF
+          cmake --build build/release --parallel
+          ctest --test-dir build/release --output-on-failure --timeout 180
+          cmake --install build/release
+
+      # --- Out-of-Tree Integration Verification (wxChartPlus + C FFI) ---
+      - name: Out-of-Tree Example & C FFI Integration Test (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          cp -r examples/composite "${RUNNER_TEMP}/outside-composite"
+          cmake -S "${RUNNER_TEMP}/outside-composite" -B "${RUNNER_TEMP}/outside-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/chartplus-install"
+          cmake --build "${RUNNER_TEMP}/outside-build" --parallel
+          if [ "${RUNNER_OS}" = "Linux" ]; then
+            xvfb-run -a "${RUNNER_TEMP}/outside-build/chartplus_example_composite" --smoke-test
+          else
+            "${RUNNER_TEMP}/outside-build/chartplus_example_composite" --smoke-test
+          fi
+          ls -lh "${RUNNER_TEMP}/chartplus-install/lib/"*chartplus*.${{ matrix.shared_ext }}*
+
+      - name: Out-of-Tree Example & C FFI Integration Test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse examples/composite "$env:RUNNER_TEMP\outside-composite"
+          cmake -S "$env:RUNNER_TEMP\outside-composite" -B "$env:RUNNER_TEMP\outside-build" -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache `
+            -DCMAKE_POLICY_DEFAULT_CMP0141=NEW `
+            -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DCMAKE_PREFIX_PATH="$env:RUNNER_TEMP\chartplus-install"
+          cmake --build "$env:RUNNER_TEMP\outside-build" --parallel
+          & "$env:RUNNER_TEMP\outside-build\chartplus_example_composite.exe" --smoke-test
+          Get-ChildItem "$env:RUNNER_TEMP\chartplus-install\bin\*chartplus*.dll"

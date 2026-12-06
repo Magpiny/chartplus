@@ -1,0 +1,9 @@
+<map id="include/chartplus/ffi/cp_status.h" name="include/chartplus/ffi/cp_status.h">
+<area shape="rect" id="Node000001" title="Unified status codes, ABI version descriptors, and thread&#45;local diagnostic error retrieval for the Ch..." alt="" coords="158,5,292,48"/>
+<area shape="rect" id="Node000002" href="$cp__export_8h.html" title="Cross&#45;platform symbol export/import macros, calling conventions, and C/C++ linkage wrappers for the C..." alt="" coords="5,96,167,123"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="192,48,122,90,119,86,186,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="190,96,259,123"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="227,47,227,82,222,79,223,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="283,96,348,123"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="249,46,293,86,287,85,247,51"/>
+</map>

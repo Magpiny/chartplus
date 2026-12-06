@@ -1,0 +1,5 @@
+<map id="CpCandlestickOptions" name="CpCandlestickOptions">
+<area shape="rect" id="Node000001" title="Visual and proportion options for CP_CHART_CANDLESTICK." alt="" coords="5,232,176,429"/>
+<area shape="rect" id="Node000002" href="$structCpColorRgba.html" title="8&#45;bit per channel RGBA color value in straight (non&#45;premultiplied) alpha." alt="" coords="46,5,136,139"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="92,136,93,215,88,215,90,141"/>
+</map>

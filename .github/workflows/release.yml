@@ -1,0 +1,237 @@
+# .github/workflows/release.yml
+# SPDX-License-Identifier: Apache-2.0
+name: Release — Cross-Platform Native Libraries (.so, .dylib, .dll)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BOOST_VERSION: "1.92.0"
+
+jobs:
+  build-native:
+    name: Build & Package (${{ matrix.artifact_id }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_id: linux-x86_64
+          - os: macos-latest
+            artifact_id: macos-arm64
+          - os: windows-latest
+            artifact_id: windows-x64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve Release Tag
+        id: tag
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=v0.1.8-snapshot" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install CMake 4.2+ & Ninja
+        uses: lukka/get-cmake@latest
+
+      - name: Setup ccache (shared Release cache with ci.yml)
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ccache-${{ runner.os }}-release
+          max-size: 500M
+
+      - name: Install Dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ libwxgtk3.2-dev libgtest-dev xvfb curl xz-utils
+
+      - name: Cache Homebrew Bottles (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: brew-macos-wx-gtest-v1
+
+      - name: Install Dependencies (macOS)
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          brew install wxwidgets googletest
+
+      - name: Cache vcpkg packages (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.VCPKG_INSTALLATION_ROOT }}/installed
+            ${{ runner.temp }}/vcpkg-archives
+          key: vcpkg-win-x64-wx-gtest-v1
+
+      - name: Install wxWidgets & GTest via vcpkg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-archives
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          vcpkg install wxwidgets:x64-windows gtest:x64-windows
+
+      - name: Cache Boost ${{ env.BOOST_VERSION }} headers
+        id: cache-boost
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/boost-${{ env.BOOST_VERSION }}
+          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}
+
+      - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers (Unix)
+        if: runner.os != 'Windows' && steps.cache-boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fSL "https://github.com/boostorg/boost/releases/download/boost-${BOOST_VERSION}/boost-${BOOST_VERSION}-cmake.tar.xz" \
+            -o "${RUNNER_TEMP}/boost.tar.xz"
+          mkdir -p "${RUNNER_TEMP}/boost-src"
+          tar -xf "${RUNNER_TEMP}/boost.tar.xz" -C "${RUNNER_TEMP}/boost-src" --strip-components=1
+          cmake -S "${RUNNER_TEMP}/boost-src" -B "${RUNNER_TEMP}/boost-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" \
+            -DBOOST_ENABLE_CMAKE=ON
+          cmake --install "${RUNNER_TEMP}/boost-build"
+          rm -rf "${RUNNER_TEMP}/boost.tar.xz" "${RUNNER_TEMP}/boost-src" "${RUNNER_TEMP}/boost-build"
+
+      - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers (Windows)
+        if: runner.os == 'Windows' && steps.cache-boost.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $url = "https://github.com/boostorg/boost/releases/download/boost-$env:BOOST_VERSION/boost-$env:BOOST_VERSION-cmake.tar.xz"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\boost.tar.xz"
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\boost-src" | Out-Null
+          tar -xf "$env:RUNNER_TEMP\boost.tar.xz" -C "$env:RUNNER_TEMP\boost-src" --strip-components=1
+          cmake -S "$env:RUNNER_TEMP\boost-src" -B "$env:RUNNER_TEMP\boost-build" -G Ninja `
+            -DCMAKE_INSTALL_PREFIX="$env:RUNNER_TEMP\boost-$env:BOOST_VERSION" `
+            -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" `
+            -DBOOST_ENABLE_CMAKE=ON
+          cmake --install "$env:RUNNER_TEMP\boost-build"
+          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\boost.tar.xz", "$env:RUNNER_TEMP\boost-src", "$env:RUNNER_TEMP\boost-build"
+
+      - name: Build, Test & Install (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          cmake -S . -B build/release -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/stage" \
+            -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
+            -DCHARTPLUS_BUILD_WX=ON \
+            -DCHARTPLUS_BUILD_FFI=ON \
+            -DCHARTPLUS_BUILD_TESTS=ON \
+            -DCHARTPLUS_BUILD_EXAMPLES=ON \
+            -DCHARTPLUS_BUILD_DOCS=OFF
+          cmake --build build/release --parallel
+          if [ "${RUNNER_OS}" = "Linux" ]; then
+            xvfb-run -a ctest --test-dir build/release --output-on-failure --timeout 180
+          else
+            ctest --test-dir build/release --output-on-failure --timeout 180
+          fi
+          cmake --install build/release
+
+      - name: Setup MSVC Developer Shell (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build, Test & Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build/release -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache `
+            -DCMAKE_POLICY_DEFAULT_CMP0141=NEW `
+            -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DCMAKE_INSTALL_PREFIX="$env:RUNNER_TEMP\stage" `
+            -DCMAKE_PREFIX_PATH="$env:RUNNER_TEMP\boost-$env:BOOST_VERSION" `
+            -DCHARTPLUS_BUILD_WX=ON `
+            -DCHARTPLUS_BUILD_FFI=ON `
+            -DCHARTPLUS_BUILD_TESTS=ON `
+            -DCHARTPLUS_BUILD_EXAMPLES=ON `
+            -DCHARTPLUS_BUILD_DOCS=OFF
+          cmake --build build/release --parallel
+          ctest --test-dir build/release --output-on-failure --timeout 180
+          cmake --install build/release
+
+      - name: Package Release Artifacts (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          TAG="${{ steps.tag.outputs.name }}"
+          mkdir -p release-assets
+          cp -L "${RUNNER_TEMP}/stage/lib/libchartplus.so" "release-assets/libchartplus-${TAG}-linux-x86_64.so"
+          tar -czf "release-assets/chartplus-${TAG}-linux-x86_64.tar.gz" -C "${RUNNER_TEMP}/stage" .
+
+      - name: Package Release Artifacts (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          TAG="${{ steps.tag.outputs.name }}"
+          mkdir -p release-assets
+          cp -L "${RUNNER_TEMP}/stage/lib/libchartplus.dylib" "release-assets/libchartplus-${TAG}-macos-arm64.dylib"
+          tar -czf "release-assets/chartplus-${TAG}-macos-arm64.tar.gz" -C "${RUNNER_TEMP}/stage" .
+
+      - name: Package Release Artifacts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.tag.outputs.name }}"
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          $dll = Get-ChildItem "$env:RUNNER_TEMP\stage\bin\*chartplus*.dll" | Select-Object -First 1
+          Copy-Item $dll.FullName "release-assets\chartplus-$tag-windows-x64.dll"
+          $implib = Get-ChildItem "$env:RUNNER_TEMP\stage\lib\*chartplus.lib" | Select-Object -First 1
+          if ($implib) {
+            Copy-Item $implib.FullName "release-assets\chartplus-$tag-windows-x64.lib"
+          }
+          Compress-Archive -Path "$env:RUNNER_TEMP\stage\*" -DestinationPath "release-assets\chartplus-$tag-windows-x64.zip"
+
+      - name: Upload Platform Release Assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.artifact_id }}
+          path: release-assets/
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-native
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Platform Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release with Native Binaries & SDKs
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "ChartPlus ${{ github.ref_name }}"
+          generate_release_notes: true
+          files: |
+            dist/*

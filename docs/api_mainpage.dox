@@ -1,0 +1,66 @@
+/*!
+@mainpage ChartPlus & libwxchartplus — Technical Reference
+
+Welcome to the **ChartPlus** and **libwxchartplus** technical documentation.
+If you are looking for tutorials, screenshots of all 28 charts, or framework integration guides,
+return to the <a href="../../index.html"><strong>Unified Documentation Hub</strong></a>.
+
+@section arch_overview Architecture at a Glance
+
+ChartPlus is built around one simple idea: **chart math should never know what GUI toolkit is drawing it**.
+Every chart kernel compiles your data into a flat, backend-agnostic `chartplus::render::FrameList`
+containing contiguous command, vertex, and UTF-8 text arenas. Any `chartplus::render::IRenderer`
+backend — whether `WxRenderer` (wxWidgets), `SvgRenderer`, `PdfRenderer`, `RasterRenderer` (PNG),
+or your own Direct2D / SDL3 / Cocoa / Raylib / Qt adapter — simply replays that `FrameList`.
+
+@dot
+digraph ChartPlusArch {
+    rankdir=LR;
+    node [shape=box, style="rounded,filled", fontname="Inter", fontsize=11, color="#1e3a5f", fillcolor="#f0f9ff", fontcolor="#0b1f3a"];
+    edge [color="#0ea5e9", penwidth=1.6];
+
+    DS [label="Data Structures\n(DataPoint2D, SpscTelemetryQueue)"];
+    GEO [label="Geometry & Scales\n(Viewport, DataBounds, Transform)"];
+    KERN [label="26+ Chart Kernels\n(IChartBase, ChartComposite,\nChartLine, ChartCandlestick, ...)", fillcolor="#e0f2fe"];
+    FL [label="FrameList\n(Flat Command + Vertex + Text Arenas)", fillcolor="#0b1f3a", fontcolor="#ffffff"];
+
+    WX [label="libwxchartplus\n(wxChartPlusCtrl, WxRenderer,\nSyncGroup, Printout, XRC)"];
+    EXP [label="Zero-Dep Exporters\n(SVG, PDF 1.7 + TTF, PNG)"];
+    FFI [label="C11 FFI & WASM\n(Python, Rust, Go, C#, JS)"];
+    CUSTOM [label="Custom UI Backends\n(Direct2D, SDL3, Cocoa,\nRaylib, Qt 6)"];
+
+    DS -> KERN;
+    GEO -> KERN;
+    KERN -> FL;
+    FL -> WX;
+    FL -> EXP;
+    FL -> FFI;
+    FL -> CUSTOM;
+}
+@enddot
+
+@section mem_perf Performance, Memory & Threading Contracts
+
+- **1,000,000+ Samples in Milliseconds:** `ChartLine` and `ChartScatter` apply Largest-Triangle-Three-Buckets
+  (LTTB) decimation before emitting vertices into `FrameList`, keeping the rendered vertex arena under a few
+  thousand points even for 1.2M+ input samples.
+- **Wait-Free Live Streaming:** `chartplus::ds::SpscTelemetryQueue` allows a high-frequency producer thread
+  (e.g. 1 kHz sensor / market feed) to push samples with zero mutex contention while the UI thread drains
+  batches on a timer.
+- **Zero-Exception ABI & Hardened Parsing:** All core APIs use `std::expected<T, Error>` instead of throwing
+  on expected failures, `TtfFont::LoadFromMemory` checks all SFNT offsets with overflow-safe math, and SVG
+  export strictly escapes XML special characters.
+- **Boost Header Isolation:** Boost headers are a private build-time dependency of `chartplus_core` only;
+  public headers under `include/chartplus/` are pure C++23 STL.
+
+@section modules_nav Key Class Hierarchies & Modules
+
+- **Core Kernels:** `chartplus::kernel::ChartBase` (`IChartBase`) and its 26 concrete subclasses, including
+  `chartplus::kernel::ChartComposite` for multi-layer overlays.
+- **Rendering & Exporters:** `chartplus::render::IRenderer`, `chartplus::render::FrameList`,
+  `chartplus::exporter::SvgRenderer`, `chartplus::exporter::PdfRenderer`, `chartplus::exporter::RasterRenderer`.
+- **wxWidgets Flagship UI (`libwxchartplus`):** `chartplus::ui::wx::wxChartPlusCtrl`,
+  `chartplus::ui::wx::WxRenderer`, `chartplus::ui::wx::wxChartPlusEvent`,
+  `chartplus::ui::wx::WxChartSyncGroup`, `chartplus::ui::wx::WxChartPrintout`,
+  `chartplus::ui::wx::wxChartPlusXmlHandler`, and `chartplus::ui::wx::WxFontResolver`.
+*/

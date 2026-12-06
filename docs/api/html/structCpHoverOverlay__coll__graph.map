@@ -1,0 +1,5 @@
+<map id="CpHoverOverlay" name="CpHoverOverlay">
+<area shape="rect" id="Node000001" title="Interactive hover crosshair and floating tooltip overlay descriptor." alt="" coords="5,168,119,259"/>
+<area shape="rect" id="Node000002" href="$structCpScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="13,5,112,96"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="63,93,65,152,60,151,61,98"/>
+</map>

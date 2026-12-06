@@ -1,0 +1,9 @@
+<map id="chartplus::render::IRenderer" name="chartplus::render::IRenderer">
+<area shape="rect" id="Node000001" title="Pure abstract backend interface for executing 2D chart draw commands." alt="" coords="153,5,274,453"/>
+<area shape="rect" id="Node000002" href="$classchartplus_1_1exporter_1_1RasterRenderer.html" title="Headless analytic anti&#45;aliased RGBA8 software rasterizer implementing IRenderer." alt="" coords="5,523,128,864"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="149,432,123,523,118,522,148,437"/>
+<area shape="rect" id="Node000003" href="$classchartplus_1_1exporter_1_1SvgRenderer.html" title="Headless render::IRenderer backend emitting hardened, compact SVG markup." alt="" coords="153,501,274,885"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="214,466,216,502,211,501,213,471"/>
+<area shape="rect" id="Node000004" href="$classchartplus_1_1ui_1_1wx_1_1WxRenderer.html" title="Translates headless FrameList draw commands into wxGraphicsContext calls." alt="" coords="298,523,419,864"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="279,435,308,523,303,523,278,440"/>
+</map>

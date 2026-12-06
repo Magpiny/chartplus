@@ -1,0 +1,5 @@
+<map id="chartplus::kernel::ChartBarGraph" name="chartplus::kernel::ChartBarGraph">
+<area shape="rect" id="Node000001" title="Multi&#45;series 2D and 3D Horizontal Bar chart kernel." alt="" coords="5,571,224,1061"/>
+<area shape="rect" id="Node000002" href="$classchartplus_1_1kernel_1_1ChartBase.html" title="Base class orchestrating publication&#45;grade layout, axes, 2D/3D stage, responsive typography,..." alt="" coords="5,5,224,523"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,535,117,571,112,571,115,540"/>
+</map>

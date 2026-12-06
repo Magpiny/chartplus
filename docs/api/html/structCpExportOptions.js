@@ -1,0 +1,25 @@
+var structCpExportOptions =
+[
+    [ "m_author", "structCpExportOptions.html#a6cc33a94f9fa65edf2a2abdf4f273c23", null ],
+    [ "m_compress_pdf", "structCpExportOptions.html#a7284d6e8267129ab7f19be0c6e90572d", null ],
+    [ "m_compression", "structCpExportOptions.html#aca3cda2a82933abd6485c63a8d465e7d", null ],
+    [ "m_description", "structCpExportOptions.html#abe72b4aa0e4901fe967d1c41df5609b0", null ],
+    [ "m_deterministic", "structCpExportOptions.html#a2ed1f880d7ade10d1dc4cb9f38ada903", null ],
+    [ "m_dpi", "structCpExportOptions.html#a3650ca0c845466ed4c1389fb27c7da93", null ],
+    [ "m_float_precision", "structCpExportOptions.html#a881842464bf1cd4a8bab495df8ed9135", null ],
+    [ "m_font", "structCpExportOptions.html#a269e1f10b199067ac99f1985e79659b0", null ],
+    [ "m_font_family", "structCpExportOptions.html#a3fade84e1c38fab8291f2cd0673d2156", null ],
+    [ "m_linear_alpha_blend", "structCpExportOptions.html#a24896f5e005fb8c15574b2b5270e8916", null ],
+    [ "m_max_output_bytes", "structCpExportOptions.html#a69ac1ccddd095d120d0bbaba678b4db7", null ],
+    [ "m_max_pixel_dim", "structCpExportOptions.html#acfb90dbc417bef68413321403e22dd04", null ],
+    [ "m_pdf_custom_height_mm", "structCpExportOptions.html#a0c174e0962b0cb1cd84004b49266dbcf", null ],
+    [ "m_pdf_custom_width_mm", "structCpExportOptions.html#adf1495862bad9a75e6cf48f0d943992c", null ],
+    [ "m_pdf_margin_mm", "structCpExportOptions.html#ab5f2cf5f23429b23193639b214c4c829", null ],
+    [ "m_pdf_orient", "structCpExportOptions.html#a037708d652ee96bb73f51f66bb0968c4", null ],
+    [ "m_pdf_page_size", "structCpExportOptions.html#adf3144d9ec0901047fff48b269c5d955", null ],
+    [ "m_scale", "structCpExportOptions.html#ad0ef3cdedaa8338a5a39ff53d4c41b0f", null ],
+    [ "m_svg_responsive", "structCpExportOptions.html#a38dafdbfc3aa00bcbe3940e9c653c461", null ],
+    [ "m_svg_text_mode", "structCpExportOptions.html#a8c5f11422fd886022013338db52f4e4f", null ],
+    [ "m_title", "structCpExportOptions.html#a767ec5339bd4414a63c724521e193844", null ],
+    [ "m_transparent_background", "structCpExportOptions.html#ace7da070c0b30d2551382a54fe223253", null ]
+];

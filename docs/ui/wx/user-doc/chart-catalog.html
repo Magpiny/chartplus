@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>28-Chart Visual Gallery — libwxchartplus</title>
+    <link rel="stylesheet" href="../../../assets/portal.css">
+    <script src="../../../assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../../../index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a href="../../../index.html">Home</a>
+                <a href="../../../core/user-doc/index.html">Core User Guide</a>
+                <a href="../../../core/user-doc/ui-integrations.html">UI Backends</a>
+                <a href="../../../core/user-doc/language-bindings.html">Language Bindings</a>
+                <a href="index.html">wxWidgets Guide</a>
+                <a class="active" href="chart-catalog.html">28 Charts</a>
+                <a href="../../../api/html/index.html">API Reference</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="section-header">
+            <h1>28-Chart Visual Gallery</h1>
+            <p>
+                Every screenshot below was rendered directly by ChartPlus's zero-dependency PNG exporter from the
+                matching standalone 3-file example under <code>examples/&lt;name&gt;/</code>. All 28 charts support
+                interactive hover, themes, and SVG / PDF / PNG export.
+            </p>
+        </div>
+
+        <h2>1. Core &amp; Categorical Charts</h2>
+        <div class="gallery-grid">
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/line.png" alt="Line and Area Chart">
+                <div class="chart-card-body">
+                    <h4>Line &amp; Area Chart</h4>
+                    <p>Multi-series polylines, shaded area fills, dashed strokes, and LTTB decimation for 1M+ points.</p>
+                    <span class="chart-card-meta">ChartLine • examples/line/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/scatter.png" alt="Scatter Chart">
+                <div class="chart-card-body">
+                    <h4>Scatter Plot</h4>
+                    <p>High-density point clouds with custom marker radii, 3D drop stems, and multi-cluster legends.</p>
+                    <span class="chart-card-meta">ChartScatter • examples/scatter/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/column_graph.png" alt="Column Graph">
+                <div class="chart-card-body">
+                    <h4>Vertical Column Graph</h4>
+                    <p>Grouped or stacked vertical bars with value labels and optional 3D prism extrusion.</p>
+                    <span class="chart-card-meta">ChartColumnGraph • examples/column_graph/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/bar_graph.png" alt="Horizontal Bar Graph">
+                <div class="chart-card-body">
+                    <h4>Horizontal Bar Graph</h4>
+                    <p>Side-by-side horizontal comparisons with automatic left-margin label sizing.</p>
+                    <span class="chart-card-meta">ChartBarGraph • examples/bar_graph/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/combo.png" alt="Combo Chart">
+                <div class="chart-card-body">
+                    <h4>Dual-Axis Combo Chart</h4>
+                    <p>Vertical columns on the primary left Y-axis overlaid with line/area series on the secondary right Y-axis.</p>
+                    <span class="chart-card-meta">ChartCombo • examples/combo/</span>
+                </div>
+            </div>
+        </div>
+
+        <h2>2. Radial &amp; Distribution Charts</h2>
+        <div class="gallery-grid">
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/pie.png" alt="Pie Chart">
+                <div class="chart-card-body">
+                    <h4>Solid Pie Chart</h4>
+                    <p>Exploded focal slices, automatic percentage labels, and 2D/3D cylinder extrusion.</p>
+                    <span class="chart-card-meta">ChartPie • examples/pie/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/doughnut.png" alt="Annular Doughnut Chart">
+                <div class="chart-card-body">
+                    <h4>Annular Doughnut Chart</h4>
+                    <p>Hollow ring geometry (<code>wxODDEVEN_RULE</code>) with centered KPI title and subtitle badges.</p>
+                    <span class="chart-card-meta">ChartPie (inner &gt; 0) • examples/doughnut/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/histogram.png" alt="Statistical Histogram">
+                <div class="chart-card-body">
+                    <h4>Statistical Histogram</h4>
+                    <p>Automatic Freedman-Diaconis, Sturges, Scott, or fixed-count binning with density normalization.</p>
+                    <span class="chart-card-meta">ChartHistogram • examples/histogram/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/heatmap.png" alt="Matrix Heatmap">
+                <div class="chart-card-body">
+                    <h4>Matrix Heatmap &amp; 3D Surface</h4>
+                    <p>Perceptual color ramps (Viridis, Plasma, Inferno, Magma) with numeric cell overlays.</p>
+                    <span class="chart-card-meta">ChartHeatmap • examples/heatmap/</span>
+                </div>
+            </div>
+        </div>
+
+        <h2>3. Financial &amp; Market Structure Charts</h2>
+        <div class="gallery-grid">
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/candlestick.png" alt="Candlestick Chart">
+                <div class="chart-card-body">
+                    <h4>Financial Candlestick (OHLC)</h4>
+                    <p>Precision 2D candles and studio-shaded 3D smooth cylinders with strided session labels.</p>
+                    <span class="chart-card-meta">ChartCandlestick • examples/candlestick/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/heikin_ashi.png" alt="Heikin-Ashi Chart">
+                <div class="chart-card-body">
+                    <h4>Heikin-Ashi Trend Candles</h4>
+                    <p>Incremental O(1) noise-filtered Heikin-Ashi derivation from raw OHLC market feeds.</p>
+                    <span class="chart-card-meta">ChartHeikinAshi • examples/heikin_ashi/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/renko.png" alt="Renko Chart">
+                <div class="chart-card-body">
+                    <h4>Renko Price Bricks</h4>
+                    <p>Fixed-size or Wilder ATR-derived directional bricks with intrabar reversal wicks.</p>
+                    <span class="chart-card-meta">ChartRenko • examples/renko/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/kagi.png" alt="Japanese Kagi Chart">
+                <div class="chart-card-body">
+                    <h4>Japanese Kagi Reversal</h4>
+                    <p>Automatic Yang (thick bullish) &harr; Yin (thin bearish) supply/demand shift transitions.</p>
+                    <span class="chart-card-meta">ChartKagi • examples/kagi/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/volume_profile.png" alt="Volume Profile VPVR">
+                <div class="chart-card-body">
+                    <h4>Volume Profile (VPVR)</h4>
+                    <p>Buy/Sell delta split bars, Point of Control (POC) reference line, and 70% Value Area bounds.</p>
+                    <span class="chart-card-meta">ChartVolumeProfile • examples/volume_profile/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/composite.png" alt="Composite Candlestick and Moving Average Line">
+                <div class="chart-card-body">
+                    <h4>Composite Multi-Chart Overlay</h4>
+                    <p>Combines arbitrary Cartesian layers — here OHLC Candlesticks + SMA(5) &amp; EMA(10) lines on one plot.</p>
+                    <span class="chart-card-meta">ChartComposite • examples/composite/</span>
+                </div>
+            </div>
+        </div>
+
+        <h2>4. Statistical &amp; Relational Charts</h2>
+        <div class="gallery-grid">
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/box_whisker.png" alt="Box and Whisker Chart">
+                <div class="chart-card-body">
+                    <h4>Box-and-Whisker</h4>
+                    <p>Tukey 1.5&times;IQR fences, 95% median confidence notches, mean diamonds, and outlier dots.</p>
+                    <span class="chart-card-meta">ChartBoxWhisker • examples/box_whisker/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/violin.png" alt="Violin KDE Chart">
+                <div class="chart-card-body">
+                    <h4>Violin (Gaussian KDE)</h4>
+                    <p>Silverman bandwidth kernel density estimation paired with embedded quartile boxes.</p>
+                    <span class="chart-card-meta">ChartViolin • examples/violin/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/bubble.png" alt="Bubble Chart">
+                <div class="chart-card-body">
+                    <h4>3-Variable Bubble Chart</h4>
+                    <p>Area-proportional bubbles sorted back-to-front with optional glossy 3D spheres.</p>
+                    <span class="chart-card-meta">ChartBubble • examples/bubble/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/contour.png" alt="Scientific Contour Chart">
+                <div class="chart-card-body">
+                    <h4>Scientific Contour</h4>
+                    <p>Saddle-disambiguated Marching Squares emitting watertight iso-bands and crisp iso-lines.</p>
+                    <span class="chart-card-meta">ChartContour • examples/contour/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/radar.png" alt="Radar Spider Chart">
+                <div class="chart-card-body">
+                    <h4>Radar / Spider Chart</h4>
+                    <p>Multi-axis multivariate comparison with polygonal or circular concentric range webs.</p>
+                    <span class="chart-card-meta">ChartRadar • examples/radar/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/gantt.png" alt="Gantt Timeline">
+                <div class="chart-card-body">
+                    <h4>Engineering Gantt Timeline</h4>
+                    <p>Task progress bars, predecessor dependency connectors, milestones, and Now marker.</p>
+                    <span class="chart-card-meta">ChartGantt • examples/gantt/</span>
+                </div>
+            </div>
+        </div>
+
+        <h2>5. Engineering, RF, Operations &amp; Live Streaming</h2>
+        <div class="gallery-grid">
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/error_bar.png" alt="Error Bar Chart">
+                <div class="chart-card-body">
+                    <h4>Scientific Error Bars</h4>
+                    <p>Asymmetric X/Y uncertainty whiskers paired with translucent confidence ribbons.</p>
+                    <span class="chart-card-meta">ChartErrorBar • examples/error_bar/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/horizon.png" alt="Horizon Chart">
+                <div class="chart-card-body">
+                    <h4>Multi-Lane Horizon Chart</h4>
+                    <p>Band-folded high-density telemetry lanes for comparing dozens of services in compact vertical space.</p>
+                    <span class="chart-card-meta">ChartHorizon • examples/horizon/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/waterfall.png" alt="Waterfall Chart">
+                <div class="chart-card-body">
+                    <h4>Variance Bridge Waterfall</h4>
+                    <p>Positive/negative floating deltas, automatic subtotals, total anchors, and step connectors.</p>
+                    <span class="chart-card-meta">ChartWaterfall • examples/waterfall/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/polar.png" alt="Polar Chart">
+                <div class="chart-card-body">
+                    <h4>Polar Coordinate Chart</h4>
+                    <p>Degrees or radians, clockwise compass or math counter-clockwise orientation for antenna &amp; acoustics plots.</p>
+                    <span class="chart-card-meta">ChartPolar • examples/polar/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/smith.png" alt="RF Smith Chart">
+                <div class="chart-card-body">
+                    <h4>RF / Microwave Smith Chart</h4>
+                    <p>Exact constant-resistance circles, reactance arcs, admittance overlay, and constant-VSWR circles.</p>
+                    <span class="chart-card-meta">ChartSmith • examples/smith/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/funnel.png" alt="Conversion Funnel">
+                <div class="chart-card-body">
+                    <h4>Conversion Pipeline Funnel</h4>
+                    <p>Tapered or stepped stages with automatic stage-to-stage conversion percentages.</p>
+                    <span class="chart-card-meta">ChartFunnel • examples/funnel/</span>
+                </div>
+            </div>
+            <div class="chart-card">
+                <img src="../../../assets/screenshots/live_telemetry.png" alt="Live Telemetry Chart">
+                <div class="chart-card-body">
+                    <h4>Live Streaming Telemetry</h4>
+                    <p>Paged sweep &amp; sliding window modes with automatic pause-on-inspect when you zoom in.</p>
+                    <span class="chart-card-meta">ChartLine (LIVE_SLIDING) • examples/live_telemetry/</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><a href="index.html">&larr; wxWidgets Quickstart</a> &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div><a href="interactions-and-events.html">Next: Events, Sync Groups, Print &amp; Export &rarr;</a></div>
+        </div>
+    </footer>
+</body>
+</html>

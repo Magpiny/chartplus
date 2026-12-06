@@ -1,0 +1,5 @@
+<map id="chartplus::exporter::RasterRenderer" name="chartplus::exporter::RasterRenderer">
+<area shape="rect" id="Node000001" title="Headless analytic anti&#45;aliased RGBA8 software rasterizer implementing IRenderer." alt="" coords="5,501,128,843"/>
+<area shape="rect" id="Node000002" href="$classchartplus_1_1render_1_1IRenderer.html" title="Pure abstract backend interface for executing 2D chart draw commands." alt="" coords="6,5,127,453"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="67,466,69,502,64,501,67,471"/>
+</map>

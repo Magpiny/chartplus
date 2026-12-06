@@ -2294,36 +2294,36 @@ CpStatus CpChartClearData(CpChartHandle chart) {
 
         switch (chart->m_type) {
             case CP_CHART_LINE:
-                return clear_chart_as<chartplus::kernel::ChartLine>(chart, [](auto &chart) {
-                    chart.ClearSeries();
+                return clear_chart_as<chartplus::kernel::ChartLine>(chart, [](auto &target) {
+                    target.ClearSeries();
                 });
             case CP_CHART_SCATTER:
-                return clear_chart_as<chartplus::kernel::ChartScatter>(chart, [](auto &chart) {
-                    chart.ClearSeries();
+                return clear_chart_as<chartplus::kernel::ChartScatter>(chart, [](auto &target) {
+                    target.ClearSeries();
                 });
             case CP_CHART_COLUMN:
-                return clear_chart_as<chartplus::kernel::ChartColumnGraph>(chart, [](auto &chart) {
-                    chart.ClearAll();
+                return clear_chart_as<chartplus::kernel::ChartColumnGraph>(chart, [](auto &target) {
+                    target.ClearAll();
                 });
             case CP_CHART_BAR:
-                return clear_chart_as<chartplus::kernel::ChartBarGraph>(chart, [](auto &chart) {
-                    chart.ClearAll();
+                return clear_chart_as<chartplus::kernel::ChartBarGraph>(chart, [](auto &target) {
+                    target.ClearAll();
                 });
             case CP_CHART_COMBO:
-                return clear_chart_as<chartplus::kernel::ChartCombo>(chart, [](auto &chart) {
-                    chart.ClearAll();
+                return clear_chart_as<chartplus::kernel::ChartCombo>(chart, [](auto &target) {
+                    target.ClearAll();
                 });
             case CP_CHART_CANDLESTICK:
-                return clear_chart_as<chartplus::kernel::ChartCandlestick>(chart, [](auto &chart) {
-                    chart.ClearSamples();
+                return clear_chart_as<chartplus::kernel::ChartCandlestick>(chart, [](auto &target) {
+                    target.ClearSamples();
                 });
             case CP_CHART_PIE:
-                return clear_chart_as<chartplus::kernel::ChartPie>(chart, [](auto &chart) {
-                    chart.ClearSlices();
+                return clear_chart_as<chartplus::kernel::ChartPie>(chart, [](auto &target) {
+                    target.ClearSlices();
                 });
             case CP_CHART_HEATMAP:
-                return clear_chart_as<chartplus::kernel::ChartHeatmap>(chart, [](auto &chart) {
-                    chart.ClearMatrix();
+                return clear_chart_as<chartplus::kernel::ChartHeatmap>(chart, [](auto &target) {
+                    target.ClearMatrix();
                 });
             case CP_CHART_HISTOGRAM:
                 return clear_chart_as<chartplus::kernel::ChartHistogram>(chart, [](auto &hist) {

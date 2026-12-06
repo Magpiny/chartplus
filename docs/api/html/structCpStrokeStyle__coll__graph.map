@@ -1,0 +1,5 @@
+<map id="CpStrokeStyle" name="CpStrokeStyle">
+<area shape="rect" id="Node000001" title="Line stroke appearance parameters." alt="" coords="5,211,101,301"/>
+<area shape="rect" id="Node000002" href="$structCpColorRgba.html" title="8&#45;bit per channel RGBA color value in straight (non&#45;premultiplied) alpha." alt="" coords="8,5,98,139"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="54,136,56,194,51,194,52,141"/>
+</map>

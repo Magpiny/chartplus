@@ -1,0 +1,5 @@
+<map id="CpScreenSegment" name="CpScreenSegment">
+<area shape="rect" id="Node000001" title="Directed line segment connecting two screen&#45;space pixel coordinates." alt="" coords="5,189,126,259"/>
+<area shape="rect" id="Node000002" href="$structCpScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="16,5,115,96"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="67,94,68,173,63,172,64,98"/>
+</map>

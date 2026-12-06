@@ -1,0 +1,5 @@
+<map id="chartplus::geometry::ScreenSegment" name="chartplus::geometry::ScreenSegment">
+<area shape="rect" id="Node000001" title="Directed line segment in screen/pixel coordinates." alt="" coords="5,205,131,291"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1ScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="5,5,131,112"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="70,110,71,189,66,188,67,114"/>
+</map>

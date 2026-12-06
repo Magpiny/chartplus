@@ -1,0 +1,5 @@
+<map id="chartplus::kernel::LegendLayout" name="chartplus::kernel::LegendLayout">
+<area shape="rect" id="Node000001" title="Complete header and multi&#45;row wrapped legend layout for a frame." alt="" coords="5,227,143,397"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1ScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="12,5,137,112"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="75,109,77,210,72,209,73,114"/>
+</map>

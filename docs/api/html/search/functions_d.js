@@ -1,0 +1,28 @@
+var searchData=
+[
+  ['pagecount_0',['PageCount',['../classchartplus_1_1exporter_1_1PdfDocumentBuilder.html#a00bf73386ba1cb7da4b7ad0da72ed56a',1,'chartplus::exporter::PdfDocumentBuilder']]],
+  ['pdfdocumentbuilder_1',['PdfDocumentBuilder',['../classchartplus_1_1exporter_1_1PdfDocumentBuilder.html#a0a240026978228a96adcd66960ab21dd',1,'chartplus::exporter::PdfDocumentBuilder::PdfDocumentBuilder(ExportOptions options={})'],['../classchartplus_1_1exporter_1_1PdfDocumentBuilder.html#a50c2ecfc4157b7b80e68ef0c203e3d1b',1,'chartplus::exporter::PdfDocumentBuilder::PdfDocumentBuilder(const PdfDocumentBuilder &amp;)=delete'],['../classchartplus_1_1exporter_1_1PdfDocumentBuilder.html#a84a3f9c048a2fb485a5b04a04dc8e562',1,'chartplus::exporter::PdfDocumentBuilder::PdfDocumentBuilder(PdfDocumentBuilder &amp;&amp;) noexcept=default']]],
+  ['perceived_5fluminance_2',['perceived_luminance',['../namespacechartplus_1_1utilities.html#a58d800c7b4e9239785fd4458e939c17f',1,'chartplus::utilities']]],
+  ['pixelheight_3',['PixelHeight',['../classchartplus_1_1exporter_1_1RasterRenderer.html#ab0fe31b599a5836333b97b9f83c2961a',1,'chartplus::exporter::RasterRenderer']]],
+  ['pixels_4',['Pixels',['../classchartplus_1_1exporter_1_1RasterRenderer.html#a1ae333917d4c497f5a78dc0773738841',1,'chartplus::exporter::RasterRenderer']]],
+  ['pixelwidth_5',['PixelWidth',['../classchartplus_1_1exporter_1_1RasterRenderer.html#ab0311f89cbda9fed8d919d4507f30bb7',1,'chartplus::exporter::RasterRenderer']]],
+  ['pointcount_6',['PointCount',['../classchartplus_1_1render_1_1FrameList.html#ac952f02ab6398848036b669d2f20c046',1,'chartplus::render::FrameList']]],
+  ['points_7',['Points',['../classchartplus_1_1render_1_1FrameList.html#ab5dea051f07983ff515dc6fd66c977d5',1,'chartplus::render::FrameList']]],
+  ['postscriptname_8',['PostScriptName',['../classchartplus_1_1utilities_1_1TtfFont.html#a9445769d3ebeea6e35932888ea92131a',1,'chartplus::utilities::TtfFont']]],
+  ['printchart_9',['PrintChart',['../classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#a154b09e1a3901fcadf4117e7cc4b1b8f',1,'chartplus::ui::wx::wxChartPlusCtrl::PrintChart()'],['../classwxChartPlusCtrl.html#a154b09e1a3901fcadf4117e7cc4b1b8f',1,'wxChartPlusCtrl::PrintChart()']]],
+  ['projectbatch_10',['ProjectBatch',['../classchartplus_1_1geometry_1_1CoordinateTransform.html#a651322feacf0b1165053518a19958004',1,'chartplus::geometry::CoordinateTransform']]],
+  ['projection3d_11',['Projection3D',['../classchartplus_1_1kernel_1_1Projection3D.html#aaf936478bc50db40de076952e9d627c3',1,'chartplus::kernel::Projection3D']]],
+  ['projectpoint_12',['ProjectPoint',['../classchartplus_1_1kernel_1_1Projection3D.html#ae3185494d727e54cecefa301c608c532',1,'chartplus::kernel::Projection3D']]],
+  ['pusharcsector_13',['PushArcSector',['../classchartplus_1_1render_1_1FrameList.html#ad083ca593d3d5a176c556027048fa9b8',1,'chartplus::render::FrameList']]],
+  ['pushcircle_14',['PushCircle',['../classchartplus_1_1render_1_1FrameList.html#a43c708da7754e125134ec5483fe0d4cd',1,'chartplus::render::FrameList']]],
+  ['pushclear_15',['PushClear',['../classchartplus_1_1render_1_1FrameList.html#aaf4bf89d882731d7a965050c84c6166d',1,'chartplus::render::FrameList']]],
+  ['pushclip_16',['PushClip',['../classchartplus_1_1render_1_1FrameList.html#aeda182d8eb4d5744965ec16f95722bb3',1,'chartplus::render::FrameList']]],
+  ['pushline_17',['PushLine',['../classchartplus_1_1render_1_1FrameList.html#a035c987b7ae3cccd4c2a3812578606a2',1,'chartplus::render::FrameList']]],
+  ['pushlivesample_18',['PushLiveSample',['../classchartplus_1_1kernel_1_1ChartLine.html#a28d9b998bc5997f4df69e490302a5120',1,'chartplus::kernel::ChartLine']]],
+  ['pushlivesamples_19',['PushLiveSamples',['../classchartplus_1_1kernel_1_1ChartLine.html#a2b7463493fac3674f9268febd8681683',1,'chartplus::kernel::ChartLine']]],
+  ['pushpolygon_20',['PushPolygon',['../classchartplus_1_1render_1_1FrameList.html#ab805da229e003e3448a49b368bcf3c49',1,'chartplus::render::FrameList']]],
+  ['pushpolyline_21',['PushPolyline',['../classchartplus_1_1render_1_1FrameList.html#a260dc9dc631b9c40989830fdfe1bb4c2',1,'chartplus::render::FrameList']]],
+  ['pushrect_22',['PushRect',['../classchartplus_1_1render_1_1FrameList.html#a4f193273a3813e8c2e86161e225f82d0',1,'chartplus::render::FrameList']]],
+  ['pushresetclip_23',['PushResetClip',['../classchartplus_1_1render_1_1FrameList.html#a80e2cd9f5d82995f285ace3783f20e1d',1,'chartplus::render::FrameList']]],
+  ['pushtext_24',['PushText',['../classchartplus_1_1render_1_1FrameList.html#a1e8e6feb680e78231c9880281d70d0c9',1,'chartplus::render::FrameList']]]
+];

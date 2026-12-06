@@ -1,0 +1,7 @@
+<map id="CpDrawTextCmd" name="CpDrawTextCmd">
+<area shape="rect" id="Node000001" title="Payload for CP_CMD_DRAW_TEXT." alt="" coords="57,211,170,387"/>
+<area shape="rect" id="Node000002" href="$structCpScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="5,27,104,117"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="59,114,74,186,76,195,70,195,68,187,58,119"/>
+<area shape="rect" id="Node000003" href="$structCpColorRgba.html" title="8&#45;bit per channel RGBA color value in straight (non&#45;premultiplied) alpha." alt="" coords="128,5,218,139"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="158,136,147,187,144,196,139,193,141,186,156,140"/>
+</map>

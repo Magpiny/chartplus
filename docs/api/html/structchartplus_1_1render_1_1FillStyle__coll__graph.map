@@ -1,0 +1,6 @@
+<map id="chartplus::render::FillStyle" name="chartplus::render::FillStyle">
+<area shape="rect" id="Node000001" title="Closed&#45;shape interior fill parameters." alt="" coords="5,269,121,355"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="5,5,121,197"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="64,195,66,253,61,252,62,199"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="120,74,140,82,146,91,148,101,145,113,139,121,135,118,140,111,142,101,141,93,136,87,122,80"/>
+</map>

@@ -1,0 +1,12 @@
+<map id="chartplus::render::DrawLineCmd" name="chartplus::render::DrawLineCmd">
+<area shape="rect" id="Node000001" title="Draws a single line segment in screen coordinates." alt="" coords="82,469,198,555"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1ScreenSegment.html" title="Directed line segment in screen/pixel coordinates." alt="" coords="5,301,131,387"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="75,384,84,415,95,444,100,455,94,455,90,446,79,417,74,389"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1geometry_1_1ScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="5,48,131,155"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="69,152,71,284,66,284,68,157"/>
+<area shape="rect" id="Node000004" href="$structchartplus_1_1render_1_1StrokeStyle.html" title="Line stroke appearance parameters." alt="" coords="156,291,271,397"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="198,395,179,446,174,456,170,453,174,444,194,399"/>
+<area shape="rect" id="Node000005" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="156,5,271,197"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="215,195,216,274,211,273,212,200"/>
+<area shape="poly" id="edge5_Node000005_Node000005" title=" " alt="" coords="271,72,290,81,296,90,298,101,295,114,289,123,285,120,291,112,293,101,291,92,287,85,272,78"/>
+</map>

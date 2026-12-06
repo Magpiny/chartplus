@@ -1,0 +1,26 @@
+<map id="include/chartplus/ui/wx/wx_font_resolver.hpp" name="include/chartplus/ui/wx/wx_font_resolver.hpp">
+<area shape="rect" id="Node000001" title="Cross&#45;platform system TrueType (.ttf) font locator for full&#45;Unicode exports." alt="" coords="371,5,540,48"/>
+<area shape="rect" id="Node000002" href="$ttf__font_8hpp.html" title=" " alt="" coords="348,96,467,139"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="446,47,428,84,424,80,442,50"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="5,187,74,213"/>
+<area shape="poly" id="edge11_Node000001_Node000006" title=" " alt="" coords="406,51,85,183,83,178,404,46"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="616,187,669,213"/>
+<area shape="poly" id="edge12_Node000001_Node000009" title=" " alt="" coords="479,46,620,176,615,176,477,51"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="693,187,780,213"/>
+<area shape="poly" id="edge13_Node000001_Node000010" title=" " alt="" coords="492,46,574,94,707,178,702,178,571,98,491,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="343,187,408,213"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="401,138,388,174,384,170,397,141"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="432,187,492,213"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="423,137,448,175,443,173,420,142"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="517,187,591,213"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="446,137,521,179,516,179,445,142"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="348,133,89,189,88,184,347,128"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="98,187,165,213"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="350,137,180,187,179,182,345,135"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="188,187,238,213"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="360,139,253,185,251,180,355,140"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="468,136,603,185,598,185,467,142"/>
+<area shape="poly" id="edge9_Node000002_Node000010" title=" " alt="" coords="468,131,680,184,675,185,467,136"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="262,187,319,213"/>
+<area shape="poly" id="edge10_Node000002_Node000011" title=" " alt="" coords="380,138,322,180,320,175,375,140"/>
+</map>

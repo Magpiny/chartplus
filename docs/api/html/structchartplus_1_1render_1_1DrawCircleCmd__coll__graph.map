@@ -1,0 +1,13 @@
+<map id="chartplus::render::DrawCircleCmd" name="chartplus::render::DrawCircleCmd">
+<area shape="rect" id="Node000001" title="Draws a circle (used for scatter plot points and line&#45;chart markers)." alt="" coords="156,448,271,533"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1ScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="5,269,131,376"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="102,373,140,422,153,436,147,436,136,426,100,378"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1render_1_1FillStyle.html" title="Closed&#45;shape interior fill parameters." alt="" coords="156,280,271,365"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="215,363,216,433,211,431,212,367"/>
+<area shape="rect" id="Node000004" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="225,5,341,197"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="254,195,234,265,229,263,251,200"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="340,74,359,82,365,91,367,101,365,113,359,121,354,118,360,111,362,101,360,93,356,87,341,80"/>
+<area shape="rect" id="Node000005" href="$structchartplus_1_1render_1_1StrokeStyle.html" title="Line stroke appearance parameters." alt="" coords="296,269,411,376"/>
+<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="314,195,334,254,329,253,313,200"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="312,375,261,437,257,433,307,377"/>
+</map>

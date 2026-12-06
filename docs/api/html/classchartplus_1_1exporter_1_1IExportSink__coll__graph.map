@@ -1,0 +1,3 @@
+<map id="chartplus::exporter::IExportSink" name="chartplus::exporter::IExportSink">
+<area shape="rect" id="Node000001" title="Optional streaming output sink for writing large exports without extra copies." alt="" coords="5,5,124,219"/>
+</map>

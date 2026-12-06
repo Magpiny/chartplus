@@ -1,0 +1,8 @@
+<map id="chartplus::render::DrawTextCmd" name="chartplus::render::DrawTextCmd">
+<area shape="rect" id="Node000001" title="Draws UTF&#45;8 text referencing FrameList&#39;s contiguous character arena." alt="" coords="62,269,178,461"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1ScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="5,48,131,155"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="75,152,92,245,94,253,89,253,87,246,74,157"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="156,5,271,197"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="181,195,165,246,162,254,158,252,160,244,179,199"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="271,74,290,82,296,91,298,101,296,113,289,121,285,118,291,111,293,101,291,93,287,87,272,80"/>
+</map>

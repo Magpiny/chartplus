@@ -1,0 +1,13 @@
+<map id="chartplus::render::DrawRectCmd" name="chartplus::render::DrawRectCmd">
+<area shape="rect" id="Node000001" title="Draws an axis&#45;aligned rectangle with optional fill and border stroke." alt="" coords="156,533,271,619"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1RectBounds.html" title="Axis&#45;aligned rectangle in screen/pixel coordinates." alt="" coords="5,269,131,461"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="121,459,154,508,164,521,158,520,150,511,119,464"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1render_1_1FillStyle.html" title="Closed&#45;shape interior fill parameters." alt="" coords="156,323,271,408"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="215,406,216,517,211,516,212,410"/>
+<area shape="rect" id="Node000004" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="225,5,341,197"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="258,195,253,222,231,307,226,305,248,221,256,200"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="340,74,359,82,365,91,367,101,365,113,359,121,354,118,360,111,362,101,360,93,356,87,341,80"/>
+<area shape="rect" id="Node000005" href="$structchartplus_1_1render_1_1StrokeStyle.html" title="Line stroke appearance parameters." alt="" coords="296,312,411,419"/>
+<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="309,195,338,296,332,295,307,199"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="326,417,268,511,260,522,256,518,263,508,321,420"/>
+</map>

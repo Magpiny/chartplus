@@ -1,0 +1,5 @@
+<map id="CpFillStyle" name="CpFillStyle">
+<area shape="rect" id="Node000001" title="Closed&#45;shape interior fill parameters." alt="" coords="13,211,88,280"/>
+<area shape="rect" id="Node000002" href="$structCpColorRgba.html" title="8&#45;bit per channel RGBA color value in straight (non&#45;premultiplied) alpha." alt="" coords="5,5,95,139"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="51,136,53,194,48,193,49,141"/>
+</map>

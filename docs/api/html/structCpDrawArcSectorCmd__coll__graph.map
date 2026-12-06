@@ -1,0 +1,12 @@
+<map id="CpDrawArcSectorCmd" name="CpDrawArcSectorCmd">
+<area shape="rect" id="Node000001" title="Payload for CP_CMD_DRAW_ARC_SECTOR (pie wedge or annular doughnut slice)." alt="" coords="93,373,238,507"/>
+<area shape="rect" id="Node000002" href="$structCpScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="5,211,104,301"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="69,299,92,348,99,360,94,360,88,351,68,304"/>
+<area shape="rect" id="Node000003" href="$structCpFillStyle.html" title="Closed&#45;shape interior fill parameters." alt="" coords="128,221,203,291"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="167,288,168,357,163,356,164,293"/>
+<area shape="rect" id="Node000004" href="$structCpColorRgba.html" title="8&#45;bit per channel RGBA color value in straight (non&#45;premultiplied) alpha." alt="" coords="175,5,265,139"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="189,136,182,163,173,205,168,203,177,162,187,141"/>
+<area shape="rect" id="Node000005" href="$structCpStrokeStyle.html" title="Line stroke appearance parameters." alt="" coords="227,211,322,301"/>
+<area shape="poly" id="edge5_Node000005_Node000004" title=" " alt="" coords="240,136,259,195,254,194,239,141"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="250,299,216,360,211,357,246,303"/>
+</map>

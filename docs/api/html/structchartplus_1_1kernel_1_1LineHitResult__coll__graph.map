@@ -1,0 +1,7 @@
+<map id="chartplus::kernel::LineHitResult" name="chartplus::kernel::LineHitResult">
+<area shape="rect" id="Node000001" title="Result of an interactive cursor nearest&#45;point query on a LineChart." alt="" coords="118,189,232,317"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1ds_1_1DataPoint2D.html" title="Represents a single validated 2D coordinate or time&#45;series sample." alt="" coords="5,5,174,117"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,114,142,174,137,174,113,119"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1geometry_1_1ScreenPoint.html" title="2D point in screen/pixel coordinates (origin at top&#45;left, +Y downward)." alt="" coords="198,8,323,115"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="251,112,233,166,229,176,225,173,229,164,247,116"/>
+</map>

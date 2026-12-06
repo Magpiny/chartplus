@@ -23,6 +23,7 @@ add_library(wxChartPlus
 add_library(chartplus::wx ALIAS wxChartPlus)
 
 set_target_properties(wxChartPlus PROPERTIES
+    EXPORT_NAME wx
     POSITION_INDEPENDENT_CODE ON
     OUTPUT_NAME "wxchartplus"
     VERSION ${PROJECT_VERSION}

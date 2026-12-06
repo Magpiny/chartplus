@@ -1,0 +1,5 @@
+<map id="CpSetClipCmd" name="CpSetClipCmd">
+<area shape="rect" id="Node000001" title="Payload for CP_CMD_SET_CLIP." alt="" coords="6,211,104,280"/>
+<area shape="rect" id="Node000002" href="$structCpRectBounds.html" title="Axis&#45;aligned bounding rectangle in screen pixel coordinates." alt="" coords="5,5,105,139"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="56,136,58,194,53,193,54,141"/>
+</map>

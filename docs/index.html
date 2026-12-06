@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChartPlus &amp; libwxchartplus — Documentation Hub</title>
+    <link rel="stylesheet" href="assets/portal.css">
+    <script src="assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a class="active" href="index.html">Home</a>
+                <a href="core/user-doc/index.html">Core User Guide</a>
+                <a href="core/user-doc/ui-integrations.html">UI Backends</a>
+                <a href="core/user-doc/language-bindings.html">Language Bindings</a>
+                <a href="ui/wx/user-doc/index.html">wxWidgets Guide</a>
+                <a href="ui/wx/user-doc/chart-catalog.html">28 Charts</a>
+                <a href="api/html/index.html">API Reference (Doxygen)</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-inner">
+            <div>
+                <span class="hero-badge">v0.1.8 • Zero Runtime Deps • 28 Charts • Apache-2.0</span>
+                <h1>Fast, clean, UI-agnostic charting — with a first-class wxWidgets control.</h1>
+                <p class="lead">
+                    <strong>ChartPlus</strong> separates chart math, decimation, and layout from your GUI toolkit.
+                    Use <code>chartplus_core</code> with Direct2D, SDL3, Cocoa, Raylib, or Qt — or drop
+                    <strong><code>libwxchartplus</code></strong> (<code>wxChartPlusCtrl</code>) straight into
+                    your wxWidgets app with built-in SVG, PDF, and PNG export.
+                </p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary" href="ui/wx/user-doc/index.html">Start with wxChartPlusCtrl</a>
+                    <a class="btn btn-outline" href="core/user-doc/index.html">Explore ChartPlus Core</a>
+                    <a class="btn btn-outline" href="api/html/index.html">Technical API Docs (Doxygen)</a>
+                </div>
+            </div>
+            <div class="hero-preview">
+                <img src="assets/screenshots/composite.png" alt="ChartPlus Composite Candlestick and Moving Average Line Chart">
+                <div class="hero-preview-caption">
+                    Real output rendered by ChartPlus: <code>ChartComposite</code> (OHLC Candlesticks + SMA/EMA Line)
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="stats-strip">
+        <div class="stat-box">
+            <div class="stat-value">28</div>
+            <div class="stat-label">Standalone Chart Examples</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value">1.2M+</div>
+            <div class="stat-label">Samples in ~80 ms (LTTB)</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value">0</div>
+            <div class="stat-label">Core Runtime Dependencies</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value">SVG / PDF / PNG</div>
+            <div class="stat-label">Built-in Unicode Export</div>
+        </div>
+    </div>
+
+    <main class="container">
+        <div class="section-header">
+            <h2>One Portal, Four Documentation Pillars</h2>
+            <p>Whether you are dropping a chart into a wxWidgets frame or building a custom Metal/SDL3/Rust integration, start right here.</p>
+        </div>
+
+        <div class="card-grid">
+            <article class="card">
+                <span class="card-tag">ChartPlus Core • User Guide</span>
+                <h3>Why ChartPlus, Install &amp; Architecture</h3>
+                <p>Understand why ChartPlus exists, who it is built for, how to install it with CMake or Conan, and how the zero-dependency <code>FrameList</code> pipeline works.</p>
+                <a class="card-link" href="core/user-doc/index.html">Read Core User Guide &rarr;</a>
+            </article>
+
+            <article class="card">
+                <span class="card-tag">ChartPlus Core • Integrations</span>
+                <h3>Direct2D, SDL3, Cocoa, Raylib &amp; Qt</h3>
+                <p>Implement the 10-method <code>IRenderer</code> interface in ~100 lines and render all 28 charts natively in Direct2D, SDL3, Apple Cocoa/CoreGraphics, Raylib, or Qt 6.</p>
+                <a class="card-link" href="core/user-doc/ui-integrations.html">See Framework Adapters &rarr;</a>
+            </article>
+
+            <article class="card">
+                <span class="card-tag">libwxchartplus • User Guide</span>
+                <h3>wxChartPlusCtrl &amp; 28-Chart Gallery</h3>
+                <p>Two-step <code>Create()</code>, sizers, XRC layouts, zoom/pan, synchronized multi-pane charts, native printing, clipboard copy, and real screenshots of all 28 charts.</p>
+                <a class="card-link" href="ui/wx/user-doc/index.html">Read wxWidgets Guide &rarr;</a>
+            </article>
+
+            <article class="card">
+                <span class="card-tag">Core + wx • Technical Reference</span>
+                <h3>Doxygen API &amp; Class Hierarchy</h3>
+                <p>Complete contributor-grade technical reference with Graphviz UML class diagrams, module groups, threading contracts, and every public header documented.</p>
+                <a class="card-link" href="api/html/index.html">Open Doxygen Reference &rarr;</a>
+            </article>
+        </div>
+
+        <div class="section-header">
+            <h2>More Guides</h2>
+            <p>Deep dives into offline publishing and calling ChartPlus from other programming languages.</p>
+        </div>
+
+        <div class="card-grid">
+            <article class="card">
+                <span class="card-tag">Export Pipeline</span>
+                <h3>SVG, PDF 1.7 &amp; PNG + TrueType Fonts</h3>
+                <p>Export crisp vector PDFs with embedded subsetted Unicode fonts, clean XML-escaped SVGs, and anti-aliased PNGs without installing Cairo, FreeType, or libpng.</p>
+                <a class="card-link" href="core/user-doc/exporting-and-fonts.html">Read Exporting Guide &rarr;</a>
+            </article>
+
+            <article class="card">
+                <span class="card-tag">C11 FFI &amp; Polyglot</span>
+                <h3>Bindings for Python, Rust, Go, C# &amp; WASM</h3>
+                <p>Learn how to wrap the stable C11 ABI (<code>libchartplus.so/.dll</code>) safely from Python, Rust, Go, C#, or WebAssembly with clear ownership rules.</p>
+                <a class="card-link" href="core/user-doc/language-bindings.html">Read Bindings Guide &rarr;</a>
+            </article>
+
+            <article class="card">
+                <span class="card-tag">wxWidgets Interactions</span>
+                <h3>Events, Sync Groups, Printing &amp; HiDPI</h3>
+                <p>Handle vetoable <code>wxChartPlusEvent</code> callbacks, link multiple charts with <code>WxChartSyncGroup</code>, auto-sync OS dark mode, and print vector pages.</p>
+                <a class="card-link" href="ui/wx/user-doc/interactions-and-events.html">Read Interactions Guide &rarr;</a>
+            </article>
+
+            <article class="card">
+                <span class="card-tag">Visual Reference</span>
+                <h3>Browse All 28 Rendered Charts</h3>
+                <p>Visual gallery with real rendered PNG screenshots and copy-paste snippets for every chart type — from Line &amp; Candlestick to Smith, Contour, and Live Telemetry.</p>
+                <a class="card-link" href="ui/wx/user-doc/chart-catalog.html">Open 28-Chart Gallery &rarr;</a>
+            </article>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><strong>ChartPlus</strong> &amp; <strong>libwxchartplus</strong> &bull; Apache-2.0 License &bull; Built in C++23 &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div>
+                <a href="core/user-doc/index.html">Core Guide</a> &middot;
+                <a href="ui/wx/user-doc/index.html">wxWidgets Guide</a> &middot;
+                <a href="ui/wx/user-doc/chart-catalog.html">28 Charts</a> &middot;
+                <a href="api/html/index.html">Doxygen API</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

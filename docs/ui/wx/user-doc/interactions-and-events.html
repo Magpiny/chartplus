@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactions, Events, Sync, Printing &amp; Export — libwxchartplus</title>
+    <link rel="stylesheet" href="../../../assets/portal.css">
+    <script src="../../../assets/portal.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../../../index.html">
+                <span class="brand-mark">C+</span>
+                <span>ChartPlus Documentation</span>
+            </a>
+            <nav class="nav-links">
+                <a href="../../../index.html">Home</a>
+                <a href="../../../core/user-doc/index.html">Core User Guide</a>
+                <a href="../../../core/user-doc/ui-integrations.html">UI Backends</a>
+                <a href="../../../core/user-doc/language-bindings.html">Language Bindings</a>
+                <a class="active" href="index.html">wxWidgets Guide</a>
+                <a href="chart-catalog.html">28 Charts</a>
+                <a href="../../../api/html/index.html">API Reference</a>
+                <a class="repo-badge" href="https://github.com/Magpiny/chartplus" target="_blank" rel="noopener noreferrer" aria-label="ChartPlus GitHub Repository">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                    <span>GitHub</span>
+                </a>
+                <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="doc-layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">libwxchartplus Guide</div>
+            <ul>
+                <li><a href="index.html">Quickstart, CMake &amp; XRC</a></li>
+                <li><a href="chart-catalog.html">28-Chart Visual Gallery</a></li>
+                <li><a class="active" href="interactions-and-events.html">Events, Sync, Print &amp; Export</a></li>
+            </ul>
+            <div class="sidebar-title">On This Page</div>
+            <ul>
+                <li><a href="#mouse-keyboard">Mouse &amp; Keyboard Controls</a></li>
+                <li><a href="#events">Typed Vetoable Events</a></li>
+                <li><a href="#sync">Multi-Pane Synchronization</a></li>
+                <li><a href="#export-print">Export, Clipboard &amp; Printing</a></li>
+                <li><a href="#hidpi-theme">HiDPI &amp; OS Dark Mode</a></li>
+            </ul>
+        </aside>
+
+        <article class="doc-article">
+            <h1>Interactions, Events, Sync Groups, Printing &amp; Export</h1>
+
+            <h2 id="mouse-keyboard">Built-In Mouse &amp; Keyboard Controls</h2>
+            <p>
+                <code>wxChartPlusCtrl</code> automatically detects whether the attached chart is Cartesian
+                (Line, Candlestick, Contour, Composite, etc.) or Radial/Stage (Pie, Doughnut, Radar, Polar, Smith, Funnel)
+                and enables appropriate interactions:
+            </p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Input</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Left-Drag</td><td>Rubber-band zoom into selected plot region</td></tr>
+                    <tr><td>Mouse Wheel</td><td>2D zoom anchored at cursor (hold <code>Ctrl</code> for X-only, <code>Alt</code> for Y-only)</td></tr>
+                    <tr><td><code>Shift</code> + Left-Drag or Middle-Drag</td><td>Pan the zoomed viewport</td></tr>
+                    <tr><td>Double-Click / <code>Home</code> / <code>Esc</code></td><td>Cancel drag or reset zoom to full domain (resumes live follow)</td></tr>
+                    <tr><td><code>+</code> / <code>-</code> / Arrow Keys</td><td>Keyboard zoom and pan</td></tr>
+                    <tr><td><code>Ctrl+C</code> / <code>Ctrl+S</code> / <code>Ctrl+P</code></td><td>Copy HiDPI bitmap to clipboard / Save As dialog / Native Print</td></tr>
+                    <tr><td>Right-Click</td><td>Context menu (Reset Zoom, Toggle 3D, Export SVG/PDF/PNG, Copy, Print)</td></tr>
+                </tbody>
+            </table>
+
+            <h2 id="events">Typed, Vetoable <code>wxChartPlusEvent</code></h2>
+            <p>
+                Subscribe to chart events with standard wxWidgets <code>Bind()</code>. Because
+                <code>wxChartPlusEvent</code> inherits from <code>wxNotifyEvent</code>, you can call
+                <code>evt.Veto()</code> on zoom or legend-click events to enforce custom application rules:
+            </p>
+<pre><code>ctrl-&gt;Bind(wxEVT_CHARTPLUS_POINT_HOVERED, [this](wxChartPlusEvent &amp;evt) {
+    SetStatusText(wxString::Format("x = %.2f, y = %.2f", evt.GetDataX(), evt.GetDataY()));
+});
+
+ctrl-&gt;Bind(wxEVT_CHARTPLUS_ZOOM_CHANGED, [](wxChartPlusEvent &amp;evt) {
+    if (const auto &amp;b = evt.GetZoomBounds(); b.has_value() &amp;&amp; (b-&gt;m_max_x - b-&gt;m_min_x) &lt; 0.01) {
+        evt.Veto();  // Prevent zooming deeper than 10 ms
+    }
+});
+
+ctrl-&gt;Bind(wxEVT_CHARTPLUS_LEGEND_CLICKED, [](wxChartPlusEvent &amp;evt) {
+    wxLogMessage("Legend series #%zu clicked", evt.GetSeriesIndex());
+});</code></pre>
+
+            <h2 id="sync">Synchronizing Multiple Chart Panes (<code>WxChartSyncGroup</code>)</h2>
+            <p>
+                Building a trading terminal with Price Candlesticks on top and Volume or RSI underneath? Attach both
+                controls to a single <code>WxChartSyncGroup</code> — hover crosshairs and X-axis zooms stay locked together
+                automatically:
+            </p>
+<pre><code>WxChartSyncGroup sync_group;
+price_ctrl-&gt;SetSyncGroup(&amp;sync_group);
+volume_ctrl-&gt;SetSyncGroup(&amp;sync_group);</code></pre>
+
+            <h2 id="export-print">Exporting SVG / PDF / PNG, Clipboard &amp; Native Printing</h2>
+<pre><code>// 1. One-click "Save As..." dialog (detects .svg, .pdf, or .png by extension)
+ctrl-&gt;ShowExportDialog(this);
+
+// 2. Programmatic in-memory or file export (automatic OS Unicode font resolution)
+const auto svg_res = ctrl-&gt;ExportSvg();
+const auto pdf_res = ctrl-&gt;ExportPdf();
+const auto png_res = ctrl-&gt;ExportPng();
+static_cast&lt;void&gt;(ctrl-&gt;ExportToFile("report_chart.pdf"));
+
+// 3. Copy HiDPI PNG bitmap to OS clipboard
+ctrl-&gt;CopyToClipboard();
+
+// 4. Native vector printing (temporarily switches dark theme to CLINICAL_LIGHT on paper!)
+ctrl-&gt;PrintChart(true);</code></pre>
+
+            <h2 id="hidpi-theme">HiDPI &amp; Automatic OS Dark/Light Theme Sync</h2>
+            <p>
+                <code>wxChartPlusCtrl</code> handles <code>wxEVT_DPI_CHANGED</code> automatically (rebuilding its
+                retained bitmap at the new display's scale factor when dragged between monitors). Enable
+                <code>ctrl-&gt;SetAutoSystemTheme(true)</code> (or pass <code>wxCP_AUTO_SYSTEM_THEME</code>) to
+                automatically follow Windows, macOS, and GTK3 dark/light theme changes at runtime.
+            </p>
+        </article>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div><a href="chart-catalog.html">&larr; 28-Chart Visual Gallery</a> &bull; <strong>Built by <a href="https://github.com/Magpiny" target="_blank" rel="noopener noreferrer">Magpiny</a></strong></div>
+            <div><a href="../../../api/html/index.html">Open Technical API Reference (Doxygen) &rarr;</a></div>
+        </div>
+    </footer>
+</body>
+</html>

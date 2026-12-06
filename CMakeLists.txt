@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.2)
 
 project(chartplus
-    VERSION 0.1.0
+    VERSION 0.1.8
     DESCRIPTION "High-performance deterministic chart library"
     LANGUAGES CXX
 )
@@ -95,4 +95,23 @@ option(CHARTPLUS_BUILD_WASM "Build Emscripten WebAssembly bindings (chartplusjs)
 
 if(CHARTPLUS_BUILD_WASM)
     add_subdirectory(bindings/js)
+endif()
+
+# 4. Technical Documentation (Doxygen + Graphviz SVG Diagrams)
+option(CHARTPLUS_BUILD_DOCS "Enable Doxygen technical documentation target (chartplus_docs)" ON)
+if(CHARTPLUS_BUILD_DOCS)
+    find_package(Doxygen QUIET COMPONENTS dot)
+    if(DOXYGEN_FOUND)
+        configure_file(
+            "${CMAKE_CURRENT_SOURCE_DIR}/docs/Doxyfile.in"
+            "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+            @ONLY
+        )
+        add_custom_target(chartplus_docs
+            COMMAND "${DOXYGEN_EXECUTABLE}" "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            COMMENT "Generating ChartPlus & libwxchartplus Doxygen technical documentation..."
+            VERBATIM
+        )
+    endif()
 endif()

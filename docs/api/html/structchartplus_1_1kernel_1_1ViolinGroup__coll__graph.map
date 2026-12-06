@@ -1,0 +1,5 @@
+<map id="chartplus::kernel::ViolinGroup" name="chartplus::kernel::ViolinGroup">
+<area shape="rect" id="Node000001" title="Pre&#45;evaluated KDE density curve and summary statistics for one Violin category." alt="" coords="10,419,130,589"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1utilities_1_1BoxSummaryStats.html" title="Complete Tukey five&#45;number summary, mean, confidence notch, and outliers." alt="" coords="5,5,134,347"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="70,344,72,402,67,401,69,349"/>
+</map>

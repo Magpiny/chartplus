@@ -1,6 +1,6 @@
 {
   "name": "chartplusjs",
-  "version": "0.1.0",
+  "version": "0.1.8",
   "description": "High-performance deterministic C++23 & WebAssembly charting engine for browsers and Workers",
   "license": "Apache-2.0",
   "author": "Wanjare <samuelwanjare@protonmail.com>",

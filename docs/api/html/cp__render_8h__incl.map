@@ -1,0 +1,22 @@
+<map id="include/chartplus/ffi/cp_render.h" name="include/chartplus/ffi/cp_render.h">
+<area shape="rect" id="Node000001" title="Renderer&#45;agnostic 2D drawing commands, stroke/fill styles, and zero&#45;copy FrameList arena inspection f..." alt="" coords="214,5,348,48"/>
+<area shape="rect" id="Node000002" href="$cp__export_8h.html" title="Cross&#45;platform symbol export/import macros, calling conventions, and C/C++ linkage wrappers for the C..." alt="" coords="13,171,175,197"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,37,156,47,95,60,44,77,26,87,13,98,9,106,8,114,16,131,33,147,56,162,51,164,30,151,12,134,3,115,4,105,9,94,23,83,42,72,94,55,155,42,216,34"/>
+<area shape="rect" id="Node000003" href="$cp__status_8h.html" title="Unified status codes, ABI version descriptors, and thread&#45;local diagnostic error retrieval for the Ch..." alt="" coords="24,96,185,123"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="233,50,147,91,145,87,237,47"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="199,171,267,197"/>
+<area shape="poly" id="edge12_Node000001_Node000004" title=" " alt="" coords="272,47,251,97,238,156,234,153,246,95,267,50"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="307,171,372,197"/>
+<area shape="poly" id="edge13_Node000001_Node000005" title=" " alt="" coords="348,39,395,59,416,75,432,95,437,105,437,116,427,136,408,152,385,166,383,161,405,148,423,132,432,115,432,107,428,97,412,79,392,64,348,44"/>
+<area shape="rect" id="Node000006" href="$cp__types_8h.html" title="Plain&#45;Old&#45;Data (POD) geometric primitives, RGBA colors, viewport descriptors, and validated sample st..." alt="" coords="261,96,418,123"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="297,46,324,84,318,83,295,51"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="432,171,506,197"/>
+<area shape="poly" id="edge11_Node000001_Node000007" title=" " alt="" coords="348,36,405,57,431,73,454,94,468,124,472,157,468,154,463,126,449,98,428,77,402,62,348,42"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="105,121,100,157,96,154,101,125"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="128,121,200,162,195,163,126,126"/>
+<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="146,121,295,167,290,170,145,126"/>
+<area shape="poly" id="edge7_Node000006_Node000002" title=" " alt="" coords="299,125,152,168,151,163,294,122"/>
+<area shape="poly" id="edge9_Node000006_Node000004" title=" " alt="" coords="323,122,265,164,263,159,318,124"/>
+<area shape="poly" id="edge10_Node000006_Node000005" title=" " alt="" coords="341,121,342,157,337,153,338,125"/>
+<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="363,121,435,163,430,162,361,126"/>
+</map>

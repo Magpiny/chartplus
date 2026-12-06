@@ -1,0 +1,5 @@
+<map id="chartplus::render::SetClipCmd" name="chartplus::render::SetClipCmd">
+<area shape="rect" id="Node000001" title="Restricts subsequent drawing operations to an axis&#45;aligned rectangle." alt="" coords="10,269,126,355"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1geometry_1_1RectBounds.html" title="Axis&#45;aligned rectangle in screen/pixel coordinates." alt="" coords="5,5,131,197"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="69,195,71,253,66,252,67,199"/>
+</map>

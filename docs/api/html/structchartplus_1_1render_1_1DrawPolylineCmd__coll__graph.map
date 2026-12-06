@@ -1,0 +1,8 @@
+<map id="chartplus::render::DrawPolylineCmd" name="chartplus::render::DrawPolylineCmd">
+<area shape="rect" id="Node000001" title="Draws a connected multi&#45;segment polyline referencing FrameList&#39;s point arena." alt="" coords="5,448,121,555"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1render_1_1StrokeStyle.html" title="Line stroke appearance parameters." alt="" coords="5,269,121,376"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="64,373,66,432,61,431,62,378"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="5,5,121,197"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="63,195,66,253,61,253,63,200"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="120,75,140,82,146,91,148,101,145,113,139,120,135,118,140,111,142,101,141,93,136,87,122,79"/>
+</map>

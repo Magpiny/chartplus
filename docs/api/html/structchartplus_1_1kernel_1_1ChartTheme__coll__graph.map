@@ -1,0 +1,9 @@
+<map id="chartplus::kernel::ChartTheme" name="chartplus::kernel::ChartTheme">
+<area shape="rect" id="Node000001" title="Complete set of color, stroke, and typography tokens for a chart frame." alt="" coords="5,664,195,1069"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1render_1_1ColorRgba.html" title="8&#45;bit per channel RGBA color value." alt="" coords="42,5,158,197"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,194,94,269,92,463,95,647,90,647,87,463,88,269,94,200"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="157,75,177,82,183,91,185,101,182,113,176,120,172,118,178,111,180,101,178,93,174,87,159,79"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1render_1_1StrokeStyle.html" title="Line stroke appearance parameters." alt="" coords="266,335,382,441"/>
+<area shape="poly" id="edge4_Node000003_Node000002" title=" " alt="" coords="157,160,250,268,286,320,281,321,246,271,158,166"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="299,444,205,650,200,648,301,439"/>
+</map>

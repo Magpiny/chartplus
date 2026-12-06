@@ -1,0 +1,9 @@
+<map id="chartplus::kernel::ChartConfig" name="chartplus::kernel::ChartConfig">
+<area shape="rect" id="Node000001" title="Visual and structural configuration shared across all Chartplus charts." alt="" coords="190,376,365,691"/>
+<area shape="rect" id="Node000002" href="$structchartplus_1_1kernel_1_1LiveStreamConfig.html" title="Configuration governing live sliding X&#45;window and adaptive grid scaling." alt="" coords="5,5,179,240"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,237,113,296,132,351,154,392,182,431,177,432,150,395,127,353,108,298,99,243"/>
+<area shape="rect" id="Node000003" href="$structchartplus_1_1kernel_1_1Extrusion3DConfig.html" title="Parameters governing 3D oblique extrusion depth and lighting contrast." alt="" coords="204,37,352,208"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="279,205,280,360,275,359,276,210"/>
+<area shape="rect" id="Node000004" href="$structchartplus_1_1kernel_1_1AxisScaleConfig.html" title="Configuration parameters controlling automatic axis tick generation." alt="" coords="376,27,548,219"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="441,216,422,286,396,353,376,393,371,390,391,351,417,284,439,220"/>
+</map>

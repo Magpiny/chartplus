@@ -1,0 +1,7 @@
+<map id="CpLegendItemInfo" name="CpLegendItemInfo">
+<area shape="rect" id="Node000001" title="Resolved legend item metadata and screen&#45;space hit&#45;testing bounds." alt="" coords="64,232,182,323"/>
+<area shape="rect" id="Node000002" href="$structCpRectBounds.html" title="Axis&#45;aligned bounding rectangle in screen pixel coordinates." alt="" coords="5,5,105,139"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="47,136,51,173,59,207,65,218,59,218,54,209,45,174,46,141"/>
+<area shape="rect" id="Node000003" href="$structCpColorRgba.html" title="8&#45;bit per channel RGBA color value in straight (non&#45;premultiplied) alpha." alt="" coords="146,5,236,139"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="183,137,164,209,160,218,156,215,159,207,179,140"/>
+</map>
