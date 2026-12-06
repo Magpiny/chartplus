@@ -94,10 +94,24 @@ if(CHARTPLUS_BUILD_FFI)
     chartplus_apply_compiler_flags(chartplus_ffi_tests)
     chartplus_apply_sanitizers(chartplus_ffi_tests)
 
+    if(WIN32)
+        add_custom_command(TARGET chartplus_ffi_tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_FILE:chartplus::ffi>
+                $<TARGET_FILE_DIR:chartplus_ffi_tests>
+            COMMENT "Copying chartplus.dll alongside chartplus_ffi_tests.exe"
+        )
+    endif()
+
     add_test(
         NAME chartplus_ffi_tests
         COMMAND chartplus_ffi_tests
     )
+    if(WIN32)
+        set_tests_properties(chartplus_ffi_tests PROPERTIES
+            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:chartplus::ffi>"
+        )
+    endif()
 endif()
 
 find_package(GTest QUIET)
