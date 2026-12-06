@@ -1108,7 +1108,7 @@ void wxChartPlusCtrl::OnMouseWheel(wxMouseEvent &evt) {
     }
 
     const int WHEEL_ROTATION = evt.GetWheelRotation();
-    const int WHEEL_DELTA = std::max(1, evt.GetWheelDelta());
+    const int WHEEL_STEP_DELTA = std::max(1, evt.GetWheelDelta());
     if (WHEEL_ROTATION == 0) {
         return;
     }
@@ -1120,7 +1120,8 @@ void wxChartPlusCtrl::OnMouseWheel(wxMouseEvent &evt) {
         return;
     }
 
-    const double STEPS = static_cast<double>(WHEEL_ROTATION) / static_cast<double>(WHEEL_DELTA);
+    const double STEPS =
+        static_cast<double>(WHEEL_ROTATION) / static_cast<double>(WHEEL_STEP_DELTA);
     const double FACTOR = std::max(1.01, m_interaction_config.m_wheel_zoom_factor);
     const double ZOOM_SCALE = std::pow(FACTOR, -STEPS);
 

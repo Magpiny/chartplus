@@ -17,6 +17,10 @@
 #include <cstdint>
 #include <variant>
 
+#ifdef TRANSPARENT
+#undef TRANSPARENT
+#endif
+
 namespace chartplus::render {
 
 /// @brief Error codes returned by frame list construction and renderer execution.
