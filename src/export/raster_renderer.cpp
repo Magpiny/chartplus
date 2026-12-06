@@ -1102,7 +1102,7 @@ void RasterRenderer::DrawArcSector(const render::DrawArcSectorCmd &cmd) {
                 },
                 GEO);
 
-                if (cmd.m_fill.IsVisible()) {
+            if (cmd.m_fill.IsVisible()) {
                 const double FILL_COV = std::clamp(0.5 - SDF, 0.0, 1.0);
                 if (FILL_COV > 0.0) {
                     BlendPixel(col, row, cmd.m_fill.m_color, FILL_COV);
