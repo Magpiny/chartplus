@@ -81,7 +81,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/boost-${{ env.BOOST_VERSION }}
-          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}
+          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}-v2
 
       - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers
         if: steps.cache-boost.outputs.cache-hit != 'true'
@@ -91,9 +91,11 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/boost-src"
           tar -xf "${RUNNER_TEMP}/boost.tar.xz" -C "${RUNNER_TEMP}/boost-src" --strip-components=1
           cmake -S "${RUNNER_TEMP}/boost-src" -B "${RUNNER_TEMP}/boost-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
             -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" \
             -DBOOST_ENABLE_CMAKE=ON
+          cmake --build "${RUNNER_TEMP}/boost-build" --parallel
           cmake --install "${RUNNER_TEMP}/boost-build"
           rm -rf "${RUNNER_TEMP}/boost.tar.xz" "${RUNNER_TEMP}/boost-src" "${RUNNER_TEMP}/boost-build"
 
@@ -173,7 +175,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/boost-${{ env.BOOST_VERSION }}
-          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}
+          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}-v2
 
       - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers
         if: steps.cache-boost.outputs.cache-hit != 'true'
@@ -183,9 +185,11 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/boost-src"
           tar -xf "${RUNNER_TEMP}/boost.tar.xz" -C "${RUNNER_TEMP}/boost-src" --strip-components=1
           cmake -S "${RUNNER_TEMP}/boost-src" -B "${RUNNER_TEMP}/boost-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
             -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" \
             -DBOOST_ENABLE_CMAKE=ON
+          cmake --build "${RUNNER_TEMP}/boost-build" --parallel
           cmake --install "${RUNNER_TEMP}/boost-build"
           rm -rf "${RUNNER_TEMP}/boost.tar.xz" "${RUNNER_TEMP}/boost-src" "${RUNNER_TEMP}/boost-build"
 
@@ -330,13 +334,20 @@ jobs:
           New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
           vcpkg install wxwidgets:x64-windows gtest:x64-windows
 
+      # --- Setup MSVC before Boost/ChartPlus on Windows ---
+      - name: Setup MSVC Developer Shell (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       # --- Boost 1.92.0 Headers (Cached on all 3 OSes) ---
       - name: Cache Boost ${{ env.BOOST_VERSION }} headers
         id: cache-boost
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/boost-${{ env.BOOST_VERSION }}
-          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}
+          key: boost-headers-${{ runner.os }}-${{ env.BOOST_VERSION }}-v2
 
       - name: Install Boost ${{ env.BOOST_VERSION }} CMake headers (Unix)
         if: runner.os != 'Windows' && steps.cache-boost.outputs.cache-hit != 'true'
@@ -346,9 +357,11 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/boost-src"
           tar -xf "${RUNNER_TEMP}/boost.tar.xz" -C "${RUNNER_TEMP}/boost-src" --strip-components=1
           cmake -S "${RUNNER_TEMP}/boost-src" -B "${RUNNER_TEMP}/boost-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/boost-${BOOST_VERSION}" \
             -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" \
             -DBOOST_ENABLE_CMAKE=ON
+          cmake --build "${RUNNER_TEMP}/boost-build" --parallel
           cmake --install "${RUNNER_TEMP}/boost-build"
           rm -rf "${RUNNER_TEMP}/boost.tar.xz" "${RUNNER_TEMP}/boost-src" "${RUNNER_TEMP}/boost-build"
 
@@ -361,9 +374,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\boost-src" | Out-Null
           tar -xf "$env:RUNNER_TEMP\boost.tar.xz" -C "$env:RUNNER_TEMP\boost-src" --strip-components=1
           cmake -S "$env:RUNNER_TEMP\boost-src" -B "$env:RUNNER_TEMP\boost-build" -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_INSTALL_PREFIX="$env:RUNNER_TEMP\boost-$env:BOOST_VERSION" `
             -DBOOST_INCLUDE_LIBRARIES="headers;lockfree;geometry;accumulators;crc;math" `
             -DBOOST_ENABLE_CMAKE=ON
+          cmake --build "$env:RUNNER_TEMP\boost-build" --parallel
           cmake --install "$env:RUNNER_TEMP\boost-build"
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\boost.tar.xz", "$env:RUNNER_TEMP\boost-src", "$env:RUNNER_TEMP\boost-build"
 
@@ -391,12 +406,6 @@ jobs:
       - name: Run CTest Suite (macOS)
         if: runner.os == 'macOS'
         run: ctest --test-dir build/release --output-on-failure --timeout 180
-
-      - name: Setup MSVC Developer Shell (Windows)
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
 
       - name: Configure, Build, Test & Install (Windows)
         if: runner.os == 'Windows'
