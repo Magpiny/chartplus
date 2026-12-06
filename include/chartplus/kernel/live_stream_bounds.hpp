@@ -27,6 +27,7 @@ namespace chartplus::kernel {
 enum class LiveWindowMode : std::uint8_t {
     SLIDING_DURATION = 0,      ///< Trailing N seconds / X-units: [latest_x - duration, latest_x].
     SLIDING_SAMPLE_COUNT = 1,  ///< Trailing N most recent samples across visible series.
+    PAGED_SWEEP = 2,           ///< Stationary X-frame that steps forward by a fraction when filled.
 };
 
 /// @brief Configuration governing live sliding X-window and adaptive grid scaling.
@@ -37,6 +38,9 @@ struct LiveStreamConfig {
     double m_window_duration{
         30.0,
     };
+    double m_page_advance_ratio{
+        0.5,
+    };  ///< Fraction of @ref m_window_duration to step forward in @ref LiveWindowMode::PAGED_SWEEP.
     std::size_t m_window_sample_count{
         250U,
     };

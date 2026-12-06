@@ -151,6 +151,12 @@ public:
     /// @brief Returns legend entries for all configured series.
     [[nodiscard]] virtual std::span<const LegendEntry> GetLegendEntries() const noexcept = 0;
 
+    /// @brief Returns the tight primary data bounds across currently visible series.
+    [[nodiscard]] auto GetPrimaryDataBounds() const
+        -> std::expected<geometry::DataBounds, ChartError> {
+        return ComputePrimaryBounds();
+    }
+
     /// @brief Builds a complete, backend-agnostic FrameList for the given viewport.
     [[nodiscard]] auto BuildFrame(const geometry::Viewport &base_viewport,
                                   render::FrameList &frame) const
@@ -214,6 +220,8 @@ private:
     [[nodiscard]] auto RenderHoverOverlay(const ChartFrameContext &ctx,
                                           render::FrameList &frame) const
         -> std::expected<void, ChartError>;
+
+    friend class ChartComposite;
 
     ChartConfig m_config;
     HoverOverlay m_hover;

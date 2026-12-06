@@ -56,6 +56,7 @@ set(CHARTPLUS_KERNEL_SOURCES
     kernel/chart_polar.cpp
     kernel/chart_smith.cpp
     kernel/chart_funnel.cpp
+    kernel/chart_composite.cpp
 )
 
 set(CHARTPLUS_RENDER_SOURCES

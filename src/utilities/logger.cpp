@@ -224,7 +224,7 @@ struct LevelPresentation {
 #endif
 
         const auto RESULT = std::format_to_n(buffer.data(),
-                                             buffer.size() - 1U,
+                                             static_cast<std::ptrdiff_t>(buffer.size() - 1U),
                                              "{:02}:{:02}:{:02}.{:03}",
                                              local_tm.tm_hour,
                                              local_tm.tm_min,

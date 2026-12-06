@@ -36,6 +36,7 @@
 #include "chartplus/kernel/chart_candlestick.hpp"
 #include "chartplus/kernel/chart_column_graph.hpp"
 #include "chartplus/kernel/chart_combo.hpp"
+#include "chartplus/kernel/chart_composite.hpp"
 #include "chartplus/kernel/chart_contour.hpp"
 #include "chartplus/kernel/chart_error_bar.hpp"
 #include "chartplus/kernel/chart_funnel.hpp"

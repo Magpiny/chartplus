@@ -255,6 +255,22 @@ void wxChartPlusCtrl::SetChart(kernel::IChartBase *chart) {
     m_has_saved_axis_config = false;
     m_is_live_paused = false;
     m_hover_overlay.m_active = false;
+    m_initial_bounds.reset();
+    m_active_bounds.reset();
+    if (m_chart != nullptr) {
+        if (const auto BOUNDS = m_chart->GetPrimaryDataBounds(); BOUNDS.has_value()) {
+            const ZoomDomainBounds AUTO_BOUNDS{
+                .m_min_x = BOUNDS->MinX(),
+                .m_max_x = BOUNDS->MaxX(),
+                .m_min_y = BOUNDS->MinY(),
+                .m_max_y = BOUNDS->MaxY(),
+            };
+            if (is_valid_domain(AUTO_BOUNDS)) {
+                m_initial_bounds = AUTO_BOUNDS;
+                m_active_bounds = AUTO_BOUNDS;
+            }
+        }
+    }
     ApplySystemThemeIfEnabled();
     m_is_frame_dirty = true;
     m_is_bitmap_dirty = true;
@@ -267,6 +283,22 @@ void wxChartPlusCtrl::SetChart(std::shared_ptr<kernel::IChartBase> chart) {
     m_has_saved_axis_config = false;
     m_is_live_paused = false;
     m_hover_overlay.m_active = false;
+    m_initial_bounds.reset();
+    m_active_bounds.reset();
+    if (m_chart != nullptr) {
+        if (const auto BOUNDS = m_chart->GetPrimaryDataBounds(); BOUNDS.has_value()) {
+            const ZoomDomainBounds AUTO_BOUNDS{
+                .m_min_x = BOUNDS->MinX(),
+                .m_max_x = BOUNDS->MaxX(),
+                .m_min_y = BOUNDS->MinY(),
+                .m_max_y = BOUNDS->MaxY(),
+            };
+            if (is_valid_domain(AUTO_BOUNDS)) {
+                m_initial_bounds = AUTO_BOUNDS;
+                m_active_bounds = AUTO_BOUNDS;
+            }
+        }
+    }
     ApplySystemThemeIfEnabled();
     m_is_frame_dirty = true;
     m_is_bitmap_dirty = true;
@@ -494,6 +526,21 @@ bool wxChartPlusCtrl::RebuildFrameIfNeeded(const geometry::Viewport &viewport) {
     const auto BUILD_RES = m_chart->BuildFrame(viewport, m_frame_list);
     if (!BUILD_RES) {
         return false;
+    }
+
+    if (!m_has_saved_axis_config) {
+        if (const auto BOUNDS = m_chart->GetPrimaryDataBounds(); BOUNDS.has_value()) {
+            const ZoomDomainBounds AUTO_BOUNDS{
+                .m_min_x = BOUNDS->MinX(),
+                .m_max_x = BOUNDS->MaxX(),
+                .m_min_y = BOUNDS->MinY(),
+                .m_max_y = BOUNDS->MaxY(),
+            };
+            if (is_valid_domain(AUTO_BOUNDS)) {
+                m_initial_bounds = AUTO_BOUNDS;
+                m_active_bounds = AUTO_BOUNDS;
+            }
+        }
     }
 
     m_is_frame_dirty = false;
