@@ -51,7 +51,7 @@ html {
 body {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: clamp(14.5px, 0.35vw + 13.5px, 19px);
     line-height: 1.68;
     color: var(--text-primary);
     background-color: var(--smoke-100);
@@ -396,7 +396,7 @@ a:hover {
 
 .card-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 1.25rem;
     margin-bottom: 2.4rem;
 }
@@ -454,7 +454,7 @@ a:hover {
 /* Gallery Grid */
 .gallery-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 1.35rem;
     margin: 1.5rem 0 2.5rem;
 }
@@ -774,18 +774,46 @@ tr:nth-child(even) td {
 .tok-fn   { color: #bae6fd; }
 
 /* ============================================================================
-   Dark Mode Theme (html[data-theme="dark"]) — High-Contrast Navy & Sky Blue
+   Dark Mode Theme (html[data-theme="dark"]) — Full Variable & Contrast Coverage
    ============================================================================ */
-html[data-theme="dark"] body {
-    background-color: #071324;
-    color: #eaf2fb;
+html[data-theme="dark"] {
+    --text-primary: #f1f7fe;
+    --text-secondary: #c5d7ec;
+    --text-muted: #93b0d0;
+    color-scheme: dark;
 }
 
-html[data-theme="dark"] a {
+html[data-theme="dark"] body {
+    background-color: #071324;
+    color: #f1f7fe;
+}
+
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] h5,
+html[data-theme="dark"] h6,
+html[data-theme="dark"] strong,
+html[data-theme="dark"] b {
+    color: #f4f9ff;
+}
+
+html[data-theme="dark"] p,
+html[data-theme="dark"] li,
+html[data-theme="dark"] dd,
+html[data-theme="dark"] dt,
+html[data-theme="dark"] blockquote {
+    color: #c5d7ec;
+}
+
+html[data-theme="dark"] a,
+html[data-theme="dark"] .card-link {
     color: #38bdf8;
 }
 
-html[data-theme="dark"] a:hover {
+html[data-theme="dark"] a:hover,
+html[data-theme="dark"] .card-link:hover {
     color: #7dd3fc;
 }
 
@@ -801,10 +829,11 @@ html[data-theme="dark"] .doc-article,
 html[data-theme="dark"] .chart-card {
     background: #0d1f38;
     border-color: #1e3a5f;
-    color: #eaf2fb;
+    color: #f1f7fe;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
+html[data-theme="dark"] .section-header h2,
 html[data-theme="dark"] .section-title,
 html[data-theme="dark"] .card h3,
 html[data-theme="dark"] .stat-value,
@@ -814,49 +843,59 @@ html[data-theme="dark"] .doc-article h3,
 html[data-theme="dark"] .doc-article h4,
 html[data-theme="dark"] .chart-card-body h3,
 html[data-theme="dark"] .chart-card-body h4 {
-    color: #f1f7fe;
+    color: #f4f9ff;
 }
 
+html[data-theme="dark"] .doc-article h1,
 html[data-theme="dark"] .doc-article h2 {
     border-bottom-color: #1e3a5f;
 }
 
+html[data-theme="dark"] .section-header p,
 html[data-theme="dark"] .section-subtitle,
 html[data-theme="dark"] .card p,
 html[data-theme="dark"] .doc-article p,
 html[data-theme="dark"] .doc-article li,
 html[data-theme="dark"] .chart-card-body p {
-    color: #c2d4ea;
+    color: #c5d7ec;
 }
 
 html[data-theme="dark"] .stat-label,
 html[data-theme="dark"] .sidebar-title {
-    color: #8fb0d4;
+    color: #93b0d0;
 }
 
 html[data-theme="dark"] .card-tag,
-html[data-theme="dark"] .pill {
+html[data-theme="dark"] .pill,
+html[data-theme="dark"] .chart-card-meta {
     background: rgba(56, 189, 248, 0.16);
     color: #7dd3fc;
     border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 html[data-theme="dark"] .sidebar a {
-    color: #c2d4ea;
+    color: #c5d7ec;
 }
 
 html[data-theme="dark"] .sidebar a:hover,
 html[data-theme="dark"] .sidebar a.active {
-    background: rgba(56, 189, 248, 0.16);
+    background: rgba(56, 189, 248, 0.18);
     color: #ffffff;
 }
 
+html[data-theme="dark"] code,
 html[data-theme="dark"] .doc-article code,
 html[data-theme="dark"] .card code,
 html[data-theme="dark"] .chart-card code {
     background: #132b4f;
     color: #7dd3fc;
-    border-color: #264a78;
+    border: 1px solid #264a78;
+}
+
+html[data-theme="dark"] .hero code {
+    background: rgba(56, 189, 248, 0.16);
+    color: #bae6fd;
+    border: 1px solid rgba(56, 189, 248, 0.32);
 }
 
 html[data-theme="dark"] .callout,
@@ -865,6 +904,21 @@ html[data-theme="dark"] .tip-box {
     border-color: #1e3a5f;
     border-left-color: #38bdf8;
     color: #dbeafe;
+}
+
+html[data-theme="dark"] .callout strong,
+html[data-theme="dark"] .tip-box strong {
+    color: #f4f9ff;
+}
+
+html[data-theme="dark"] .btn-primary {
+    background: #38bdf8;
+    color: #081629;
+}
+
+html[data-theme="dark"] .btn-primary:hover {
+    background: #7dd3fc;
+    color: #081629;
 }
 
 html[data-theme="dark"] table {
@@ -899,6 +953,64 @@ html[data-theme="dark"] .code-toolbar {
 html[data-theme="dark"] .footer {
     background: #050e1b;
     border-top-color: #0284c7;
+}
+
+/* ============================================================================
+   Fluid Multi-Viewport Scaling (Phone -> Tablet -> Laptop -> Ultrawide / TV)
+   ============================================================================ */
+.hero {
+    padding: clamp(2.2rem, 5vw, 4.8rem) clamp(1rem, 3vw, 2.5rem) clamp(2rem, 4.5vw, 4.2rem);
+}
+
+.hero-badge {
+    font-size: clamp(0.72rem, 0.25vw + 0.68rem, 0.92rem);
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+}
+
+.hero h1 {
+    font-size: clamp(1.6rem, 3.6vw + 0.65rem, 3.4rem);
+    overflow-wrap: break-word;
+}
+
+.hero p.lead {
+    font-size: clamp(0.95rem, 0.55vw + 0.82rem, 1.25rem);
+}
+
+.doc-article h1 {
+    font-size: clamp(1.5rem, 2.2vw + 0.85rem, 2.45rem);
+    overflow-wrap: break-word;
+}
+
+.doc-article h2,
+.section-header h2 {
+    font-size: clamp(1.22rem, 1.3vw + 0.85rem, 1.95rem);
+    overflow-wrap: break-word;
+}
+
+.doc-article h3 {
+    font-size: clamp(1.04rem, 0.7vw + 0.85rem, 1.35rem);
+}
+
+.stat-value {
+    font-size: clamp(1.2rem, 1vw + 0.9rem, 1.85rem);
+}
+
+@media (min-width: 1800px) {
+    .topbar-inner,
+    .hero-inner,
+    .container,
+    .doc-layout,
+    .stats-strip,
+    .footer-inner {
+        max-width: 1520px;
+    }
+
+    .doc-layout {
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 3rem;
+    }
 }
 
 /* ============================================================================

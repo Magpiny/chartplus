@@ -10,13 +10,13 @@
 
   <p>
     <a href="https://github.com/Magpiny/chartplus/actions/workflows/ci.yml">
-      <img src="https://github.com/Magpiny/chartplus/actions/workflows/ci.yml/badge.svg" alt="CI" />
+      <img src="https://github.com/Magpiny/chartplus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" />
     </a>
     <a href="https://github.com/Magpiny/chartplus/actions/workflows/release.yml">
       <img src="https://github.com/Magpiny/chartplus/actions/workflows/release.yml/badge.svg" alt="Native Releases" />
     </a>
     <a href="https://github.com/Magpiny/chartplus/actions/workflows/release-wasm.yml">
-      <img src="https://github.com/Magpiny/chartplus/actions/workflows/release-wasm.yml/badge.svg" alt="WebAssembly Build" />
+      <img src="https://github.com/Magpiny/chartplus/actions/workflows/release-wasm.yml/badge.svg?branch=main" alt="WebAssembly Build" />
     </a>
     <a href="https://magpiny.github.io/chartplus">
       <img src="https://img.shields.io/badge/Docs-magpiny.github.io%2Fchartplus-0284c7?style=flat&logo=readthedocs&logoColor=white" alt="Documentation" />
