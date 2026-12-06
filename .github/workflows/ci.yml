@@ -249,7 +249,7 @@ jobs:
           retention-days: 30
 
       - name: Update Dynamic Coverage Badge Gist (optional)
-        if: github.ref == 'refs/heads/main' && secrets.COVERAGE_GIST_TOKEN != '' && vars.COVERAGE_GIST_ID != ''
+        if: github.ref == 'refs/heads/main' && vars.COVERAGE_GIST_ID != ''
         uses: schneegans/dynamic-badges-action@v1.7.0
         with:
           auth: ${{ secrets.COVERAGE_GIST_TOKEN }}

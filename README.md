@@ -18,6 +18,9 @@
     <a href="https://github.com/Magpiny/chartplus/actions/workflows/release-wasm.yml">
       <img src="https://github.com/Magpiny/chartplus/actions/workflows/release-wasm.yml/badge.svg?branch=main" alt="WebAssembly Build" />
     </a>
+    <a href="https://github.com/Magpiny/chartplus/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/Magpiny/b397e1911c50135d25d450254814baa6/raw/chartplus-coverage.json" alt="Code Coverage" />
+    </a>
     <a href="https://magpiny.github.io/chartplus">
       <img src="https://img.shields.io/badge/Docs-magpiny.github.io%2Fchartplus-0284c7?style=flat&logo=readthedocs&logoColor=white" alt="Documentation" />
     </a>
