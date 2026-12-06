@@ -1,5 +1,5 @@
 // /////////////////////////////////////////////////////////////////////////////
-// Name:        ui/wx/wx_renderer.cpp
+// Name:        src/ui/wx/wx_renderer.cpp
 // Purpose:     Implementation of WxRenderer over wxGraphicsContext
 // Author:      Wanjare <samuelwanjare@protonmail.com>
 // Created:     2026-11-24
@@ -318,8 +318,8 @@ void WxRenderer::DrawPolyline(std::span<const geometry::ScreenPoint> points,
     const geometry::ScreenPoint FIRST_PT = points.front();
     path_obj.MoveToPoint(FIRST_PT.m_x_coord * m_dpi_scale, FIRST_PT.m_y_coord * m_dpi_scale);
 
-    for (const geometry::ScreenPoint &VERTEX : points | std::views::drop(1)) {
-        path_obj.AddLineToPoint(VERTEX.m_x_coord * m_dpi_scale, VERTEX.m_y_coord * m_dpi_scale);
+    for (const geometry::ScreenPoint &vertex : points | std::views::drop(1)) {
+        path_obj.AddLineToPoint(vertex.m_x_coord * m_dpi_scale, vertex.m_y_coord * m_dpi_scale);
     }
 
     apply_stroke(*m_context, stroke, m_dpi_scale);
@@ -341,8 +341,8 @@ void WxRenderer::DrawPolygon(std::span<const geometry::ScreenPoint> points,
     const geometry::ScreenPoint FIRST_PT = points.front();
     path_obj.MoveToPoint(FIRST_PT.m_x_coord * m_dpi_scale, FIRST_PT.m_y_coord * m_dpi_scale);
 
-    for (const geometry::ScreenPoint &VERTEX : points | std::views::drop(1)) {
-        path_obj.AddLineToPoint(VERTEX.m_x_coord * m_dpi_scale, VERTEX.m_y_coord * m_dpi_scale);
+    for (const geometry::ScreenPoint &vertex : points | std::views::drop(1)) {
+        path_obj.AddLineToPoint(vertex.m_x_coord * m_dpi_scale, vertex.m_y_coord * m_dpi_scale);
     }
     path_obj.CloseSubpath();
 
@@ -362,7 +362,7 @@ void WxRenderer::DrawArcSector(const render::DrawArcSectorCmd &cmd) {
     const wxGraphicsPath SECTOR_PATH = build_arc_sector_path(*m_context, cmd, m_dpi_scale);
     apply_fill(*m_context, cmd.m_fill);
     apply_stroke(*m_context, cmd.m_stroke, m_dpi_scale);
-    m_context->DrawPath(SECTOR_PATH, wxWINDING_RULE);
+    m_context->DrawPath(SECTOR_PATH, wxODDEVEN_RULE);
 }
 
 void WxRenderer::DrawText(const render::DrawTextCmd &cmd, std::string_view label) {

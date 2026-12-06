@@ -78,7 +78,7 @@ add_subdirectory(src)
 
 # 2. Optional UI Toolkits
 if(CHARTPLUS_BUILD_WX)
-    add_subdirectory(ui/wx)
+    add_subdirectory(src/ui/wx)
 endif()
 
 # 3. Verification & Demos

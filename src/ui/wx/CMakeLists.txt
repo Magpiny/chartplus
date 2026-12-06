@@ -1,4 +1,4 @@
-# ui/wx/CMakeLists.txt
+# src/ui/wx/CMakeLists.txt
 # SPDX-License-Identifier: Apache-2.0
 
 include(CMakePackageConfigHelpers)
@@ -7,6 +7,7 @@ include(GNUInstallDirs)
 find_package(wxWidgets REQUIRED COMPONENTS core base)
 
 set(WXCHARTPLUS_SOURCES
+    wx_font_resolver.cpp
     wx_renderer.cpp
     wx_chart_ctrl.cpp
 )

@@ -1,5 +1,5 @@
 // /////////////////////////////////////////////////////////////////////////////
-// Name:        include/chartplus/wx/wx_renderer.hpp
+// Name:        include/chartplus/ui/wx/wx_renderer.hpp
 // Purpose:     wxGraphicsContext implementation of the IRenderer adapter interface
 // Author:      Wanjare <samuelwanjare@protonmail.com>
 // Created:     2026-11-24
@@ -10,6 +10,10 @@
 #pragma once
 
 // SPDX-License-Identifier: Apache-2.0
+
+/// @file wx_renderer.hpp
+/// @ingroup ui_wx
+/// @brief Platform-native `wxGraphicsContext` adapter implementing `chartplus::render::IRenderer`.
 
 #include "chartplus/geometry/viewport.hpp"
 #include "chartplus/render/draw_commands.hpp"
@@ -74,6 +78,9 @@ public:
 
     /// @brief Sets the font family name used for axis labels, titles, and legends.
     void SetFontFaceName(std::string font_face_name);
+
+    /// @brief Returns the configured font face name (empty = platform UI default).
+    [[nodiscard]] std::string_view GetFontFaceName() const noexcept { return m_font_face_name; }
 
     [[nodiscard]] double GetDpiScale() const noexcept { return m_dpi_scale; }
     [[nodiscard]] AntialiasQuality GetAntialiasQuality() const noexcept {

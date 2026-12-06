@@ -1,4 +1,4 @@
-# ui/wx/cmake/wxChartPlusConfig.cmake.in
+# src/ui/wx/cmake/wxChartPlusConfig.cmake.in
 # SPDX-License-Identifier: Apache-2.0
 
 @PACKAGE_INIT@

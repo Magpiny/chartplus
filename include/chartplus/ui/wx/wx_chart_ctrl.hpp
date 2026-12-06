@@ -490,6 +490,9 @@ private:
     /// @return `true` if `m_frame_list` holds valid draw commands ready for replay.
     [[nodiscard]] bool RebuildFrameIfNeeded(const geometry::Viewport &viewport);
 
+    /// @brief Reallocates and re-rasterizes `m_retained_bitmap` when dirty or resized.
+    void RefreshRetainedBitmapIfNeeded(const geometry::Viewport &viewport, double content_scale);
+
     /// @brief Renders via cached off-screen `m_retained_bitmap` plus live rubber-band overlay.
     void RenderRetainedPath(wxDC &target_dc, const geometry::Viewport &viewport);
 
@@ -499,6 +502,10 @@ private:
     /// @brief Draws the translucent rubber-band zoom selection rectangle during
     /// `DragAction::ZOOM_BOX`.
     void DrawSelectionBoxOverlay(wxGraphicsContext &graphics_ctx) const;
+
+    /// @brief Draws the transient crosshair and floating readout badge over the cached chart.
+    void DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
+                          const geometry::Viewport &viewport) const;
 
     /// @brief Projects `cursor_pt` to data coordinates and updates `IChartBase` hover overlay
     /// state.
@@ -552,8 +559,9 @@ private:
     ChartInteractionConfig m_interaction_config{};  ///< Active mouse/keyboard interaction flags.
 
     LegendToggleCallback
-        m_legend_toggle_callback;          ///< Optional C++ callback for legend item clicks.
-    ReadoutFormatter m_readout_formatter;  ///< Optional custom hover tooltip formatter.
+        m_legend_toggle_callback;            ///< Optional C++ callback for legend item clicks.
+    ReadoutFormatter m_readout_formatter;    ///< Optional custom hover tooltip formatter.
+    kernel::HoverOverlay m_hover_overlay{};  ///< Transient hover crosshair rendered over bitmap.
 
     std::optional<ZoomDomainBounds>
         m_initial_bounds;  ///< Explicit canonical unzoomed domain bounds.

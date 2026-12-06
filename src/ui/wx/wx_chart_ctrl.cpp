@@ -1,5 +1,5 @@
 // /////////////////////////////////////////////////////////////////////////////
-// Name:        ui/wx/wx_chart_ctrl.cpp
+// Name:        src/ui/wx/wx_chart_ctrl.cpp
 // Purpose:     Implementation of interactive DPI-aware WxChartCtrl widget
 // Author:      Wanjare <samuelwanjare@protonmail.com>
 // Created:     2026-11-25
@@ -26,13 +26,13 @@
 
 namespace chartplus::ui::wx {
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
 wxDEFINE_EVENT(EVT_CHARTPLUS_LEGEND_TOGGLED, wxCommandEvent);
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
 wxDEFINE_EVENT(EVT_CHARTPLUS_ZOOM_CHANGED, wxCommandEvent);
 
 namespace {
 
-constexpr double DEFAULT_VIEWPORT_WIDTH = 800.0;
-constexpr double DEFAULT_VIEWPORT_HEIGHT = 600.0;
 constexpr double MIN_DRAG_ZOOM_PX = 8.0;
 constexpr double MIN_DOMAIN_SPAN = 1.0e-12;
 constexpr double IMMEDIATE_MODE_HZ_THRESHOLD = 30.0;
@@ -112,7 +112,13 @@ template<typename DcType>
 
 WxChartCtrl::WxChartCtrl(
     wxWindow *parent, wxWindowID win_id, const wxPoint &pos, const wxSize &size, long style)
-    : wxControl(parent, win_id, pos, size, style | wxFULL_REPAINT_ON_RESIZE | wxWANTS_CHARS) {
+    : wxControl(parent,
+                win_id,
+                pos,
+                size,
+                static_cast<long>(static_cast<unsigned long>(style) |
+                                  static_cast<unsigned long>(wxFULL_REPAINT_ON_RESIZE) |
+                                  static_cast<unsigned long>(wxWANTS_CHARS))) {
     SetBackgroundStyle(wxBG_STYLE_PAINT);
     BindEvents();
 }
@@ -206,6 +212,10 @@ void WxChartCtrl::SetAntialiasQuality(AntialiasQuality quality) {
 
 void WxChartCtrl::SetInteractionConfig(ChartInteractionConfig config) noexcept {
     m_interaction_config = config;
+    if (!m_interaction_config.m_enable_crosshair && m_hover_overlay.m_active) {
+        m_hover_overlay.m_active = false;
+        Refresh(false);
+    }
 }
 
 void WxChartCtrl::SetLegendToggleCallback(LegendToggleCallback callback) {
@@ -255,7 +265,7 @@ geometry::Viewport WxChartCtrl::BuildLogicalViewport() const noexcept {
     if (const auto VPT = geometry::Viewport::Create(WIDTH, HEIGHT); VPT.has_value()) {
         return *VPT;
     }
-    return geometry::Viewport::Create(DEFAULT_VIEWPORT_WIDTH, DEFAULT_VIEWPORT_HEIGHT).value();
+    return m_frame_list.GetViewport();
 }
 
 geometry::RectBounds WxChartCtrl::ComputeEffectivePlotRect(
@@ -268,8 +278,8 @@ geometry::RectBounds WxChartCtrl::ComputeEffectivePlotRect(
     const kernel::ChartTheme SCALED_THEME =
         kernel::ChartTheme::FromPreset(cfg.m_theme_preset)
             .ScaledForViewport(base_viewport.TotalWidth(), base_viewport.TotalHeight());
-    const kernel::LegendLayout LEGEND_LAYOUT =
-        kernel::ChartBase::ComputeLegendLayout(base_viewport, cfg, SCALED_THEME, {});
+    const kernel::LegendLayout LEGEND_LAYOUT = kernel::ChartBase::ComputeLegendLayout(
+        base_viewport, cfg, SCALED_THEME, m_chart->GetLegendEntries());
 
     geometry::Margins margins = base_viewport.GetMargins();
     margins.m_top = std::max(margins.m_top, LEGEND_LAYOUT.m_reserved_top_px);
@@ -342,67 +352,166 @@ void WxChartCtrl::RenderImmediatePath(wxDC &target_dc, const geometry::Viewport 
     const double CONTENT_SCALE = std::max(1.0, GetContentScaleFactor());
     m_renderer.SetDpiScale(CONTENT_SCALE);
     m_renderer.AttachContext(graphics_ctx.get());
-    static_cast<void>(m_frame_list.ReplayTo(m_renderer));
+    const auto REPLAY_RES = m_frame_list.ReplayTo(m_renderer);
     m_renderer.DetachContext();
+    if (!REPLAY_RES) {
+        return;
+    }
 
     if (m_drag_action == DragAction::ZOOM_BOX) {
         DrawSelectionBoxOverlay(*graphics_ctx);
+    } else if (m_hover_overlay.m_active) {
+        DrawHoverOverlay(*graphics_ctx, viewport);
     }
+}
+
+void WxChartCtrl::RefreshRetainedBitmapIfNeeded(const geometry::Viewport &viewport,
+                                                double content_scale) {
+    const int LOGICAL_W = std::max(1, static_cast<int>(std::lround(viewport.TotalWidth())));
+    const int LOGICAL_H = std::max(1, static_cast<int>(std::lround(viewport.TotalHeight())));
+    const int BITMAP_W =
+        std::max(1, static_cast<int>(std::lround(viewport.TotalWidth() * content_scale)));
+    const int BITMAP_H =
+        std::max(1, static_cast<int>(std::lround(viewport.TotalHeight() * content_scale)));
+
+    const bool NEEDS_REALLOC = !m_retained_bitmap.IsOk() ||
+                               (m_retained_bitmap.GetWidth() != BITMAP_W) ||
+                               (m_retained_bitmap.GetHeight() != BITMAP_H);
+    if (!NEEDS_REALLOC && !m_is_bitmap_dirty) {
+        return;
+    }
+    if (NEEDS_REALLOC) {
+        m_retained_bitmap.CreateWithDIPSize(wxSize(LOGICAL_W, LOGICAL_H), content_scale, 32);
+    }
+
+    wxMemoryDC mem_dc(m_retained_bitmap);
+    if (!mem_dc.IsOk()) {
+        return;
+    }
+    std::unique_ptr<wxGraphicsContext> mem_gc =
+        create_graphics_context_from_dc(mem_dc, RenderBackend::CPU_SOFTWARE);
+    if (mem_gc != nullptr) {
+        m_renderer.SetDpiScale(content_scale);
+        m_renderer.AttachContext(mem_gc.get());
+        if (const auto REPLAY_RES = m_frame_list.ReplayTo(m_renderer); REPLAY_RES) {
+            m_is_bitmap_dirty = false;
+        }
+        m_renderer.DetachContext();
+    }
+    mem_dc.SelectObject(wxNullBitmap);
 }
 
 void WxChartCtrl::RenderRetainedPath(wxDC &target_dc, const geometry::Viewport &viewport) {
     const double CONTENT_SCALE = std::max(1.0, GetContentScaleFactor());
-    const int BITMAP_W =
-        std::max(1, static_cast<int>(std::lround(viewport.TotalWidth() * CONTENT_SCALE)));
-    const int BITMAP_H =
-        std::max(1, static_cast<int>(std::lround(viewport.TotalHeight() * CONTENT_SCALE)));
-
-    const bool NEEDS_BITMAP_REALLOC = !m_retained_bitmap.IsOk() ||
-                                      (m_retained_bitmap.GetWidth() != BITMAP_W) ||
-                                      (m_retained_bitmap.GetHeight() != BITMAP_H);
-
-    if (NEEDS_BITMAP_REALLOC || m_is_bitmap_dirty) {
-        if (NEEDS_BITMAP_REALLOC) {
-            m_retained_bitmap.Create(BITMAP_W, BITMAP_H, 32);
-        }
-
-        wxMemoryDC mem_dc(m_retained_bitmap);
-        if (mem_dc.IsOk()) {
-            std::unique_ptr<wxGraphicsContext> mem_gc =
-                create_graphics_context_from_dc(mem_dc, RenderBackend::CPU_SOFTWARE);
-            if (mem_gc != nullptr) {
-                m_renderer.SetDpiScale(CONTENT_SCALE);
-                m_renderer.AttachContext(mem_gc.get());
-                static_cast<void>(m_frame_list.ReplayTo(m_renderer));
-                m_renderer.DetachContext();
-                m_is_bitmap_dirty = false;
-            }
-            mem_dc.SelectObject(wxNullBitmap);
-        }
-    }
+    RefreshRetainedBitmapIfNeeded(viewport, CONTENT_SCALE);
 
     if (m_retained_bitmap.IsOk()) {
-        wxMemoryDC blit_dc(m_retained_bitmap);
-        target_dc.Blit(0, 0, BITMAP_W, BITMAP_H, &blit_dc, 0, 0);
-        blit_dc.SelectObject(wxNullBitmap);
+        target_dc.DrawBitmap(m_retained_bitmap, 0, 0, false);
     } else {
         std::unique_ptr<wxGraphicsContext> fallback_gc =
             create_graphics_context(target_dc, m_render_backend);
         if (fallback_gc != nullptr) {
             m_renderer.SetDpiScale(CONTENT_SCALE);
             m_renderer.AttachContext(fallback_gc.get());
-            static_cast<void>(m_frame_list.ReplayTo(m_renderer));
+            const auto FALLBACK_RES = m_frame_list.ReplayTo(m_renderer);
             m_renderer.DetachContext();
+            if (!FALLBACK_RES) {
+                return;
+            }
         }
     }
 
-    if (m_drag_action == DragAction::ZOOM_BOX) {
+    if ((m_drag_action == DragAction::ZOOM_BOX) || m_hover_overlay.m_active) {
         std::unique_ptr<wxGraphicsContext> overlay_gc =
             create_graphics_context(target_dc, m_render_backend);
         if (overlay_gc != nullptr) {
-            DrawSelectionBoxOverlay(*overlay_gc);
+            if (m_drag_action == DragAction::ZOOM_BOX) {
+                DrawSelectionBoxOverlay(*overlay_gc);
+            } else {
+                DrawHoverOverlay(*overlay_gc, viewport);
+            }
         }
     }
+}
+
+void WxChartCtrl::DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
+                                   const geometry::Viewport &viewport) const {
+    if ((m_chart == nullptr) || !m_hover_overlay.m_active) {
+        return;
+    }
+
+    const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(viewport);
+    const geometry::ScreenPoint CURSOR = m_hover_overlay.m_cursor_pos;
+    if (!PLOT_RECT.Contains(CURSOR)) {
+        return;
+    }
+
+    const kernel::ChartTheme THEME =
+        kernel::ChartTheme::FromPreset(m_chart->GetConfig().m_theme_preset);
+    const double SCALE = std::max(1.0, GetContentScaleFactor());
+    const double CUR_X = CURSOR.m_x_coord * SCALE;
+    const double CUR_Y = CURSOR.m_y_coord * SCALE;
+
+    wxGraphicsPenInfo guide_pen(wxColour(THEME.m_tooltip_border_stroke.m_color.m_red,
+                                         THEME.m_tooltip_border_stroke.m_color.m_green,
+                                         THEME.m_tooltip_border_stroke.m_color.m_blue,
+                                         190U),
+                                std::max(1.0, SCALE));
+    guide_pen.Style(wxPENSTYLE_SHORT_DASH);
+    graphics_ctx.SetPen(graphics_ctx.CreatePen(guide_pen));
+    graphics_ctx.StrokeLine(CUR_X, PLOT_RECT.m_top * SCALE, CUR_X, PLOT_RECT.Bottom() * SCALE);
+    graphics_ctx.StrokeLine(PLOT_RECT.m_left * SCALE, CUR_Y, PLOT_RECT.Right() * SCALE, CUR_Y);
+
+    if (m_hover_overlay.m_readout_text.empty()) {
+        return;
+    }
+
+    const wxString TEXT = wxString::FromUTF8(m_hover_overlay.m_readout_text.data(),
+                                             m_hover_overlay.m_readout_text.size());
+    const wxGraphicsFont BADGE_FONT =
+        graphics_ctx.CreateFont(11.0 * (96.0 / 72.0) * SCALE,
+                                wxString{},
+                                wxFONTFLAG_DEFAULT,
+                                wxColour(THEME.m_title_color.m_red,
+                                         THEME.m_title_color.m_green,
+                                         THEME.m_title_color.m_blue,
+                                         THEME.m_title_color.m_alpha));
+    graphics_ctx.SetFont(BADGE_FONT);
+
+    double txt_w = 0.0;
+    double txt_h = 0.0;
+    double desc = 0.0;
+    double lead = 0.0;
+    graphics_ctx.GetTextExtent(TEXT, &txt_w, &txt_h, &desc, &lead);
+
+    const double PAD_X = 8.0 * SCALE;
+    const double PAD_Y = 4.0 * SCALE;
+    const double BOX_W = txt_w + (2.0 * PAD_X);
+    const double BOX_H = txt_h + (2.0 * PAD_Y);
+    const double GAP = 10.0 * SCALE;
+
+    double box_x = CUR_X + GAP;
+    double box_y = CUR_Y - BOX_H - GAP;
+    if ((box_x + BOX_W) > (PLOT_RECT.Right() * SCALE)) {
+        box_x = CUR_X - BOX_W - GAP;
+    }
+    if (box_y < (PLOT_RECT.m_top * SCALE)) {
+        box_y = CUR_Y + GAP;
+    }
+
+    graphics_ctx.SetBrush(
+        graphics_ctx.CreateBrush(wxBrush(wxColour(THEME.m_tooltip_bg_color.m_red,
+                                                  THEME.m_tooltip_bg_color.m_green,
+                                                  THEME.m_tooltip_bg_color.m_blue,
+                                                  THEME.m_tooltip_bg_color.m_alpha))));
+    graphics_ctx.SetPen(graphics_ctx.CreatePen(
+        wxGraphicsPenInfo(wxColour(THEME.m_tooltip_border_stroke.m_color.m_red,
+                                   THEME.m_tooltip_border_stroke.m_color.m_green,
+                                   THEME.m_tooltip_border_stroke.m_color.m_blue,
+                                   THEME.m_tooltip_border_stroke.m_color.m_alpha),
+                          std::max(1.0, SCALE))));
+    graphics_ctx.DrawRoundedRectangle(box_x, box_y, BOX_W, BOX_H, 4.0 * SCALE);
+    graphics_ctx.DrawText(TEXT, box_x + PAD_X, box_y + PAD_Y);
 }
 
 void WxChartCtrl::DrawSelectionBoxOverlay(wxGraphicsContext &graphics_ctx) const {
@@ -566,10 +675,8 @@ void WxChartCtrl::OnMouseWheel(wxMouseEvent &evt) {
 }
 
 void WxChartCtrl::OnMouseLeave(wxMouseEvent & /*evt*/) {
-    if ((m_chart != nullptr) && (m_drag_action == DragAction::NONE)) {
-        m_chart->ClearHoverOverlay();
-        m_is_frame_dirty = true;
-        m_is_bitmap_dirty = true;
+    if (m_hover_overlay.m_active && (m_drag_action == DragAction::NONE)) {
+        m_hover_overlay.m_active = false;
         Refresh(false);
     }
 }
@@ -601,10 +708,10 @@ void WxChartCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt) {
     const geometry::Viewport VIEWPORT = BuildLogicalViewport();
     const geometry::RectBounds PLOT_RECT = ComputeEffectivePlotRect(VIEWPORT);
     if (!PLOT_RECT.Contains(cursor_pt)) {
-        m_chart->ClearHoverOverlay();
-        m_is_frame_dirty = true;
-        m_is_bitmap_dirty = true;
-        Refresh(false);
+        if (m_hover_overlay.m_active) {
+            m_hover_overlay.m_active = false;
+            Refresh(false);
+        }
         return;
     }
 
@@ -626,13 +733,11 @@ void WxChartCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt) {
                                     ? m_readout_formatter(DATA_X, DATA_Y, NORM_X, NORM_Y)
                                     : std::format("X: {:.3g}  Y: {:.3g}", DATA_X, DATA_Y);
 
-    m_chart->SetHoverOverlay(kernel::HoverOverlay{
+    m_hover_overlay = kernel::HoverOverlay{
         .m_active = true,
         .m_cursor_pos = cursor_pt,
         .m_readout_text = READOUT,
-    });
-    m_is_frame_dirty = true;
-    m_is_bitmap_dirty = true;
+    };
     Refresh(false);
 }
 
@@ -646,8 +751,8 @@ void WxChartCtrl::HandleLegendClick(const geometry::ScreenPoint &click_pt) {
     const kernel::ChartTheme SCALED_THEME =
         kernel::ChartTheme::FromPreset(cfg.m_theme_preset)
             .ScaledForViewport(VIEWPORT.TotalWidth(), VIEWPORT.TotalHeight());
-    const kernel::LegendLayout LEGEND_LAYOUT =
-        kernel::ChartBase::ComputeLegendLayout(VIEWPORT, cfg, SCALED_THEME, {});
+    const kernel::LegendLayout LEGEND_LAYOUT = kernel::ChartBase::ComputeLegendLayout(
+        VIEWPORT, cfg, SCALED_THEME, m_chart->GetLegendEntries());
 
     for (const kernel::LegendItemLayout &item : LEGEND_LAYOUT.m_items) {
         if (item.m_hit_rect.Contains(click_pt)) {
