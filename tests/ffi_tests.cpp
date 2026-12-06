@@ -11,6 +11,7 @@
 
 #include "chartplus/ffi/chartplus_c.h"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
