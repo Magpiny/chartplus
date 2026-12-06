@@ -74,5 +74,11 @@ set(CHARTPLUS_WX_EXAMPLES
 foreach(example_name IN LISTS CHARTPLUS_WX_EXAMPLES)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${example_name}/CMakeLists.txt")
         add_subdirectory("${example_name}")
+        if(CHARTPLUS_BUILD_TESTS AND TARGET "chartplus_example_${example_name}")
+            add_test(
+                NAME "chartplus_example_smoke_${example_name}"
+                COMMAND "chartplus_example_${example_name}" --smoke-test
+            )
+        endif()
     endif()
 endforeach()

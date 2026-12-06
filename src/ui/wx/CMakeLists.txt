@@ -4,7 +4,7 @@
 include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
 
-find_package(wxWidgets REQUIRED COMPONENTS core base xrc)
+find_package(wxWidgets REQUIRED COMPONENTS core base xrc xml)
 
 set(WXCHARTPLUS_SOURCES
     wx_font_resolver.cpp

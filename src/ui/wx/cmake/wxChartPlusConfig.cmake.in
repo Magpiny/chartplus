@@ -4,7 +4,7 @@
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
-find_dependency(wxWidgets REQUIRED COMPONENTS core base xrc)
+find_dependency(wxWidgets REQUIRED COMPONENTS core base xrc xml)
 
 if(NOT TARGET chartplus::core)
     include("${CMAKE_CURRENT_LIST_DIR}/../chartplus/chartplusTargets.cmake")

@@ -99,3 +99,67 @@ if(CHARTPLUS_BUILD_FFI)
         COMMAND chartplus_ffi_tests
     )
 endif()
+
+find_package(GTest QUIET)
+if(GTest_FOUND)
+    add_executable(chartplus_composite_perf_security_tests
+        composite_perf_security_tests.cpp
+    )
+
+    target_link_libraries(chartplus_composite_perf_security_tests PRIVATE
+        chartplus::core
+        GTest::gtest_main
+    )
+
+    chartplus_apply_compiler_flags(chartplus_composite_perf_security_tests)
+    chartplus_apply_sanitizers(chartplus_composite_perf_security_tests)
+
+    add_test(
+        NAME chartplus_composite_perf_security_tests
+        COMMAND chartplus_composite_perf_security_tests
+    )
+
+    if(CHARTPLUS_BUILD_WX)
+        add_executable(chartplus_wx_renderer_tests
+            ui/wx/wx_renderer_tests.cpp
+        )
+
+        target_link_libraries(chartplus_wx_renderer_tests PRIVATE
+            chartplus::wx
+            GTest::gtest
+        )
+
+        chartplus_apply_compiler_flags(chartplus_wx_renderer_tests)
+        chartplus_apply_sanitizers(chartplus_wx_renderer_tests)
+
+        add_test(
+            NAME chartplus_wx_renderer_tests
+            COMMAND chartplus_wx_renderer_tests
+        )
+        set_tests_properties(chartplus_wx_renderer_tests PROPERTIES
+            ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0"
+        )
+
+        add_executable(chartplus_wx_ctrl_tests
+            ui/wx/wx_chart_ctrl_tests.cpp
+        )
+
+        target_link_libraries(chartplus_wx_ctrl_tests PRIVATE
+            chartplus::wx
+            GTest::gtest
+        )
+
+        chartplus_apply_compiler_flags(chartplus_wx_ctrl_tests)
+        chartplus_apply_sanitizers(chartplus_wx_ctrl_tests)
+
+        add_test(
+            NAME chartplus_wx_ctrl_tests
+            COMMAND chartplus_wx_ctrl_tests
+        )
+        set_tests_properties(chartplus_wx_ctrl_tests PROPERTIES
+            ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0"
+        )
+    endif()
+else()
+    message(STATUS "GTest not found; skipping GTest-based core perf/security and wx UI test targets.")
+endif()
