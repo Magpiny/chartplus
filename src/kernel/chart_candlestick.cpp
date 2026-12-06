@@ -321,11 +321,11 @@ struct CandleScreenMetrics {
     constexpr std::size_t MAX_VISIBLE_LABELS = 10U;
     const std::size_t LABEL_STRIDE = std::max<std::size_t>(1U, samples.size() / MAX_VISIBLE_LABELS);
 
-    auto strided_samples = std::views::zip(std::views::iota(0UZ), samples) |
-                           std::views::stride(static_cast<std::ptrdiff_t>(LABEL_STRIDE)) |
-                           std::views::filter([](const auto &entry) noexcept {
-                               return !std::get<1>(entry).m_label.empty();
-                           });
+    auto strided_samples =
+        std::views::zip(std::views::iota(0UZ), samples) |
+        std::views::filter([LABEL_STRIDE](const auto &entry) noexcept {
+            return (std::get<0>(entry) % LABEL_STRIDE) == 0U && !std::get<1>(entry).m_label.empty();
+        });
 
     for (const auto &[IDX, sample] : strided_samples) {
         const auto SCREEN_PT = ctx.m_primary_transform.DataToScreen(ds::DataPoint2D{

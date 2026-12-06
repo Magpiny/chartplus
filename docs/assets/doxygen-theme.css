@@ -189,3 +189,26 @@ html.dark-mode div.fragment {
     background: #050e1b;
     border-color: #24466f;
 }
+
+/* Mobile-friendly Doxygen layout */
+@media (max-width: 768px) {
+    .contents {
+        margin: 0.5rem;
+        padding: 0.9rem 1rem;
+        border-radius: 8px;
+        overflow-x: auto;
+    }
+
+    .memproto,
+    .memdoc,
+    div.fragment {
+        overflow-x: auto;
+        max-width: 100%;
+    }
+
+    .navpath ul::after {
+        float: none;
+        display: block;
+        padding: 0.4rem 0.8rem;
+    }
+}

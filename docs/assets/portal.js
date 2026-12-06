@@ -256,5 +256,56 @@
         }
 
         enhanceCodeBlocks();
+        enhanceTables();
+        setupMobileNav();
     });
+
+    function enhanceTables() {
+        document.querySelectorAll("table").forEach((table) => {
+            if (table.closest(".table-scroll")) {
+                return;
+            }
+            const wrapper = document.createElement("div");
+            wrapper.className = "table-scroll";
+            table.parentNode.insertBefore(wrapper, table);
+            wrapper.appendChild(table);
+        });
+    }
+
+    function setupMobileNav() {
+        const topbar = document.querySelector(".topbar");
+        const inner = document.querySelector(".topbar-inner");
+        const nav = document.querySelector(".nav-links");
+        if (!topbar || !inner || !nav || inner.querySelector(".nav-menu-toggle")) {
+            return;
+        }
+        const menuBtn = document.createElement("button");
+        menuBtn.type = "button";
+        menuBtn.className = "nav-menu-toggle";
+        menuBtn.setAttribute("aria-label", "Toggle navigation menu");
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.innerHTML =
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+
+        const setOpen = (open) => {
+            topbar.classList.toggle("nav-open", open);
+            menuBtn.setAttribute("aria-expanded", String(open));
+        };
+
+        menuBtn.addEventListener("click", () => {
+            setOpen(!topbar.classList.contains("nav-open"));
+        });
+
+        nav.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => setOpen(false));
+        });
+
+        document.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape") {
+                setOpen(false);
+            }
+        });
+
+        inner.insertBefore(menuBtn, nav);
+    }
 })();
