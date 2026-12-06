@@ -30,8 +30,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install clang-format
-        run: sudo apt-get update && sudo apt-get install -y clang-format
+      - name: Install clang-format (latest with C++23 support)
+        run: python3 -m pip install --break-system-packages clang-format
 
       - name: Verify zero Boost headers leak into public include/
         run: |
@@ -226,9 +226,9 @@ jobs:
             --txt-metric line \
             --print-summary | tee coverage-report/summary.txt
 
-          LINE_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print(f"{d[\"line_percent\"]:.1f}")')
-          BRANCH_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print(f"{d[\"branch_percent\"]:.1f}")')
-          FUNC_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print(f"{d[\"function_percent\"]:.1f}")')
+          LINE_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print("%.1f" % d["line_percent"])')
+          BRANCH_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print("%.1f" % d["branch_percent"])')
+          FUNC_PCT=$(python3 -c 'import json; d=json.load(open("coverage-report/summary.json")); print("%.1f" % d["function_percent"])')
 
           echo "line_pct=${LINE_PCT}" >> "$GITHUB_OUTPUT"
           {
@@ -450,7 +450,7 @@ jobs:
           if [ "${RUNNER_OS}" = "Linux" ]; then
             xvfb-run -a "${RUNNER_TEMP}/outside-build/chartplus_example_composite" --smoke-test
           else
-            "${RUNNER_TEMP}/outside-build/chartplus_example_composite" --smoke-test
+            "${RUNNER_TEMP}/outside-build/chartplus_example_composite.app/Contents/MacOS/chartplus_example_composite" --smoke-test
           fi
           ls -lh "${RUNNER_TEMP}/chartplus-install/lib/"*chartplus*.${{ matrix.shared_ext }}*
 
