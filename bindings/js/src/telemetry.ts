@@ -1,20 +1,29 @@
+// bindings/js/src/telemetry.ts
 // SPDX-License-Identifier: Apache-2.0
 import { LineChart } from "./charts.js";
 import { CpDecimationAlgorithm, CpLineSeriesMode, CpOverflowPolicy, CpStatus } from "./enums.js";
 import type { ChartConfig, DataPoint2D, LineSeriesSpec } from "./types.js";
-import type { ChartplusRuntime } from "./wasm_loader.js";
+import {
+    type ChartplusRuntime,
+    registerNativeFinalizer,
+    unregisterNativeFinalizer,
+} from "./wasm_loader.js";
 
 export class SpscTelemetryQueue {
     public readonly runtime: ChartplusRuntime;
     private handle: number;
 
-    constructor(runtime: ChartplusRuntime, capacity: number) {
+    public constructor(runtime: ChartplusRuntime, capacity: number) {
         this.runtime = runtime;
         this.handle = runtime.withScratch((arena) => {
             const outPtr = arena.alloc(4, 4);
             const status = runtime.exports._CpSpscQueueCreate(capacity, outPtr);
             runtime.checkStatus(status, "CpSpscQueueCreate");
             return runtime.exports.HEAPU32[outPtr >> 2]!;
+        });
+        const capturedHandle = this.handle;
+        registerNativeFinalizer(this, () => {
+            runtime.exports._CpSpscQueueDestroy(capturedHandle);
         });
     }
 
@@ -29,7 +38,7 @@ export class SpscTelemetryQueue {
         const h = this.rawHandle;
         return this.runtime.withScratch((arena) => {
             const ptPtr = arena.writePoint2D(x, y);
-            const status = this.runtime.exports._CpSpscQueueTryPush(h, ptPtr);
+            const status = this.runtime.exports._CpSpscQueueTryPush(h, ptPtr) as CpStatus;
             if (status === CpStatus.OK) {
                 return true;
             }
@@ -45,7 +54,7 @@ export class SpscTelemetryQueue {
         const h = this.rawHandle;
         return this.runtime.withScratch((arena) => {
             const outPtr = arena.alloc(16, 8);
-            const status = this.runtime.exports._CpSpscQueueTryPop(h, outPtr);
+            const status = this.runtime.exports._CpSpscQueueTryPop(h, outPtr) as CpStatus;
             if (status === CpStatus.OK) {
                 const base = outPtr >> 3;
                 const f64 = this.runtime.exports.HEAPF64;
@@ -79,9 +88,7 @@ export class SpscTelemetryQueue {
             const drained = this.runtime.exports.HEAPU32[countPtr >> 2]!;
             if (drained > 0) {
                 const srcBase = bufPtr >> 3;
-                target.set(
-                    this.runtime.exports.HEAPF64.subarray(srcBase, srcBase + drained * 2),
-                );
+                target.set(this.runtime.exports.HEAPF64.subarray(srcBase, srcBase + drained * 2));
             }
             return drained;
         });
@@ -101,9 +108,14 @@ export class SpscTelemetryQueue {
 
     public destroy(): void {
         if (this.handle !== 0) {
+            unregisterNativeFinalizer(this);
             this.runtime.exports._CpSpscQueueDestroy(this.handle);
             this.handle = 0;
         }
+    }
+
+    public [Symbol.dispose](): void {
+        this.destroy();
     }
 }
 
@@ -111,7 +123,7 @@ export class RingBuffer {
     public readonly runtime: ChartplusRuntime;
     private handle: number;
 
-    constructor(
+    public constructor(
         runtime: ChartplusRuntime,
         capacity: number,
         policy: CpOverflowPolicy = CpOverflowPolicy.OVERWRITE_OLDEST,
@@ -122,6 +134,10 @@ export class RingBuffer {
             const status = runtime.exports._CpRingBufferCreate(capacity, policy, outPtr);
             runtime.checkStatus(status, "CpRingBufferCreate");
             return runtime.exports.HEAPU32[outPtr >> 2]!;
+        });
+        const capturedHandle = this.handle;
+        registerNativeFinalizer(this, () => {
+            runtime.exports._CpRingBufferDestroy(capturedHandle);
         });
     }
 
@@ -136,7 +152,7 @@ export class RingBuffer {
         const h = this.rawHandle;
         return this.runtime.withScratch((arena) => {
             const ptPtr = arena.writePoint2D(x, y);
-            const status = this.runtime.exports._CpRingBufferTryPush(h, ptPtr);
+            const status = this.runtime.exports._CpRingBufferTryPush(h, ptPtr) as CpStatus;
             if (status === CpStatus.OK) {
                 return true;
             }
@@ -184,9 +200,14 @@ export class RingBuffer {
 
     public destroy(): void {
         if (this.handle !== 0) {
+            unregisterNativeFinalizer(this);
             this.runtime.exports._CpRingBufferDestroy(this.handle);
             this.handle = 0;
         }
+    }
+
+    public [Symbol.dispose](): void {
+        this.destroy();
     }
 }
 
@@ -195,15 +216,15 @@ export class LiveTelemetryChart extends LineChart {
     private readonly seriesIdx: number;
     private drainScratch: Float64Array;
 
-    constructor(
+    public constructor(
         runtime: ChartplusRuntime,
         config: ChartConfig,
-        seriesSpec: Omit<LineSeriesSpec, "points"> = {},
-        queueCapacity: number = 16384,
+        seriesSpec: LineSeriesSpec = {},
+        queueCapacity = 16384,
     ) {
         super(runtime, config);
         this.queue = new SpscTelemetryQueue(runtime, queueCapacity);
-        this.drainScratch = new Float64Array(4096 * 2);
+        this.drainScratch = new Float64Array(2048 * 2);
         this.seriesIdx = this.addSeries(
             {
                 name: seriesSpec.name ?? "Live Stream",
@@ -221,7 +242,7 @@ export class LiveTelemetryChart extends LineChart {
         return this.queue.tryPush(x, y);
     }
 
-    public flushQueue(maxBatch: number = 4096): number {
+    public flushQueue(maxBatch = 2048): number {
         if (this.drainScratch.length < maxBatch * 2) {
             this.drainScratch = new Float64Array(maxBatch * 2);
         }
@@ -234,9 +255,9 @@ export class LiveTelemetryChart extends LineChart {
 
     public override destroy(): void {
         this.queue.destroy();
+        this.drainScratch = new Float64Array(0);
         super.destroy();
     }
-
 }
 
 export { RingBuffer as TelemetryRingBuffer };

@@ -124,6 +124,7 @@ if(CHARTPLUS_BUILD_FFI)
         ffi/cp_telemetry.cpp
         ffi/cp_render.cpp
         ffi/cp_charts.cpp
+        ffi/cp_charts_ext.cpp
         ffi/cp_exporter.cpp
     )
 

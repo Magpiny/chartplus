@@ -85,6 +85,8 @@ namespace {
             return kernel::LiveWindowMode::SLIDING_DURATION;
         case CP_LIVE_WINDOW_SLIDING_SAMPLE_COUNT:
             return kernel::LiveWindowMode::SLIDING_SAMPLE_COUNT;
+        case CP_LIVE_WINDOW_PAGED_SWEEP:
+            return kernel::LiveWindowMode::PAGED_SWEEP;
         case CP_LIVE_WINDOW_MAX_ENUM:
             break;
     }
@@ -132,14 +134,16 @@ namespace {
     if (!MODE_RES.has_value()) {
         return std::unexpected(MODE_RES.error());
     }
+    const double ADVANCE_RATIO = (cfg.m_page_advance_ratio > 0.0) ? cfg.m_page_advance_ratio : 0.5;
     if (!std::isfinite(cfg.m_window_duration) || !std::isfinite(cfg.m_y_headroom_ratio) ||
-        !std::isfinite(cfg.m_min_label_font_pt)) {
+        !std::isfinite(cfg.m_min_label_font_pt) || !std::isfinite(ADVANCE_RATIO)) {
         return std::unexpected(record_error(CP_STATUS_NON_FINITE_DATA,
                                             "CpLiveStreamConfig contains non-finite value."));
     }
     return kernel::LiveStreamConfig{
         .m_window_mode = MODE_RES.value(),
         .m_window_duration = cfg.m_window_duration,
+        .m_page_advance_ratio = ADVANCE_RATIO,
         .m_window_sample_count = cfg.m_window_sample_count,
         .m_y_headroom_ratio = cfg.m_y_headroom_ratio,
         .m_include_zero_origin = cfg.m_include_zero_origin,
@@ -266,6 +270,7 @@ CpChartConfig CpDefaultChartConfig(void) {
                 .m_include_zero_origin = DEFAULT_CFG.m_live_stream_config.m_include_zero_origin,
                 .m_adaptive_grid_density = DEFAULT_CFG.m_live_stream_config.m_adaptive_grid_density,
                 .m_min_label_font_pt = DEFAULT_CFG.m_live_stream_config.m_min_label_font_pt,
+                .m_page_advance_ratio = DEFAULT_CFG.m_live_stream_config.m_page_advance_ratio,
             },
         .m_theme_preset = CP_THEME_MIDNIGHT_PRO,
         .m_projection_3d =

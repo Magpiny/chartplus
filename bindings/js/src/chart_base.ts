@@ -1,40 +1,36 @@
+// bindings/js/src/chart_base.ts
 // SPDX-License-Identifier: Apache-2.0
 import { Canvas2DRenderer } from "./canvas_renderer.js";
-import { CpChartType, CpStatus } from "./enums.js";
+import { type CpChartType, CpStatus } from "./enums.js";
+import { exportFrameToPdf, exportFrameToPng, exportFrameToSvg } from "./exporter.js";
 import { FrameList, resolveSafeViewport } from "./frame_list.js";
 import type {
     ChartConfig,
+    DataBounds,
+    ExportOptions,
     HoverOverlay,
     LegendItemInfo,
     ScreenPoint,
     Viewport,
 } from "./types.js";
-import { type ChartplusRuntime, LayoutIdx } from "./wasm_loader.js";
+import {
+    type ChartplusRuntime,
+    LayoutIdx,
+    registerNativeFinalizer,
+    unregisterNativeFinalizer,
+} from "./wasm_loader.js";
 
 export interface InteractiveCanvasOptions {
-    enableHover?: boolean;
-    enableLegendToggle?: boolean;
-    formatHoverReadout?: (cursor: ScreenPoint) => string | undefined;
-    onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
-    onAfterRender?: () => void;
+    readonly enableHover?: boolean;
+    readonly enableLegendToggle?: boolean;
+    readonly formatHoverReadout?: (cursor: ScreenPoint) => string | undefined;
+    readonly onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
+    readonly onAfterRender?: () => void;
 }
 
 export interface InteractiveCanvasHandle {
     rerender(): void;
     dispose(): void;
-}
-
-type ScratchAllocator = { alloc(size: number, align: number): number };
-
-function writeUtf8CString(
-    rt: ChartplusRuntime,
-    arena: ScratchAllocator,
-    text: string,
-): number {
-    const byteLen = rt.exports.lengthBytesUTF8(text) + 1;
-    const ptr = arena.alloc(byteLen, 1);
-    rt.exports.stringToUTF8(text, ptr, byteLen);
-    return ptr;
 }
 
 export abstract class ChartBase {
@@ -46,6 +42,10 @@ export abstract class ChartBase {
     protected constructor(runtime: ChartplusRuntime, handle: number) {
         this.runtime = runtime;
         this.handle = handle;
+        const capturedHandle = handle;
+        registerNativeFinalizer(this, () => {
+            runtime.exports._CpChartDestroy(capturedHandle);
+        });
     }
 
     public get rawHandle(): number {
@@ -60,7 +60,7 @@ export abstract class ChartBase {
             const outPtr = arena.alloc(4, 4);
             const status = this.runtime.exports._CpChartGetType(this.rawHandle, outPtr);
             this.runtime.checkStatus(status, "CpChartGetType");
-            return this.runtime.exports.HEAPU32[outPtr >> 2]! as CpChartType;
+            return this.runtime.exports.HEAPU32[outPtr >> 2] as CpChartType;
         });
     }
 
@@ -77,6 +77,10 @@ export abstract class ChartBase {
         const L = this.runtime.layout;
         this.runtime.withScratch((arena) => {
             const ovPtr = arena.zero(L[LayoutIdx.SIZE_HOVER_OVERLAY]!, 8);
+            // Allocate string BEFORE acquiring HEAP* views so memory.grow cannot detach them
+            const textPtr =
+                overlay.readoutText !== undefined ? arena.writeUtf8(overlay.readoutText) : 0;
+
             const u8 = this.runtime.exports.HEAPU8;
             const u32 = this.runtime.exports.HEAPU32;
             const f64 = this.runtime.exports.HEAPF64;
@@ -85,10 +89,7 @@ export abstract class ChartBase {
             const cursorIdx = (ovPtr + L[LayoutIdx.OFF_HOVER_CURSOR]!) >> 3;
             f64[cursorIdx] = overlay.cursorPos.x;
             f64[cursorIdx + 1] = overlay.cursorPos.y;
-            u32[(ovPtr + L[LayoutIdx.OFF_HOVER_TEXT]!) >> 2] =
-                overlay.readoutText !== undefined
-                    ? writeUtf8CString(this.runtime, arena, overlay.readoutText)
-                    : 0;
+            u32[(ovPtr + L[LayoutIdx.OFF_HOVER_TEXT]!) >> 2] = textPtr;
 
             const status = this.runtime.exports._CpChartSetHoverOverlay(this.rawHandle, ovPtr);
             this.runtime.checkStatus(status, "CpChartSetHoverOverlay");
@@ -102,6 +103,31 @@ export abstract class ChartBase {
         return this;
     }
 
+    public getPrimaryDataBounds(): DataBounds | null {
+        const L = this.runtime.layout;
+        return this.runtime.withScratch((arena) => {
+            const hasPtr = arena.alloc(4, 4);
+            const boundsPtr = arena.alloc(L[LayoutIdx.SIZE_DATA_BOUNDS]!, 8);
+            const status = this.runtime.exports._CpChartGetPrimaryDataBounds(
+                this.rawHandle,
+                hasPtr,
+                boundsPtr,
+            );
+            this.runtime.checkStatus(status, "CpChartGetPrimaryDataBounds");
+            if (this.runtime.exports.HEAPU8[hasPtr] === 0) {
+                return null;
+            }
+            const f64 = this.runtime.exports.HEAPF64;
+            const idx = boundsPtr >> 3;
+            return {
+                minX: f64[idx]!,
+                maxX: f64[idx + 1]!,
+                minY: f64[idx + 2]!,
+                maxY: f64[idx + 3]!,
+            };
+        });
+    }
+
     public clearData(): this {
         const status = this.runtime.exports._CpChartClearData(this.rawHandle);
         this.runtime.checkStatus(status, "CpChartClearData");
@@ -110,7 +136,8 @@ export abstract class ChartBase {
 
     protected ensureOwnedFrameList(viewport: Viewport): FrameList {
         if (this.ownedFrameList === null) {
-            this.ownedFrameList = new FrameList(this.runtime, viewport).reserve(512, 4096, 4096);
+            // Lean initial reservation to keep idle memory footprint low
+            this.ownedFrameList = new FrameList(this.runtime, viewport).reserve(128, 512, 1024);
         }
         return this.ownedFrameList;
     }
@@ -137,6 +164,21 @@ export abstract class ChartBase {
         return frameList;
     }
 
+    public exportSvg(viewport: Viewport, options?: ExportOptions): string {
+        const frame = this.buildFrame(viewport);
+        return exportFrameToSvg(frame, options);
+    }
+
+    public exportPdf(viewport: Viewport, options?: ExportOptions): Uint8Array {
+        const frame = this.buildFrame(viewport);
+        return exportFrameToPdf(frame, options);
+    }
+
+    public exportPng(viewport: Viewport, options?: ExportOptions): Uint8Array {
+        const frame = this.buildFrame(viewport);
+        return exportFrameToPng(frame, options);
+    }
+
     public computeLegendItems(viewport: Viewport): LegendItemInfo[] {
         const L = this.runtime.layout;
         const itemSize = L[LayoutIdx.SIZE_LEGEND_ITEM]!;
@@ -152,7 +194,7 @@ export abstract class ChartBase {
                 0,
                 0,
                 countPtr,
-            );
+            ) as CpStatus;
             if (qStatus !== CpStatus.OK && qStatus !== CpStatus.BUFFER_TOO_SMALL) {
                 this.runtime.checkStatus(qStatus, "CpChartComputeLegendItems");
             }
@@ -172,6 +214,7 @@ export abstract class ChartBase {
             );
             this.runtime.checkStatus(fStatus, "CpChartComputeLegendItems");
 
+            // Fresh HEAP views after allocation and native call
             const u8 = this.runtime.exports.HEAPU8;
             const u32 = this.runtime.exports.HEAPU32;
             const f64 = this.runtime.exports.HEAPF64;
@@ -218,8 +261,10 @@ export abstract class ChartBase {
         const enableLegendToggle = options.enableLegendToggle ?? true;
         let currentViewport: Viewport = { width: 800, height: 450 };
         let disposed = false;
+        let pendingRafId: number | null = null;
 
-        const rerender = () => {
+        const renderNow = (): void => {
+            pendingRafId = null;
             if (disposed || this.handle === 0) {
                 return;
             }
@@ -228,8 +273,8 @@ export abstract class ChartBase {
             try {
                 const frameList = this.buildFrame(currentViewport);
                 renderer.renderFrameList(canvas, frameList, width, height);
-            } catch (err) {
-                if ((err as { status?: CpStatus })?.status === CpStatus.EMPTY_DATA) {
+            } catch (err: unknown) {
+                if ((err as { status?: CpStatus } | null)?.status === CpStatus.EMPTY_DATA) {
                     const ctx = canvas.getContext("2d");
                     ctx?.clearRect(0, 0, canvas.width, canvas.height);
                 } else {
@@ -239,7 +284,20 @@ export abstract class ChartBase {
             options.onAfterRender?.();
         };
 
-        const onPointerMove = (evt: PointerEvent) => {
+        const scheduleRender = (): void => {
+            if (disposed || this.handle === 0) {
+                return;
+            }
+            if (typeof requestAnimationFrame === "function") {
+                if (pendingRafId === null) {
+                    pendingRafId = requestAnimationFrame(renderNow);
+                }
+            } else {
+                renderNow();
+            }
+        };
+
+        const onPointerMove = (evt: PointerEvent): void => {
             if (!enableHover || disposed || this.handle === 0) {
                 return;
             }
@@ -252,20 +310,20 @@ export abstract class ChartBase {
             this.setHoverOverlay({
                 active: true,
                 cursorPos: cursor,
-                readoutText,
+                ...(readoutText !== undefined ? { readoutText } : {}),
             });
-            rerender();
+            scheduleRender();
         };
 
-        const onPointerLeave = () => {
+        const onPointerLeave = (): void => {
             if (!enableHover || disposed || this.handle === 0) {
                 return;
             }
             this.clearHoverOverlay();
-            rerender();
+            scheduleRender();
         };
 
-        const onClick = (evt: MouseEvent) => {
+        const onClick = (evt: MouseEvent): void => {
             if (!enableLegendToggle || !options.onLegendClick || disposed || this.handle === 0) {
                 return;
             }
@@ -282,35 +340,62 @@ export abstract class ChartBase {
                     py <= hr.top + hr.height
                 ) {
                     options.onLegendClick(item.seriesIdx, !item.visible);
-                    rerender();
+                    scheduleRender();
                     break;
                 }
             }
         };
 
-        const observer = new ResizeObserver(() => {
-            rerender();
-        });
-        observer.observe(canvas);
+        const observer =
+            typeof ResizeObserver !== "undefined"
+                ? new ResizeObserver(() => {
+                      scheduleRender();
+                  })
+                : null;
+        observer?.observe(canvas);
+
+        // Listen for Retina / multi-monitor DPR changes across Chrome, Firefox & Safari
+        let dprMedia: MediaQueryList | null = null;
+        const bindDprListener = (): void => {
+            if (typeof matchMedia !== "function") {
+                return;
+            }
+            const dpr = (globalThis as { devicePixelRatio?: number }).devicePixelRatio ?? 1;
+            dprMedia = matchMedia(`(resolution: ${dpr}dppx)`);
+            const onDprChange = (): void => {
+                if (disposed) {
+                    return;
+                }
+                scheduleRender();
+                bindDprListener();
+            };
+            dprMedia.addEventListener("change", onDprChange, { once: true });
+        };
+        bindDprListener();
 
         if (enableHover) {
-            canvas.addEventListener("pointermove", onPointerMove);
-            canvas.addEventListener("pointerleave", onPointerLeave);
+            canvas.addEventListener("pointermove", onPointerMove, { passive: true });
+            canvas.addEventListener("pointerleave", onPointerLeave, { passive: true });
         }
         if (enableLegendToggle && options.onLegendClick) {
             canvas.addEventListener("click", onClick);
         }
 
-        rerender();
+        renderNow();
 
         return {
-            rerender,
-            dispose: () => {
+            rerender: renderNow,
+            dispose: (): void => {
                 if (disposed) {
                     return;
                 }
                 disposed = true;
-                observer.disconnect();
+                if (pendingRafId !== null && typeof cancelAnimationFrame === "function") {
+                    cancelAnimationFrame(pendingRafId);
+                    pendingRafId = null;
+                }
+                observer?.disconnect();
+                dprMedia = null;
                 canvas.removeEventListener("pointermove", onPointerMove);
                 canvas.removeEventListener("pointerleave", onPointerLeave);
                 canvas.removeEventListener("click", onClick);
@@ -325,8 +410,13 @@ export abstract class ChartBase {
         }
         this.ownedRenderer = null;
         if (this.handle !== 0) {
+            unregisterNativeFinalizer(this);
             this.runtime.exports._CpChartDestroy(this.handle);
             this.handle = 0;
         }
+    }
+
+    public [Symbol.dispose](): void {
+        this.destroy();
     }
 }

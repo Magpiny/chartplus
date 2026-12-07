@@ -345,7 +345,7 @@ function writeHistogramOptions(
 // ============================================================================
 
 export class LineChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -497,7 +497,7 @@ export class LineChart extends ChartBase {
 // ============================================================================
 
 export class ScatterChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -634,7 +634,7 @@ abstract class CategoricalBarColumnBase extends ChartBase {
 }
 
 export class ColumnChart extends CategoricalBarColumnBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: BarColumnOptions) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: BarColumnOptions) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -649,7 +649,7 @@ export class ColumnChart extends CategoricalBarColumnBase {
 }
 
 export class BarChart extends CategoricalBarColumnBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: BarColumnOptions) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: BarColumnOptions) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -668,7 +668,7 @@ export class BarChart extends CategoricalBarColumnBase {
 // ============================================================================
 
 export class ComboChart extends ChartBase {
-    constructor(
+    public constructor(
         runtime: ChartplusRuntime,
         config?: ChartConfig,
         columnStackMode: CpCategoricalStackMode = CpCategoricalStackMode.GROUPED,
@@ -726,7 +726,7 @@ export class ComboChart extends ChartBase {
 // ============================================================================
 
 export class CandlestickChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: CandlestickOptions) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: CandlestickOptions) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -794,7 +794,7 @@ export class CandlestickChart extends ChartBase {
 // ============================================================================
 
 export class PieChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: PieChartOptions) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: PieChartOptions) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -865,7 +865,7 @@ export class PieChart extends ChartBase {
 // ============================================================================
 
 export class HeatmapChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: HeatmapOptions) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: HeatmapOptions) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -971,7 +971,7 @@ export class HeatmapChart extends ChartBase {
 // ============================================================================
 
 export class HistogramChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: HistogramOptions) {
+    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: HistogramOptions) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {
@@ -1073,7 +1073,7 @@ export class LiveTelemetryChart extends LineChart {
     private readonly seriesIdx: number;
     private drainScratch: Float64Array;
 
-    constructor(
+    public constructor(
         runtime: ChartplusRuntime,
         config: ChartConfig = {},
         seriesSpec: LineSeriesSpec = {},

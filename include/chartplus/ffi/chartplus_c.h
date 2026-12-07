@@ -89,6 +89,7 @@
  */
 
 #include "chartplus/ffi/cp_charts.h"
+#include "chartplus/ffi/cp_charts_ext.h"
 #include "chartplus/ffi/cp_config.h"
 #include "chartplus/ffi/cp_export.h"
 #include "chartplus/ffi/cp_exporter.h"

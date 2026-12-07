@@ -174,13 +174,58 @@ public sealed partial class ChartLine : IDisposable
     }
 }</code></pre>
 
-            <h2 id="wasm">5. JavaScript &amp; WebAssembly (Emscripten)</h2>
+            <h2 id="wasm">5. JavaScript, TypeScript &amp; WebAssembly — Flagship Binding (<code>bindings/js</code>)</h2>
             <p>
-                ChartPlus includes an Emscripten WebAssembly target (<code>CHARTPLUS_BUILD_WASM=ON</code> in
-                <code>bindings/js/</code>). Build with <code>emcmake cmake -DCHARTPLUS_BUILD_WASM=ON</code> to compile
-                <code>chartplus_core</code> directly to <code>.wasm</code> and render onto HTML5 <code>&lt;canvas&gt;</code>
-                or generate client-side SVG/PDF/PNG downloads in the browser!
+                ChartPlus ships an official Emscripten WebAssembly + TypeScript binding built directly on top of the
+                flat C FFI (<code>CHARTPLUS_BUILD_WASM=ON</code>). It compiles all <strong>28 chart types</strong>,
+                <code>CompositeChart</code>, <code>PAGED_SWEEP</code> live telemetry, and the zero-dependency
+                <strong>SVG / PDF / PNG</strong> exporters into a single <code>~894 KB</code> <code>.wasm</code>
+                module with a 16 MiB initial heap, auto-shrinking scratch arena, and <code>OffscreenCanvas</code>
+                Web Worker support.
             </p>
+<pre><code>import {
+    initChartplus,
+    LineChart,
+    ScatterChart,
+    CompositeChart,
+    CpCompositeYAxis,
+    CpThemePreset,
+    downloadSvg,
+    downloadPdf,
+    copyChartToClipboard,
+} from "chartplusjs";
+
+const rt = await initChartplus();
+
+// Stack a LineChart and ScatterChart inside one synchronized CompositeChart
+const trend = new LineChart(rt);
+trend.addSeries({ name: "Telemetry" }, new Float64Array([0, 12, 1, 18, 2, 15, 3, 24]));
+
+const alerts = new ScatterChart(rt);
+alerts.addSeries({ name: "Spikes", pointRadius: 5 }, new Float64Array([1, 18, 3, 24]));
+
+const composite = new CompositeChart(rt, {
+    title: "Browser Telemetry",
+    themePreset: CpThemePreset.CLINICAL_LIGHT,
+    showLegend: true,
+});
+composite.addLayer(trend, CpCompositeYAxis.PRIMARY);
+composite.addLayer(alerts, CpCompositeYAxis.PRIMARY);
+
+// Interactive HiDPI Canvas (rAF-coalesced hover, Retina DPR tracking, legend clicks)
+const canvas = document.querySelector&lt;HTMLCanvasElement&gt;("#chart")!;
+const handle = composite.attachInteractiveCanvas(canvas);
+
+// Zero-dependency client-side SVG / PDF / PNG export &amp; Safari-safe clipboard copy
+downloadSvg(composite, { width: 960, height: 540 }, "telemetry.svg");
+downloadPdf(composite, { width: 960, height: 540 }, "telemetry.pdf");
+await copyChartToClipboard(composite, { width: 960, height: 540 });
+
+// Deterministic cleanup (or use TypeScript `using` via [Symbol.dispose])
+handle.dispose();
+composite.destroy();
+trend.destroy();
+alerts.destroy();</code></pre>
         </article>
     </div>
 

@@ -11,6 +11,7 @@
 
 // SPDX-License-Identifier: Apache-2.0
 
+#include "chartplus/ffi/cp_charts.h"
 #include "chartplus/ffi/cp_config.h"
 #include "chartplus/ffi/cp_render.h"
 #include "chartplus/ffi/cp_status.h"
@@ -26,6 +27,7 @@
 #include <cstdint>
 #include <exception>
 #include <expected>
+#include <memory>
 #include <new>
 #include <optional>
 #include <string>
@@ -48,7 +50,17 @@ struct CpFrameListHandle_T {
     std::optional<std::uint64_t> m_synced_frame_index = std::nullopt;
 };
 
+/// @brief Concrete backing storage for opaque @ref CpChartHandle instances.
+struct CpChartHandle_T {
+    CpChartType m_type = CP_CHART_LINE;
+    std::shared_ptr<chartplus::kernel::IChartBase> m_chart;
+    CpHistogramNormalization m_histogram_norm = CP_HIST_NORM_COUNT;
+};
+
 namespace chartplus::ffi_internal {
+
+/// @brief Clears data on extended chart handles (CP_CHART_HEIKIN_ASHI..CP_CHART_COMPOSITE).
+[[nodiscard]] CpStatus clear_extended_chart(CpChartHandle chart);
 
 /// @brief Maximum UTF-8 byte length accepted for a single C ABI string parameter.
 inline constexpr std::size_t MAX_FFI_STRING_BYTES = 16384U;

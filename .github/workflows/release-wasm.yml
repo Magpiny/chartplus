@@ -45,6 +45,22 @@ jobs:
             -DCHARTPLUS_BUILD_EXAMPLES=OFF
           cmake --build build/wasm --target chartplus_wasm -j$(nproc)
 
+      - name: Setup Node.js & Verify TypeScript Bindings (lint, typecheck, build, Vitest)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: bindings/js/package-lock.json
+
+      - name: Lint, Typecheck, Build & Test bindings/js
+        working-directory: bindings/js
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run build:ts
+          npm test
+
       - name: Package Wasm bundle & SHA-256 manifest
         id: package
         run: |

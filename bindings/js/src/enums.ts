@@ -1,3 +1,4 @@
+// bindings/js/src/enums.ts
 // SPDX-License-Identifier: Apache-2.0
 
 export enum CpStatus {
@@ -83,6 +84,7 @@ export enum CpChartScaleMode {
 export enum CpLiveWindowMode {
     SLIDING_DURATION = 0,
     SLIDING_SAMPLE_COUNT = 1,
+    PAGED_SWEEP = 2,
 }
 
 export enum CpChartType {
@@ -95,6 +97,23 @@ export enum CpChartType {
     PIE = 6,
     HEATMAP = 7,
     HISTOGRAM = 8,
+    HEIKIN_ASHI = 9,
+    RENKO = 10,
+    KAGI = 11,
+    VOLUME_PROFILE = 12,
+    BOX_WHISKER = 13,
+    VIOLIN = 14,
+    BUBBLE = 15,
+    CONTOUR = 16,
+    RADAR = 17,
+    GANTT = 18,
+    ERROR_BAR = 19,
+    HORIZON = 20,
+    WATERFALL = 21,
+    POLAR = 22,
+    SMITH = 23,
+    FUNNEL = 24,
+    COMPOSITE = 25,
 }
 
 export enum CpDecimationAlgorithm {
@@ -136,4 +155,58 @@ export enum CpHistogramNormalization {
     COUNT = 0,
     PROBABILITY = 1,
     DENSITY = 2,
+}
+
+export enum CpExportFormat {
+    SVG = 0,
+    PDF = 1,
+    PNG = 2,
+}
+
+export enum CpSvgTextMode {
+    NATIVE = 0,
+    EMBED_FONT = 1,
+    OUTLINE_PATHS = 2,
+}
+
+export enum CpPdfPageSize {
+    VIEWPORT = 0,
+    A4 = 1,
+    LETTER = 2,
+    CUSTOM_MM = 3,
+}
+
+export enum CpPdfOrientation {
+    AUTO = 0,
+    PORTRAIT = 1,
+    LANDSCAPE = 2,
+}
+
+export enum CpDeflateLevel {
+    STORE_ONLY = 0,
+    FAST = 1,
+    BALANCED = 2,
+}
+
+export enum CpContourRenderMode {
+    FILLED_AND_LINES = 0,
+    FILLED_ONLY = 1,
+    LINES_ONLY = 2,
+}
+
+export enum CpWaterfallStepKind {
+    DELTA = 0,
+    SUBTOTAL = 1,
+    TOTAL = 2,
+}
+
+export enum CpSmithInputMode {
+    NORMALIZED_IMPEDANCE = 0,
+    NORMALIZED_ADMITTANCE = 1,
+    REFLECTION_GAMMA = 2,
+}
+
+export enum CpCompositeYAxis {
+    PRIMARY = 0,
+    SECONDARY = 1,
 }

@@ -69,7 +69,8 @@ declare enum CpChartScaleMode {
 }
 declare enum CpLiveWindowMode {
     SLIDING_DURATION = 0,
-    SLIDING_SAMPLE_COUNT = 1
+    SLIDING_SAMPLE_COUNT = 1,
+    PAGED_SWEEP = 2
 }
 declare enum CpChartType {
     LINE = 0,
@@ -80,7 +81,24 @@ declare enum CpChartType {
     CANDLESTICK = 5,
     PIE = 6,
     HEATMAP = 7,
-    HISTOGRAM = 8
+    HISTOGRAM = 8,
+    HEIKIN_ASHI = 9,
+    RENKO = 10,
+    KAGI = 11,
+    VOLUME_PROFILE = 12,
+    BOX_WHISKER = 13,
+    VIOLIN = 14,
+    BUBBLE = 15,
+    CONTOUR = 16,
+    RADAR = 17,
+    GANTT = 18,
+    ERROR_BAR = 19,
+    HORIZON = 20,
+    WATERFALL = 21,
+    POLAR = 22,
+    SMITH = 23,
+    FUNNEL = 24,
+    COMPOSITE = 25
 }
 declare enum CpDecimationAlgorithm {
     NONE = 0,
@@ -116,45 +134,96 @@ declare enum CpHistogramNormalization {
     PROBABILITY = 1,
     DENSITY = 2
 }
+declare enum CpExportFormat {
+    SVG = 0,
+    PDF = 1,
+    PNG = 2
+}
+declare enum CpSvgTextMode {
+    NATIVE = 0,
+    EMBED_FONT = 1,
+    OUTLINE_PATHS = 2
+}
+declare enum CpPdfPageSize {
+    VIEWPORT = 0,
+    A4 = 1,
+    LETTER = 2,
+    CUSTOM_MM = 3
+}
+declare enum CpPdfOrientation {
+    AUTO = 0,
+    PORTRAIT = 1,
+    LANDSCAPE = 2
+}
+declare enum CpDeflateLevel {
+    STORE_ONLY = 0,
+    FAST = 1,
+    BALANCED = 2
+}
+declare enum CpContourRenderMode {
+    FILLED_AND_LINES = 0,
+    FILLED_ONLY = 1,
+    LINES_ONLY = 2
+}
+declare enum CpWaterfallStepKind {
+    DELTA = 0,
+    SUBTOTAL = 1,
+    TOTAL = 2
+}
+declare enum CpSmithInputMode {
+    NORMALIZED_IMPEDANCE = 0,
+    NORMALIZED_ADMITTANCE = 1,
+    REFLECTION_GAMMA = 2
+}
+declare enum CpCompositeYAxis {
+    PRIMARY = 0,
+    SECONDARY = 1
+}
 
 interface AbiVersion {
-    major: number;
-    minor: number;
-    patch: number;
-    structAbi: number;
+    readonly major: number;
+    readonly minor: number;
+    readonly patch: number;
+    readonly structAbi: number;
 }
 interface ColorRgba {
-    r: number;
-    g: number;
-    b: number;
-    a?: number;
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+    readonly a?: number;
 }
 declare function rgba(r: number, g: number, b: number, a?: number): Required<ColorRgba>;
 declare function hexToRgba(hex: string, alpha?: number): Required<ColorRgba>;
 interface ScreenPoint {
-    x: number;
-    y: number;
+    readonly x: number;
+    readonly y: number;
 }
 interface RectBounds {
-    left: number;
-    top: number;
-    width: number;
-    height: number;
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+}
+interface DataBounds {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
 }
 interface Margins {
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
 }
 interface Viewport {
-    width: number;
-    height: number;
-    margins?: Partial<Margins>;
+    readonly width: number;
+    readonly height: number;
+    readonly margins?: Partial<Margins>;
 }
 interface DataPoint2D {
-    x: number;
-    y: number;
+    readonly x: number;
+    readonly y: number;
 }
 /**
  * Accepts either an array of `{ x, y }` objects or a contiguous interleaved
@@ -162,181 +231,251 @@ interface DataPoint2D {
  */
 type Point2DInput = readonly DataPoint2D[] | Float64Array;
 interface OhlcSample {
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    label?: string;
+    readonly open: number;
+    readonly high: number;
+    readonly low: number;
+    readonly close: number;
+    readonly label?: string;
+}
+interface OhlcVolumeSample {
+    readonly open: number;
+    readonly high: number;
+    readonly low: number;
+    readonly close: number;
+    readonly volume: number;
+}
+interface BubblePoint {
+    readonly x: number;
+    readonly y: number;
+    readonly size: number;
+}
+interface ErrorBarPoint {
+    readonly x: number;
+    readonly y: number;
+    readonly yErrLow: number;
+    readonly yErrHigh: number;
+    readonly xErrLow?: number;
+    readonly xErrHigh?: number;
+}
+interface PolarPoint {
+    readonly angle: number;
+    readonly radius: number;
+}
+interface SmithPoint {
+    readonly realPart: number;
+    readonly imagPart: number;
+}
+interface RadarAxisSpec {
+    readonly label: string;
+    readonly minValue?: number;
+    readonly maxValue?: number;
+}
+interface GanttTaskSpec {
+    readonly label: string;
+    readonly group?: string;
+    readonly start: number;
+    readonly end: number;
+    readonly progress?: number;
+    readonly isMilestone?: boolean;
+    readonly color?: ColorRgba;
+}
+interface WaterfallStepSpec {
+    readonly label: string;
+    readonly value: number;
+    readonly kind?: CpWaterfallStepKind;
+    readonly color?: ColorRgba;
+}
+interface FunnelStageSpec {
+    readonly label: string;
+    readonly value: number;
+    readonly color?: ColorRgba;
 }
 interface Extrusion3DConfig {
-    dimension?: CpRenderDimension;
-    depthPixels?: number;
-    angleDeg?: number;
-    topLightFactor?: number;
-    sideShadeFactor?: number;
+    readonly dimension?: CpRenderDimension;
+    readonly depthPixels?: number;
+    readonly angleDeg?: number;
+    readonly topLightFactor?: number;
+    readonly sideShadeFactor?: number;
 }
 interface AxisScaleConfig {
-    scaleType?: CpScaleType;
-    targetTickCount?: number;
-    snapBoundsToTicks?: boolean;
-    anchorZero?: boolean;
+    readonly scaleType?: CpScaleType;
+    readonly targetTickCount?: number;
+    readonly snapBoundsToTicks?: boolean;
+    readonly anchorZero?: boolean;
 }
 interface LiveStreamConfig {
-    windowMode?: CpLiveWindowMode;
-    windowDuration?: number;
-    windowSampleCount?: number;
-    yHeadroomRatio?: number;
-    includeZeroOrigin?: boolean;
-    adaptiveGridDensity?: boolean;
-    minLabelFontPt?: number;
+    readonly windowMode?: CpLiveWindowMode;
+    readonly windowDuration?: number;
+    readonly windowSampleCount?: number;
+    readonly yHeadroomRatio?: number;
+    readonly includeZeroOrigin?: boolean;
+    readonly adaptiveGridDensity?: boolean;
+    readonly minLabelFontPt?: number;
+    readonly pageAdvanceRatio?: number;
 }
 interface ChartConfig {
-    title?: string;
-    subtitle?: string;
-    xAxisTitle?: string;
-    yAxisTitle?: string;
-    secondaryYAxisTitle?: string;
-    hasSecondaryYAxis?: boolean;
-    showGrid?: boolean;
-    showLegend?: boolean;
-    highlightZeroOrigin?: boolean;
-    scaleMode?: CpChartScaleMode;
-    liveStreamConfig?: LiveStreamConfig;
-    themePreset?: CpThemePreset;
-    projection3d?: Extrusion3DConfig;
-    xAxisConfig?: AxisScaleConfig;
-    yAxisConfig?: AxisScaleConfig;
-    secondaryYAxisConfig?: AxisScaleConfig;
+    readonly title?: string;
+    readonly subtitle?: string;
+    readonly xAxisTitle?: string;
+    readonly yAxisTitle?: string;
+    readonly secondaryYAxisTitle?: string;
+    readonly hasSecondaryYAxis?: boolean;
+    readonly showGrid?: boolean;
+    readonly showLegend?: boolean;
+    readonly highlightZeroOrigin?: boolean;
+    readonly scaleMode?: CpChartScaleMode;
+    readonly liveStreamConfig?: LiveStreamConfig;
+    readonly themePreset?: CpThemePreset;
+    readonly projection3d?: Extrusion3DConfig;
+    readonly xAxisConfig?: AxisScaleConfig;
+    readonly yAxisConfig?: AxisScaleConfig;
+    readonly secondaryYAxisConfig?: AxisScaleConfig;
+}
+interface ExportOptions {
+    readonly scale?: number;
+    readonly dpi?: number;
+    readonly transparentBackground?: boolean;
+    readonly deterministic?: boolean;
+    readonly compressPdf?: boolean;
+    readonly svgResponsive?: boolean;
+    readonly linearAlphaBlend?: boolean;
+    readonly floatPrecision?: number;
+    readonly compression?: CpDeflateLevel;
+    readonly svgTextMode?: CpSvgTextMode;
+    readonly pdfPageSize?: CpPdfPageSize;
+    readonly pdfOrientation?: CpPdfOrientation;
+    readonly pdfMarginMm?: number;
+    readonly pdfCustomWidthMm?: number;
+    readonly pdfCustomHeightMm?: number;
+    readonly maxPixelDim?: number;
+    readonly maxOutputBytes?: number;
+    readonly fontHandle?: number;
+    readonly fontFamily?: string;
+    readonly title?: string;
+    readonly description?: string;
+    readonly author?: string;
 }
 interface HoverOverlay {
-    active: boolean;
-    cursorPos: ScreenPoint;
-    readoutText?: string;
+    readonly active: boolean;
+    readonly cursorPos: ScreenPoint;
+    readonly readoutText?: string;
 }
 interface LegendItemInfo {
-    seriesIdx: number;
-    swatchRect: RectBounds;
-    hitRect: RectBounds;
-    color: Required<ColorRgba>;
-    visible: boolean;
+    readonly seriesIdx: number;
+    readonly swatchRect: RectBounds;
+    readonly hitRect: RectBounds;
+    readonly color: Required<ColorRgba>;
+    readonly visible: boolean;
 }
 interface SeriesSummaryStats {
-    count: number;
-    minY: number;
-    maxY: number;
-    meanY: number;
-    varianceY: number;
-    stdDevY: number;
+    readonly count: number;
+    readonly minY: number;
+    readonly maxY: number;
+    readonly meanY: number;
+    readonly varianceY: number;
+    readonly stdDevY: number;
 }
 interface LineSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    mode?: CpLineSeriesMode;
-    dashStyle?: CpLineDashStyle;
-    lineWidth?: number;
-    showMarkers?: boolean;
-    visible?: boolean;
-    decimation?: CpDecimationAlgorithm;
-    maxRenderPoints?: number;
-    maxRetainedSamples?: number;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly mode?: CpLineSeriesMode;
+    readonly dashStyle?: CpLineDashStyle;
+    readonly lineWidth?: number;
+    readonly showMarkers?: boolean;
+    readonly visible?: boolean;
+    readonly decimation?: CpDecimationAlgorithm;
+    readonly maxRenderPoints?: number;
+    readonly maxRetainedSamples?: number;
 }
 interface LineHitResult {
-    seriesIdx: number;
-    sampleIdx: number;
-    dataPoint: DataPoint2D;
-    screenPoint: ScreenPoint;
-    distanceSq: number;
-}
-interface ResolvedViewport {
-    width: number;
-    height: number;
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
+    readonly seriesIdx: number;
+    readonly sampleIdx: number;
+    readonly dataPoint: DataPoint2D;
+    readonly screenPoint: ScreenPoint;
+    readonly distanceSq: number;
 }
 interface ScatterSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    pointRadius?: number;
-    fillAlpha?: number;
-    showDropStemsIn3d?: boolean;
-    visible?: boolean;
-    decimation?: CpDecimationAlgorithm;
-    maxRenderPoints?: number;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly pointRadius?: number;
+    readonly fillAlpha?: number;
+    readonly showDropStemsIn3d?: boolean;
+    readonly visible?: boolean;
+    readonly decimation?: CpDecimationAlgorithm;
+    readonly maxRenderPoints?: number;
 }
 interface CategoricalSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    visible?: boolean;
-    values: readonly number[] | Float64Array;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+    readonly values: readonly number[] | Float64Array;
 }
 interface BarColumnOptions {
-    stackMode?: CpCategoricalStackMode;
-    categoryFillRatio?: number;
-    groupGapRatio?: number;
-    showCategoryLabels?: boolean;
-    showValueLabels?: boolean;
+    readonly stackMode?: CpCategoricalStackMode;
+    readonly categoryFillRatio?: number;
+    readonly groupGapRatio?: number;
+    readonly showCategoryLabels?: boolean;
+    readonly showValueLabels?: boolean;
 }
 interface ComboLineSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    mode?: CpLineSeriesMode;
-    dashStyle?: CpLineDashStyle;
-    lineWidth?: number;
-    showMarkers?: boolean;
-    useSecondaryYAxis?: boolean;
-    visible?: boolean;
-    values: readonly number[] | Float64Array;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly mode?: CpLineSeriesMode;
+    readonly dashStyle?: CpLineDashStyle;
+    readonly lineWidth?: number;
+    readonly showMarkers?: boolean;
+    readonly useSecondaryYAxis?: boolean;
+    readonly visible?: boolean;
+    readonly values: readonly number[] | Float64Array;
 }
 interface CandlestickOptions {
-    style?: CpCandleStyle;
-    bodyWidthRatio?: number;
-    wickWidthPx?: number;
-    hollowBullish?: boolean;
-    showCategoryLabels?: boolean;
-    bullishColor?: ColorRgba;
-    bearishColor?: ColorRgba;
+    readonly style?: CpCandleStyle;
+    readonly bodyWidthRatio?: number;
+    readonly wickWidthPx?: number;
+    readonly hollowBullish?: boolean;
+    readonly showCategoryLabels?: boolean;
+    readonly bullishColor?: ColorRgba;
+    readonly bearishColor?: ColorRgba;
 }
 interface PieSliceSpec {
-    label?: string;
-    value: number;
-    color?: ColorRgba;
-    exploded?: boolean;
-    visible?: boolean;
+    readonly label?: string;
+    readonly value: number;
+    readonly color?: ColorRgba;
+    readonly exploded?: boolean;
+    readonly visible?: boolean;
 }
 interface PieChartOptions {
-    innerRadiusRatio?: number;
-    startAngleDeg?: number;
-    explodeOffsetPx?: number;
-    extrudeDepthPx?: number;
-    showSliceLabels?: boolean;
-    showPercentages?: boolean;
+    readonly innerRadiusRatio?: number;
+    readonly startAngleDeg?: number;
+    readonly explodeOffsetPx?: number;
+    readonly extrudeDepthPx?: number;
+    readonly showSliceLabels?: boolean;
+    readonly showPercentages?: boolean;
 }
 interface HeatmapOptions {
-    palette?: CpHeatmapPalette;
-    minValue?: number;
-    maxValue?: number;
-    cellGapPx?: number;
-    showAxisLabels?: boolean;
-    showCellValues?: boolean;
-    valuePrecision?: number;
+    readonly palette?: CpHeatmapPalette;
+    readonly minValue?: number;
+    readonly maxValue?: number;
+    readonly cellGapPx?: number;
+    readonly showAxisLabels?: boolean;
+    readonly showCellValues?: boolean;
+    readonly valuePrecision?: number;
 }
 interface HistogramBin {
-    lower: number;
-    upper: number;
-    count: number;
-    normalizedValue: number;
+    readonly lower: number;
+    readonly upper: number;
+    readonly count: number;
+    readonly normalizedValue: number;
 }
 interface HistogramOptions {
-    seriesName?: string;
-    binRule?: CpHistogramBinRule;
-    normalization?: CpHistogramNormalization;
-    fixedBinCount?: number;
-    maxBinCount?: number;
-    binGapPx?: number;
-    color?: ColorRgba;
-    showBinLabels?: boolean;
+    readonly seriesName?: string;
+    readonly binRule?: CpHistogramBinRule;
+    readonly normalization?: CpHistogramNormalization;
+    readonly fixedBinCount?: number;
+    readonly maxBinCount?: number;
+    readonly binGapPx?: number;
+    readonly color?: ColorRgba;
+    readonly showBinLabels?: boolean;
 }
 
 declare class ChartplusError extends Error {
@@ -347,13 +486,13 @@ declare class ChartplusError extends Error {
 }
 
 interface ChartplusWasmExports {
-    HEAP8: Int8Array;
-    HEAPU8: Uint8Array;
-    HEAP16: Int16Array;
-    HEAPU16: Uint16Array;
-    HEAP32: Int32Array;
-    HEAPU32: Uint32Array;
-    HEAPF64: Float64Array;
+    readonly HEAP8: Int8Array;
+    readonly HEAPU8: Uint8Array;
+    readonly HEAP16: Int16Array;
+    readonly HEAPU16: Uint16Array;
+    readonly HEAP32: Int32Array;
+    readonly HEAPU32: Uint32Array;
+    readonly HEAPF64: Float64Array;
     UTF8ToString(ptr: number, maxBytesToRead?: number): string;
     stringToUTF8(str: string, outPtr: number, maxBytesToWrite: number): void;
     lengthBytesUTF8(str: string): number;
@@ -390,6 +529,7 @@ interface ChartplusWasmExports {
     _CpChartSetConfig(chart: number, configPtr: number): number;
     _CpChartSetHoverOverlay(chart: number, overlayPtr: number): number;
     _CpChartClearHoverOverlay(chart: number): number;
+    _CpChartGetPrimaryDataBounds(chart: number, outHasBoundsPtr: number, outBoundsPtr: number): number;
     _CpChartBuildFrame(chart: number, viewportPtr: number, outFrameList: number): number;
     _CpChartComputeLegendItems(chart: number, viewportPtr: number, outItemsPtr: number, itemCap: number, outCountPtr: number): number;
     _CpDecimateLttb(srcPtr: number, srcCount: number, dstPtr: number, dstCap: number, targetCount: number, outWrittenPtr: number): number;
@@ -442,23 +582,297 @@ interface ChartplusWasmExports {
     _CpChartHistogramAppendSamples(chart: number, samplesPtr: number, count: number): number;
     _CpChartHistogramGetBins(chart: number, outBinsPtr: number, binCap: number, outCountPtr: number): number;
     _CpChartClearData(chart: number): number;
+    _CpFontFaceCreateFromMemory(ttfBytesPtr: number, byteLen: number, outFontPtr: number): number;
+    _CpFontFaceDestroy(font: number): void;
+    _CpExportBufferGetData(buffer: number): number;
+    _CpExportBufferGetSize(buffer: number): number;
+    _CpExportBufferDestroy(buffer: number): void;
+    _CpExportFrameToSvg(frame: number, optionsPtr: number, outBufferPtr: number): number;
+    _CpExportFrameToPdf(frame: number, optionsPtr: number, outBufferPtr: number): number;
+    _CpExportFrameToPng(frame: number, optionsPtr: number, outBufferPtr: number): number;
+    _CpPdfDocumentCreate(optionsPtr: number, outDocPtr: number): number;
+    _CpPdfDocumentAddFrame(doc: number, frame: number): number;
+    _CpPdfDocumentFinalize(doc: number, outBufferPtr: number): number;
+    _CpPdfDocumentDestroy(doc: number): void;
+    _CpChartHeikinAshiCreate(configPtr: number, outChartPtr: number): number;
+    _CpChartHeikinAshiSetSamples(chart: number, samplesPtr: number, count: number): number;
+    _CpChartRenkoCreate(configPtr: number, brickSize: number, outChartPtr: number): number;
+    _CpChartRenkoSetPrices(chart: number, pricesPtr: number, count: number): number;
+    _CpChartKagiCreate(configPtr: number, usePercentage: number, reversalValue: number, outChartPtr: number): number;
+    _CpChartKagiSetPrices(chart: number, pricesPtr: number, count: number): number;
+    _CpChartVolumeProfileCreate(configPtr: number, rowCount: number, valueAreaRatio: number, outChartPtr: number): number;
+    _CpChartVolumeProfileSetBars(chart: number, barsPtr: number, count: number): number;
+    _CpChartBoxWhiskerCreate(configPtr: number, notched: number, showOutliers: number, outChartPtr: number): number;
+    _CpWasmBoxWhiskerAddGroup(chart: number, labelPtr: number, samplesPtr: number, count: number, hasColor: number, packedRgba: number): number;
+    _CpChartViolinCreate(configPtr: number, showInnerBox: number, outChartPtr: number): number;
+    _CpWasmViolinAddGroup(chart: number, labelPtr: number, samplesPtr: number, count: number, hasColor: number, packedRgba: number): number;
+    _CpChartBubbleCreate(configPtr: number, minRadiusPx: number, maxRadiusPx: number, outChartPtr: number): number;
+    _CpWasmBubbleAddSeries(chart: number, namePtr: number, pointsPtr: number, count: number, hasColor: number, packedRgba: number, outSeriesIdxPtr: number): number;
+    _CpChartContourCreate(configPtr: number, levelCount: number, renderMode: number, outChartPtr: number): number;
+    _CpChartContourSetUniformGrid(chart: number, rows: number, cols: number, xMin: number, xMax: number, yMin: number, yMax: number, valuesPtr: number, valueCount: number): number;
+    _CpChartErrorBarCreate(configPtr: number, outChartPtr: number): number;
+    _CpWasmErrorBarAddSeries(chart: number, namePtr: number, pointsPtr: number, count: number, connectLine: number, showConfidenceBand: number, hasColor: number, packedRgba: number, outSeriesIdxPtr: number): number;
+    _CpChartHorizonCreate(configPtr: number, bandCount: number, baseline: number, outChartPtr: number): number;
+    _CpChartHorizonAddSeries(chart: number, namePtr: number, pointsPtr: number, count: number, outLaneIdxPtr: number): number;
+    _CpChartRadarCreate(configPtr: number, circleGrid: number, ringCount: number, outChartPtr: number): number;
+    _CpChartRadarSetAxes(chart: number, labelsPtr: number, minValsPtr: number, maxValsPtr: number, count: number): number;
+    _CpWasmRadarAddSeries(chart: number, namePtr: number, valuesPtr: number, count: number, fillArea: number, hasColor: number, packedRgba: number, outSeriesIdxPtr: number): number;
+    _CpChartGanttCreate(configPtr: number, showProgressFill: number, outChartPtr: number): number;
+    _CpWasmGanttAddTask(chart: number, labelPtr: number, groupPtr: number, startVal: number, endVal: number, progress: number, isMilestone: number, hasColor: number, packedRgba: number, outTaskIdxPtr: number): number;
+    _CpChartWaterfallCreate(configPtr: number, showConnectors: number, outChartPtr: number): number;
+    _CpWasmWaterfallAddStep(chart: number, labelPtr: number, value: number, kind: number, hasColor: number, packedRgba: number): number;
+    _CpChartPolarCreate(configPtr: number, useRadians: number, clockwise: number, outChartPtr: number): number;
+    _CpWasmPolarAddSeries(chart: number, namePtr: number, pointsPtr: number, count: number, closeLoop: number, fillArea: number, hasColor: number, packedRgba: number, outSeriesIdxPtr: number): number;
+    _CpChartSmithCreate(configPtr: number, outChartPtr: number): number;
+    _CpWasmSmithAddTrace(chart: number, namePtr: number, inputMode: number, pointsPtr: number, count: number, showMarkers: number, hasColor: number, packedRgba: number, outTraceIdxPtr: number): number;
+    _CpChartFunnelCreate(configPtr: number, stepped: number, outChartPtr: number): number;
+    _CpWasmFunnelAddStage(chart: number, labelPtr: number, value: number, hasColor: number, packedRgba: number): number;
+    _CpChartCompositeCreate(configPtr: number, outChartPtr: number): number;
+    _CpChartCompositeAddLayer(composite: number, layerChart: number, yAxis: number, outLayerIdxPtr: number): number;
+    _CpChartCompositeSetLayerVisible(composite: number, layerIdx: number, visible: number): number;
+    _CpChartCompositeClearLayers(composite: number): number;
     _CpWasmGetAbiVersion(outVersionPtr: number): void;
     _CpWasmDefaultMargins(outMarginsPtr: number): void;
     _CpWasmMakeViewport(w: number, h: number, outViewportPtr: number): void;
     _CpWasmDefaultChartConfig(outConfigPtr: number): void;
+    _CpWasmDefaultExportOptions(outOptionsPtr: number): void;
     _CpWasmHeatmapSamplePalette(palette: number, normalizedT: number, outColorPtr: number): void;
     _CpWasmGetLayoutTableLength(): number;
     _CpWasmGetLayoutTable(outEntriesPtr: number, entryCap: number): number;
 }
+declare const LayoutIdx: {
+    readonly SIZE_PTR: 0;
+    readonly SIZE_SIZE_T: 1;
+    readonly SIZE_ABI_VERSION: 2;
+    readonly SIZE_COLOR_RGBA: 3;
+    readonly SIZE_SCREEN_POINT: 4;
+    readonly SIZE_SCREEN_SEGMENT: 5;
+    readonly SIZE_RECT_BOUNDS: 6;
+    readonly SIZE_MARGINS: 7;
+    readonly SIZE_VIEWPORT: 8;
+    readonly SIZE_DATA_POINT_2D: 9;
+    readonly SIZE_OHLC_SAMPLE: 10;
+    readonly OFF_VP_WIDTH: 11;
+    readonly OFF_VP_HEIGHT: 12;
+    readonly OFF_VP_MARGINS: 13;
+    readonly OFF_OHLC_LABEL: 14;
+    readonly SIZE_DRAW_COMMAND: 15;
+    readonly OFF_CMD_TYPE: 16;
+    readonly OFF_CMD_PAYLOAD: 17;
+    readonly OFF_LINE_SEGMENT: 18;
+    readonly OFF_LINE_STROKE: 19;
+    readonly OFF_RECT_BOUNDS: 20;
+    readonly OFF_RECT_FILL: 21;
+    readonly OFF_RECT_STROKE: 22;
+    readonly OFF_CIRCLE_CENTER: 23;
+    readonly OFF_CIRCLE_RADIUS: 24;
+    readonly OFF_CIRCLE_FILL: 25;
+    readonly OFF_CIRCLE_STROKE: 26;
+    readonly OFF_POLYLINE_OFFSET: 27;
+    readonly OFF_POLYLINE_COUNT: 28;
+    readonly OFF_POLYLINE_STROKE: 29;
+    readonly OFF_POLYGON_OFFSET: 30;
+    readonly OFF_POLYGON_COUNT: 31;
+    readonly OFF_POLYGON_FILL: 32;
+    readonly OFF_POLYGON_STROKE: 33;
+    readonly OFF_ARC_CENTER: 34;
+    readonly OFF_ARC_INNER_R: 35;
+    readonly OFF_ARC_OUTER_R: 36;
+    readonly OFF_ARC_START_RAD: 37;
+    readonly OFF_ARC_SWEEP_RAD: 38;
+    readonly OFF_ARC_FILL: 39;
+    readonly OFF_ARC_STROKE: 40;
+    readonly OFF_TEXT_ANCHOR: 41;
+    readonly OFF_TEXT_OFFSET: 42;
+    readonly OFF_TEXT_LENGTH: 43;
+    readonly OFF_TEXT_FONT_PT: 44;
+    readonly OFF_TEXT_COLOR: 45;
+    readonly OFF_TEXT_ALIGN: 46;
+    readonly OFF_TEXT_BASELINE: 47;
+    readonly OFF_TEXT_ROTATION: 48;
+    readonly OFF_STROKE_COLOR: 49;
+    readonly OFF_STROKE_WIDTH: 50;
+    readonly OFF_STROKE_DASH: 51;
+    readonly SIZE_CHART_CONFIG: 52;
+    readonly OFF_CFG_TITLE: 53;
+    readonly OFF_CFG_SUBTITLE: 54;
+    readonly OFF_CFG_X_TITLE: 55;
+    readonly OFF_CFG_Y_TITLE: 56;
+    readonly OFF_CFG_SEC_Y_TITLE: 57;
+    readonly OFF_CFG_HAS_SEC_Y: 58;
+    readonly OFF_CFG_SHOW_GRID: 59;
+    readonly OFF_CFG_SHOW_LEGEND: 60;
+    readonly OFF_CFG_HIGHLIGHT_ZERO: 61;
+    readonly OFF_CFG_SCALE_MODE: 62;
+    readonly OFF_CFG_LIVE_STREAM: 63;
+    readonly OFF_CFG_THEME: 64;
+    readonly OFF_CFG_PROJ_3D: 65;
+    readonly OFF_CFG_X_AXIS: 66;
+    readonly OFF_CFG_Y_AXIS: 67;
+    readonly OFF_CFG_SEC_Y_AXIS: 68;
+    readonly SIZE_LIVE_STREAM_CFG: 69;
+    readonly SIZE_EXTRUSION_3D_CFG: 70;
+    readonly SIZE_AXIS_SCALE_CFG: 71;
+    readonly OFF_LIVE_MODE: 72;
+    readonly OFF_LIVE_DURATION: 73;
+    readonly OFF_LIVE_SAMPLES: 74;
+    readonly OFF_LIVE_HEADROOM: 75;
+    readonly OFF_LIVE_ZERO: 76;
+    readonly OFF_LIVE_ADAPTIVE: 77;
+    readonly OFF_LIVE_MIN_FONT: 78;
+    readonly OFF_3D_DIM: 79;
+    readonly OFF_3D_DEPTH: 80;
+    readonly OFF_3D_ANGLE: 81;
+    readonly OFF_3D_TOP_LIGHT: 82;
+    readonly OFF_3D_SIDE_SHADE: 83;
+    readonly OFF_AXIS_TYPE: 84;
+    readonly OFF_AXIS_TICKS: 85;
+    readonly OFF_AXIS_SNAP: 86;
+    readonly OFF_AXIS_ANCHOR_ZERO: 87;
+    readonly SIZE_HOVER_OVERLAY: 88;
+    readonly OFF_HOVER_ACTIVE: 89;
+    readonly OFF_HOVER_CURSOR: 90;
+    readonly OFF_HOVER_TEXT: 91;
+    readonly SIZE_LEGEND_ITEM: 92;
+    readonly OFF_LEGEND_IDX: 93;
+    readonly OFF_LEGEND_SWATCH: 94;
+    readonly OFF_LEGEND_HIT: 95;
+    readonly OFF_LEGEND_COLOR: 96;
+    readonly OFF_LEGEND_VISIBLE: 97;
+    readonly SIZE_SUMMARY_STATS: 98;
+    readonly SIZE_LINE_SPEC: 99;
+    readonly SIZE_LINE_HIT: 100;
+    readonly SIZE_SCATTER_SPEC: 101;
+    readonly SIZE_CAT_SPEC: 102;
+    readonly SIZE_BAR_COL_OPTS: 103;
+    readonly SIZE_COMBO_LINE_SPEC: 104;
+    readonly SIZE_CANDLE_OPTS: 105;
+    readonly SIZE_PIE_SLICE_SPEC: 106;
+    readonly SIZE_PIE_OPTS: 107;
+    readonly SIZE_HEATMAP_OPTS: 108;
+    readonly SIZE_HIST_BIN: 109;
+    readonly SIZE_HIST_OPTS: 110;
+    readonly OFF_LINE_MAX_RETAINED: 111;
+    readonly OFF_LINE_HAS_COLOR: 112;
+    readonly OFF_LINE_COLOR: 113;
+    readonly OFF_LINE_MODE: 114;
+    readonly OFF_LINE_DASH: 115;
+    readonly OFF_LINE_WIDTH: 116;
+    readonly OFF_LINE_MARKERS: 117;
+    readonly OFF_LINE_VISIBLE: 118;
+    readonly OFF_LINE_DECIM: 119;
+    readonly OFF_LINE_MAX_PTS: 120;
+    readonly OFF_SCAT_HAS_COLOR: 121;
+    readonly OFF_SCAT_COLOR: 122;
+    readonly OFF_SCAT_RADIUS: 123;
+    readonly OFF_SCAT_ALPHA: 124;
+    readonly OFF_SCAT_STEMS: 125;
+    readonly OFF_SCAT_VISIBLE: 126;
+    readonly OFF_SCAT_DECIM: 127;
+    readonly OFF_SCAT_MAX_PTS: 128;
+    readonly OFF_CAT_HAS_COLOR: 129;
+    readonly OFF_CAT_COLOR: 130;
+    readonly OFF_CAT_VISIBLE: 131;
+    readonly OFF_CAT_VALUES: 132;
+    readonly OFF_CAT_COUNT: 133;
+    readonly OFF_BC_STACK: 134;
+    readonly OFF_BC_FILL_RATIO: 135;
+    readonly OFF_BC_GAP_RATIO: 136;
+    readonly OFF_BC_SHOW_CAT: 137;
+    readonly OFF_BC_SHOW_VAL: 138;
+    readonly OFF_COMBO_HAS_COLOR: 139;
+    readonly OFF_COMBO_COLOR: 140;
+    readonly OFF_COMBO_MODE: 141;
+    readonly OFF_COMBO_DASH: 142;
+    readonly OFF_COMBO_WIDTH: 143;
+    readonly OFF_COMBO_MARKERS: 144;
+    readonly OFF_COMBO_SEC_Y: 145;
+    readonly OFF_COMBO_VISIBLE: 146;
+    readonly OFF_COMBO_VALUES: 147;
+    readonly OFF_COMBO_COUNT: 148;
+    readonly OFF_CND_STYLE: 149;
+    readonly OFF_CND_BODY_RATIO: 150;
+    readonly OFF_CND_WICK_PX: 151;
+    readonly OFF_CND_HOLLOW: 152;
+    readonly OFF_CND_SHOW_CAT: 153;
+    readonly OFF_CND_HAS_BULL: 154;
+    readonly OFF_CND_BULL_COLOR: 155;
+    readonly OFF_CND_HAS_BEAR: 156;
+    readonly OFF_CND_BEAR_COLOR: 157;
+    readonly OFF_PIE_VALUE: 158;
+    readonly OFF_PIE_HAS_COLOR: 159;
+    readonly OFF_PIE_COLOR: 160;
+    readonly OFF_PIE_EXPLODED: 161;
+    readonly OFF_PIE_VISIBLE: 162;
+    readonly OFF_PIE_INNER_RATIO: 163;
+    readonly OFF_PIE_START_DEG: 164;
+    readonly OFF_PIE_EXPLODE_PX: 165;
+    readonly OFF_PIE_EXTRUDE_PX: 166;
+    readonly OFF_PIE_SHOW_LABELS: 167;
+    readonly OFF_PIE_SHOW_PCT: 168;
+    readonly OFF_HM_PALETTE: 169;
+    readonly OFF_HM_HAS_MIN: 170;
+    readonly OFF_HM_MIN_VAL: 171;
+    readonly OFF_HM_HAS_MAX: 172;
+    readonly OFF_HM_MAX_VAL: 173;
+    readonly OFF_HM_GAP_PX: 174;
+    readonly OFF_HM_SHOW_AXIS: 175;
+    readonly OFF_HM_SHOW_CELL: 176;
+    readonly OFF_HM_PRECISION: 177;
+    readonly OFF_HIST_NAME: 178;
+    readonly OFF_HIST_RULE: 179;
+    readonly OFF_HIST_NORM: 180;
+    readonly OFF_HIST_FIXED_CNT: 181;
+    readonly OFF_HIST_MAX_CNT: 182;
+    readonly OFF_HIST_GAP_PX: 183;
+    readonly OFF_HIST_HAS_COLOR: 184;
+    readonly OFF_HIST_COLOR: 185;
+    readonly OFF_HIST_SHOW_LABELS: 186;
+    readonly OFF_BIN_UPPER: 187;
+    readonly OFF_BIN_COUNT: 188;
+    readonly OFF_BIN_NORM_VAL: 189;
+    readonly OFF_LIVE_PAGE_ADVANCE: 190;
+    readonly SIZE_DATA_BOUNDS: 191;
+    readonly SIZE_EXPORT_OPTIONS: 192;
+    readonly OFF_EXP_SCALE: 193;
+    readonly OFF_EXP_DPI: 194;
+    readonly OFF_EXP_TRANSPARENT: 195;
+    readonly OFF_EXP_DETERMINISTIC: 196;
+    readonly OFF_EXP_COMPRESS_PDF: 197;
+    readonly OFF_EXP_SVG_RESPONSIVE: 198;
+    readonly OFF_EXP_LINEAR_ALPHA: 199;
+    readonly OFF_EXP_PRECISION: 200;
+    readonly OFF_EXP_COMPRESSION: 201;
+    readonly OFF_EXP_SVG_TEXT_MODE: 202;
+    readonly OFF_EXP_PDF_PAGE_SIZE: 203;
+    readonly OFF_EXP_PDF_ORIENT: 204;
+    readonly OFF_EXP_PDF_MARGIN_MM: 205;
+    readonly OFF_EXP_PDF_CUSTOM_W: 206;
+    readonly OFF_EXP_PDF_CUSTOM_H: 207;
+    readonly OFF_EXP_MAX_PIXEL_DIM: 208;
+    readonly OFF_EXP_MAX_OUTPUT_BYTES: 209;
+    readonly OFF_EXP_FONT: 210;
+    readonly OFF_EXP_FONT_FAMILY: 211;
+    readonly OFF_EXP_TITLE: 212;
+    readonly OFF_EXP_DESCRIPTION: 213;
+    readonly OFF_EXP_AUTHOR: 214;
+    readonly SIZE_OHLC_VOLUME_SAMPLE: 215;
+    readonly SIZE_BUBBLE_POINT: 216;
+    readonly SIZE_ERROR_BAR_POINT: 217;
+    readonly SIZE_POLAR_POINT: 218;
+    readonly SIZE_SMITH_POINT: 219;
+};
+declare function packRgba(color?: ColorRgba): number;
 declare class ChartplusRuntime {
     readonly exports: ChartplusWasmExports;
     readonly layout: Uint32Array;
     private scratchPtr;
     private scratchCap;
     private scratchOffset;
-    private retiredScratchPtrs;
+    private readonly retiredScratchPtrs;
     constructor(exports: ChartplusWasmExports);
     destroy(): void;
+    [Symbol.dispose](): void;
     withScratch<T>(fn: (arena: ScratchArena) => T): T;
     allocScratch(bytes: number, align?: number): number;
     checkStatus(status: number, context?: string): void;
@@ -473,6 +887,7 @@ declare class ChartplusRuntime {
     };
     writeRgba(ptr: number, color: ColorRgba): void;
     writeChartConfig(arena: ScratchArena, config?: ChartConfig): number;
+    writeExportOptions(arena: ScratchArena, options?: ExportOptions): number;
 }
 declare class ScratchArena {
     private readonly rt;
@@ -503,14 +918,23 @@ type WasmModuleFactory = (moduleOverrides?: Record<string, unknown>) => Promise<
 declare function initChartplus(options?: WasmModuleFactory | Record<string, unknown>): Promise<ChartplusRuntime>;
 
 interface FrameBufferView {
-    commandsPtr: number;
-    commandCount: number;
-    pointArenaPtr: number;
-    pointCount: number;
-    textArenaPtr: number;
-    textByteLength: number;
-    frameIndex: number;
+    readonly commandsPtr: number;
+    readonly commandCount: number;
+    readonly pointArenaPtr: number;
+    readonly pointCount: number;
+    readonly textArenaPtr: number;
+    readonly textByteLength: number;
+    readonly frameIndex: number;
 }
+interface SafeViewport {
+    readonly width: number;
+    readonly height: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+}
+declare function resolveSafeViewport(runtime: ChartplusRuntime, viewport: Viewport): SafeViewport;
 declare class FrameList {
     readonly runtime: ChartplusRuntime;
     private handle;
@@ -521,31 +945,63 @@ declare class FrameList {
     getBufferView(): FrameBufferView;
     get commandStrideBytes(): number;
     destroy(): void;
+    [Symbol.dispose](): void;
 }
 
+type RenderableCanvas = HTMLCanvasElement | OffscreenCanvas;
+type Canvas2DContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 declare class Canvas2DRenderer {
     readonly runtime: ChartplusRuntime;
     private readonly textDecoder;
+    private readonly colorCache;
+    private cachedBuffer;
+    private cachedView;
+    private readonly offCmdPayload;
+    private readonly offLineStroke;
+    private readonly offRectFill;
+    private readonly offRectStroke;
+    private readonly offCircleRadius;
+    private readonly offCircleFill;
+    private readonly offCircleStroke;
+    private readonly offPolyCount;
+    private readonly offPolyStroke;
+    private readonly offPolygonCount;
+    private readonly offPolygonFill;
+    private readonly offPolygonStroke;
+    private readonly offArcInnerR;
+    private readonly offArcOuterR;
+    private readonly offArcStartRad;
+    private readonly offArcSweepRad;
+    private readonly offArcFill;
+    private readonly offArcStroke;
+    private readonly offTextOffset;
+    private readonly offTextLength;
+    private readonly offTextFontPt;
+    private readonly offTextColor;
+    private readonly offTextAlign;
+    private readonly offTextBaseline;
+    private readonly offTextRotation;
+    private readonly offStrokeWidth;
+    private readonly offStrokeDash;
     constructor(runtime: ChartplusRuntime);
-    syncCanvasSize(canvas: HTMLCanvasElement): {
+    syncCanvasSize(canvas: RenderableCanvas, dprOverride?: number): {
         width: number;
         height: number;
     };
-    renderFrameList(canvas: HTMLCanvasElement, frameList: FrameList, cssWidth?: number, cssHeight?: number): void;
+    renderFrameList(canvas: RenderableCanvas, frameList: FrameList, cssWidth?: number, cssHeight?: number, dprOverride?: number): void;
+    private getDataView;
     private traceVertices;
-    private applyFill;
-    private applyStroke;
     private readRgba;
     private mapTextAlign;
     private mapTextBaseline;
 }
 
 interface InteractiveCanvasOptions {
-    enableHover?: boolean;
-    enableLegendToggle?: boolean;
-    formatHoverReadout?: (cursor: ScreenPoint) => string | undefined;
-    onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
-    onAfterRender?: () => void;
+    readonly enableHover?: boolean;
+    readonly enableLegendToggle?: boolean;
+    readonly formatHoverReadout?: (cursor: ScreenPoint) => string | undefined;
+    readonly onLegendClick?: (seriesIdx: number, nextVisible: boolean) => void;
+    readonly onAfterRender?: () => void;
 }
 interface InteractiveCanvasHandle {
     rerender(): void;
@@ -562,13 +1018,18 @@ declare abstract class ChartBase {
     setConfig(config: ChartConfig): this;
     setHoverOverlay(overlay: HoverOverlay): this;
     clearHoverOverlay(): this;
+    getPrimaryDataBounds(): DataBounds | null;
     clearData(): this;
     protected ensureOwnedFrameList(viewport: Viewport): FrameList;
     protected ensureOwnedRenderer(): Canvas2DRenderer;
     buildFrame(viewport: Viewport, targetFrameList?: FrameList): FrameList;
+    exportSvg(viewport: Viewport, options?: ExportOptions): string;
+    exportPdf(viewport: Viewport, options?: ExportOptions): Uint8Array;
+    exportPng(viewport: Viewport, options?: ExportOptions): Uint8Array;
     computeLegendItems(viewport: Viewport): LegendItemInfo[];
     attachInteractiveCanvas(canvas: HTMLCanvasElement, options?: InteractiveCanvasOptions): InteractiveCanvasHandle;
     destroy(): void;
+    [Symbol.dispose](): void;
 }
 
 declare class LineChart extends ChartBase {
@@ -643,17 +1104,6 @@ declare class HistogramChart extends ChartBase {
     appendSamples(samples: readonly number[] | Float64Array): this;
     getBins(maxBins?: number): HistogramBin[];
 }
-declare class LiveTelemetryChart extends LineChart {
-    private readonly queue;
-    private readonly seriesIdx;
-    private drainScratch;
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, seriesSpec?: LineSeriesSpec, queueCapacity?: number);
-    get telemetryQueue(): SpscTelemetryQueue;
-    get streamSeriesIndex(): number;
-    pushSample(x: number, y: number): boolean;
-    flushQueue(maxBatch?: number): number;
-    destroy(): void;
-}
 
 declare class SpscTelemetryQueue {
     readonly runtime: ChartplusRuntime;
@@ -667,6 +1117,7 @@ declare class SpscTelemetryQueue {
     get writeAvailable(): number;
     reset(): void;
     destroy(): void;
+    [Symbol.dispose](): void;
 }
 declare class RingBuffer {
     readonly runtime: ChartplusRuntime;
@@ -679,10 +1130,141 @@ declare class RingBuffer {
     get capacity(): number;
     clear(): void;
     destroy(): void;
+    [Symbol.dispose](): void;
+}
+declare class LiveTelemetryChart extends LineChart {
+    private readonly queue;
+    private readonly seriesIdx;
+    private drainScratch;
+    constructor(runtime: ChartplusRuntime, config: ChartConfig, seriesSpec?: LineSeriesSpec, queueCapacity?: number);
+    pushSample(x: number, y: number): boolean;
+    flushQueue(maxBatch?: number): number;
+    destroy(): void;
 }
 
 declare function decimateLttb(runtime: ChartplusRuntime, points: Point2DInput, targetCount: number): Float64Array;
 declare function decimateMinMax(runtime: ChartplusRuntime, points: Point2DInput, bucketCount: number): Float64Array;
 declare function computeSeriesStats(runtime: ChartplusRuntime, points: Point2DInput): SeriesSummaryStats;
 
-export { type AbiVersion, type AxisScaleConfig, BarChart, type BarColumnOptions, CandlestickChart, type CandlestickOptions, Canvas2DRenderer, type CategoricalSeriesSpec, ChartBase, type ChartConfig, ChartplusError, ChartplusRuntime, type ChartplusWasmExports, type ColorRgba, ColumnChart, ComboChart, type ComboLineSeriesSpec, CpCandleStyle, CpCategoricalStackMode, CpChartScaleMode, CpChartType, CpDecimationAlgorithm, CpDrawCommandType, CpFillMode, CpHeatmapPalette, CpHistogramBinRule, CpHistogramNormalization, CpLineDashStyle, CpLineSeriesMode, CpLiveWindowMode, CpOverflowPolicy, CpRenderDimension, CpScaleType, CpStatus, CpTextAlign, CpTextBaseline, CpThemePreset, type DataPoint2D, type Extrusion3DConfig, type FrameBufferView, FrameList, HeatmapChart, type HeatmapOptions, type HistogramBin, HistogramChart, type HistogramOptions, type HoverOverlay, type InteractiveCanvasHandle, type InteractiveCanvasOptions, type LegendItemInfo, LineChart, type LineHitResult, type LineSeriesSpec, type LiveStreamConfig, LiveTelemetryChart, type Margins, type OhlcSample, PieChart, type PieChartOptions, type PieSliceSpec, type Point2DInput, type RectBounds, type ResolvedViewport, RingBuffer, ScatterChart, type ScatterSeriesSpec, ScratchArena, type ScreenPoint, type SeriesSummaryStats, SpscTelemetryQueue, RingBuffer as TelemetryRingBuffer, type Viewport, type WasmModuleFactory, computeSeriesStats, decimateLttb, decimateMinMax, hexToRgba, initChartplus, rgba };
+declare class FontFace {
+    readonly runtime: ChartplusRuntime;
+    private handle;
+    private constructor();
+    static fromBytes(runtime: ChartplusRuntime, ttfBytes: Uint8Array): FontFace;
+    get rawHandle(): number;
+    destroy(): void;
+    [Symbol.dispose](): void;
+}
+declare function exportFrameToSvg(frame: FrameList, options?: ExportOptions): string;
+declare function exportFrameToPdf(frame: FrameList, options?: ExportOptions): Uint8Array;
+declare function exportFrameToPng(frame: FrameList, options?: ExportOptions): Uint8Array;
+declare class PdfDocument {
+    readonly runtime: ChartplusRuntime;
+    private handle;
+    constructor(runtime: ChartplusRuntime, options?: ExportOptions);
+    get rawHandle(): number;
+    addFrame(frame: FrameList): this;
+    finalize(): Uint8Array;
+    destroy(): void;
+    [Symbol.dispose](): void;
+}
+
+declare function downloadSvg(chart: ChartBase, viewport: Viewport, filename?: string, options?: ExportOptions): void;
+declare function downloadPdf(chart: ChartBase, viewport: Viewport, filename?: string, options?: ExportOptions): void;
+declare function downloadPng(chart: ChartBase, viewport: Viewport, filename?: string, options?: ExportOptions): void;
+/**
+ * Copies a rendered chart PNG to the system clipboard using Safari-safe
+ * synchronous `ClipboardItem` construction (passing a `Promise<Blob>` inside
+ * the user gesture). Falls back to copying SVG markup as text if image
+ * clipboard writes are unavailable.
+ */
+declare function copyChartToClipboard(chart: ChartBase, viewport: Viewport, options?: ExportOptions): Promise<"png" | "svg">;
+
+declare class HeikinAshiChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig);
+    setSamples(samples: readonly OhlcSample[]): this;
+}
+declare class RenkoChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, brickSize?: number);
+    setPrices(prices: readonly number[] | Float64Array): this;
+}
+declare class KagiChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, usePercentage?: boolean, reversalValue?: number);
+    setPrices(prices: readonly number[] | Float64Array): this;
+}
+declare class VolumeProfileChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, rowCount?: number, valueAreaRatio?: number);
+    setBars(bars: readonly OhlcVolumeSample[]): this;
+}
+declare class BoxWhiskerChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, notched?: boolean, showOutliers?: boolean);
+    addGroup(label: string, samples: readonly number[] | Float64Array, color?: ColorRgba): this;
+}
+declare class ViolinChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, showInnerBox?: boolean);
+    addGroup(label: string, samples: readonly number[] | Float64Array, color?: ColorRgba): this;
+}
+declare class BubbleChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, minRadiusPx?: number, maxRadiusPx?: number);
+    addSeries(name: string, points: readonly BubblePoint[], color?: ColorRgba): number;
+}
+declare class ContourChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, levelCount?: number, renderMode?: CpContourRenderMode);
+    setUniformGrid(rows: number, cols: number, xMin: number, xMax: number, yMin: number, yMax: number, rowMajorValues: readonly number[] | Float64Array): this;
+}
+declare class ErrorBarChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig);
+    addSeries(name: string, points: readonly ErrorBarPoint[], options?: {
+        readonly connectLine?: boolean;
+        readonly showConfidenceBand?: boolean;
+        readonly color?: ColorRgba;
+    }): number;
+}
+declare class HorizonChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, bandCount?: number, baseline?: number);
+    addSeries(name: string, points: Point2DInput): number;
+}
+declare class RadarChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, circleGrid?: boolean, ringCount?: number);
+    setAxes(axes: readonly RadarAxisSpec[]): this;
+    addSeries(name: string, values: readonly number[] | Float64Array, options?: {
+        readonly fillArea?: boolean;
+        readonly color?: ColorRgba;
+    }): number;
+}
+declare class GanttChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, showProgressFill?: boolean);
+    addTask(task: GanttTaskSpec): number;
+}
+declare class WaterfallChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, showConnectors?: boolean);
+    addStep(step: WaterfallStepSpec): this;
+}
+declare class PolarChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, useRadians?: boolean, clockwise?: boolean);
+    addSeries(name: string, points: readonly PolarPoint[], options?: {
+        readonly closeLoop?: boolean;
+        readonly fillArea?: boolean;
+        readonly color?: ColorRgba;
+    }): number;
+}
+declare class SmithChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig);
+    addTrace(name: string, points: readonly SmithPoint[], options?: {
+        readonly inputMode?: CpSmithInputMode;
+        readonly showMarkers?: boolean;
+        readonly color?: ColorRgba;
+    }): number;
+}
+declare class FunnelChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig, stepped?: boolean);
+    addStage(stage: FunnelStageSpec): this;
+}
+declare class CompositeChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: ChartConfig);
+    addLayer(layerChart: ChartBase, yAxis?: CpCompositeYAxis): number;
+    setLayerVisible(layerIdx: number, visible: boolean): this;
+    clearLayers(): this;
+}
+
+export { type AbiVersion, type AxisScaleConfig, BarChart, type BarColumnOptions, BoxWhiskerChart, BubbleChart, type BubblePoint, CandlestickChart, type CandlestickOptions, type Canvas2DContext, Canvas2DRenderer, type CategoricalSeriesSpec, ChartBase, type ChartConfig, ChartplusError, ChartplusRuntime, type ChartplusWasmExports, type ColorRgba, ColumnChart, ComboChart, type ComboLineSeriesSpec, CompositeChart, ContourChart, CpCandleStyle, CpCategoricalStackMode, CpChartScaleMode, CpChartType, CpCompositeYAxis, CpContourRenderMode, CpDecimationAlgorithm, CpDeflateLevel, CpDrawCommandType, CpExportFormat, CpFillMode, CpHeatmapPalette, CpHistogramBinRule, CpHistogramNormalization, CpLineDashStyle, CpLineSeriesMode, CpLiveWindowMode, CpOverflowPolicy, CpPdfOrientation, CpPdfPageSize, CpRenderDimension, CpScaleType, CpSmithInputMode, CpStatus, CpSvgTextMode, CpTextAlign, CpTextBaseline, CpThemePreset, CpWaterfallStepKind, type DataBounds, type DataPoint2D, ErrorBarChart, type ErrorBarPoint, type ExportOptions, type Extrusion3DConfig, FontFace, type FrameBufferView, FrameList, FunnelChart, type FunnelStageSpec, GanttChart, type GanttTaskSpec, HeatmapChart, type HeatmapOptions, HeikinAshiChart, type HistogramBin, HistogramChart, type HistogramOptions, HorizonChart, type HoverOverlay, type InteractiveCanvasHandle, type InteractiveCanvasOptions, KagiChart, LayoutIdx, type LegendItemInfo, LineChart, type LineHitResult, type LineSeriesSpec, type LiveStreamConfig, LiveTelemetryChart, type Margins, type OhlcSample, type OhlcVolumeSample, PdfDocument, PieChart, type PieChartOptions, type PieSliceSpec, type Point2DInput, PolarChart, type PolarPoint, type RadarAxisSpec, RadarChart, type RectBounds, type RenderableCanvas, RenkoChart, RingBuffer, type SafeViewport, ScatterChart, type ScatterSeriesSpec, ScratchArena, type ScreenPoint, type SeriesSummaryStats, SmithChart, type SmithPoint, SpscTelemetryQueue, RingBuffer as TelemetryRingBuffer, type Viewport, ViolinChart, VolumeProfileChart, type WasmModuleFactory, WaterfallChart, type WaterfallStepSpec, computeSeriesStats, copyChartToClipboard, decimateLttb, decimateMinMax, downloadPdf, downloadPng, downloadSvg, exportFrameToPdf, exportFrameToPng, exportFrameToSvg, hexToRgba, initChartplus, packRgba, resolveSafeViewport, rgba };

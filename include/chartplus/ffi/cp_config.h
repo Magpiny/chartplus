@@ -96,6 +96,9 @@ typedef enum CpLiveWindowMode {
     /** Trailing N most recent samples across visible series. */
     CP_LIVE_WINDOW_SLIDING_SAMPLE_COUNT = 1,
 
+    /** Stationary oscilloscope/ICU-style page sweep advancing in discrete steps. */
+    CP_LIVE_WINDOW_PAGED_SWEEP = 2,
+
     CP_LIVE_WINDOW_MAX_ENUM = 0x7FFFFFFF
 } CpLiveWindowMode;
 
@@ -124,13 +127,15 @@ typedef struct CpAxisScaleConfig {
  * @brief Live streaming sliding X-window and adaptive grid scaling parameters.
  */
 typedef struct CpLiveStreamConfig {
-    CpLiveWindowMode m_window_mode; /**< Duration-based or sample-count-based X window. */
-    double m_window_duration;       /**< Trailing X span when using `SLIDING_DURATION`. */
-    size_t m_window_sample_count;   /**< Trailing sample count when using `SLIDING_SAMPLE_COUNT`. */
-    double m_y_headroom_ratio;      /**< Fractional vertical padding above/below Y extremes. */
-    bool m_include_zero_origin;     /**< Keeps `y = 0` visible inside the session envelope. */
-    bool m_adaptive_grid_density;   /**< Scales grid ticks and font sizes with stream density. */
-    double m_min_label_font_pt;     /**< Minimum axis label font size floor in points. */
+    CpLiveWindowMode m_window_mode; /**< Duration, sample-count, or paged-sweep X window. */
+    double m_window_duration; /**< Trailing X span when using `SLIDING_DURATION`/`PAGED_SWEEP`. */
+    size_t m_window_sample_count; /**< Trailing sample count when using `SLIDING_SAMPLE_COUNT`. */
+    double m_y_headroom_ratio;    /**< Fractional vertical padding above/below Y extremes. */
+    bool m_include_zero_origin;   /**< Keeps `y = 0` visible inside the session envelope. */
+    bool m_adaptive_grid_density; /**< Scales grid ticks and font sizes with stream density. */
+    double m_min_label_font_pt;   /**< Minimum axis label font size floor in points. */
+    double m_page_advance_ratio;  /**< Fraction of window to advance per page in `PAGED_SWEEP`
+                                     (0..1]. */
 } CpLiveStreamConfig;
 
 /**

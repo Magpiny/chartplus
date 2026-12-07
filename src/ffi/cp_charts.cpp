@@ -60,13 +60,6 @@ static_assert(
         std::is_trivially_copyable_v<chartplus::ds::DataPoint2D>,
     "DataPoint2D must be standard-layout and trivially copyable for zero-copy FFI spans.");
 
-/// @brief Concrete backing storage for opaque @ref CpChartHandle instances.
-struct CpChartHandle_T {
-    CpChartType m_type = CP_CHART_LINE;
-    std::unique_ptr<chartplus::kernel::IChartBase> m_chart;
-    CpHistogramNormalization m_histogram_norm = CP_HIST_NORM_COUNT;
-};
-
 namespace {
 template<typename ChartT, typename ClearFn>
 [[nodiscard]] CpStatus clear_chart_as(CpChartHandle chart, ClearFn clear_fn) {
@@ -810,6 +803,27 @@ CpStatus CpChartSetHoverOverlay(CpChartHandle chart, const CpHoverOverlay *overl
     });
 }
 
+CpStatus CpChartGetPrimaryDataBounds(CpChartHandle chart,
+                                     bool *out_has_bounds,
+                                     CpDataBounds *out_bounds) {
+    return chartplus::ffi_internal::guard_ffi_call([&]() -> CpStatus {
+        if (chart == nullptr || chart->m_chart == nullptr || out_has_bounds == nullptr ||
+            out_bounds == nullptr) {
+            return chartplus::ffi_internal::record_error(
+                CP_STATUS_NULL_POINTER, "chart, out_has_bounds, and out_bounds must not be NULL.");
+        }
+        const auto BOUNDS = chart->m_chart->GetPrimaryDataBounds();
+        if (BOUNDS.has_value()) {
+            *out_has_bounds = true;
+            *out_bounds = chartplus::ffi_internal::to_c_data_bounds(*BOUNDS);
+        } else {
+            *out_has_bounds = false;
+            *out_bounds = CpDataBounds{};
+        }
+        return CP_STATUS_OK;
+    });
+}
+
 CpStatus CpChartClearHoverOverlay(CpChartHandle chart) {
     return chartplus::ffi_internal::guard_ffi_call([&]() -> CpStatus {
         if (chart == nullptr || chart->m_chart == nullptr) {
@@ -1434,12 +1448,7 @@ CpStatus CpChartCategoricalSetCategories(CpChartHandle chart,
                 return CP_STATUS_OK;
             }
             case CP_CHART_LINE:
-            case CP_CHART_SCATTER:
-            case CP_CHART_CANDLESTICK:
-            case CP_CHART_PIE:
-            case CP_CHART_HEATMAP:
-            case CP_CHART_HISTOGRAM:
-            case CP_CHART_MAX_ENUM:
+            default:
                 break;
         }
         return chartplus::ffi_internal::record_error(
@@ -2329,6 +2338,24 @@ CpStatus CpChartClearData(CpChartHandle chart) {
                 return clear_chart_as<chartplus::kernel::ChartHistogram>(chart, [](auto &hist) {
                     hist.ClearSamples();
                 });
+            case CP_CHART_HEIKIN_ASHI:
+            case CP_CHART_RENKO:
+            case CP_CHART_KAGI:
+            case CP_CHART_VOLUME_PROFILE:
+            case CP_CHART_BOX_WHISKER:
+            case CP_CHART_VIOLIN:
+            case CP_CHART_BUBBLE:
+            case CP_CHART_CONTOUR:
+            case CP_CHART_RADAR:
+            case CP_CHART_GANTT:
+            case CP_CHART_ERROR_BAR:
+            case CP_CHART_HORIZON:
+            case CP_CHART_WATERFALL:
+            case CP_CHART_POLAR:
+            case CP_CHART_SMITH:
+            case CP_CHART_FUNNEL:
+            case CP_CHART_COMPOSITE:
+                return chartplus::ffi_internal::clear_extended_chart(chart);
             case CP_CHART_MAX_ENUM:
                 break;
         }

@@ -88,3 +88,7 @@ bindings/python/.venv/
 bindings/wasm/*.wasm
 bindings/wasm/*.js
 bindings/wasm/*.worker.js
+node_modules/
+**/node_modules/
+.vite/
+.vitest-cache/

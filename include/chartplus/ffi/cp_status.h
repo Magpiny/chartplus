@@ -48,7 +48,7 @@ CP_EXTERN_C_BEGIN
 enum {
     CP_ABI_VERSION_MAJOR = 0, /**< Major version (incremented on breaking ABI changes). */
     CP_ABI_VERSION_MINOR = 1, /**< Minor version (incremented on additive ABI features). */
-    CP_ABI_VERSION_PATCH = 0  /**< Patch version (incremented on bug-fix releases). */
+    CP_ABI_VERSION_PATCH = 8  /**< Patch version (incremented on bug-fix releases). */
 };
 
 /**

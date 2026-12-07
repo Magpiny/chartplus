@@ -60,15 +60,32 @@ CP_DEFINE_HANDLE(CpChartHandle);
  * @brief Identifies the concrete chart kernel held inside a @ref CpChartHandle.
  */
 typedef enum CpChartType {
-    CP_CHART_LINE = 0,        /**< @ref chartplus::kernel::ChartLine (Line & Area). */
-    CP_CHART_SCATTER = 1,     /**< @ref chartplus::kernel::ScatterChart. */
-    CP_CHART_COLUMN = 2,      /**< @ref chartplus::kernel::ChartColumnGraph. */
-    CP_CHART_BAR = 3,         /**< @ref chartplus::kernel::ChartBarGraph. */
-    CP_CHART_COMBO = 4,       /**< @ref chartplus::kernel::ChartCombo. */
-    CP_CHART_CANDLESTICK = 5, /**< @ref chartplus::kernel::ChartCandlestick. */
-    CP_CHART_PIE = 6,         /**< @ref chartplus::kernel::ChartPie. */
-    CP_CHART_HEATMAP = 7,     /**< @ref chartplus::kernel::ChartHeatmap. */
-    CP_CHART_HISTOGRAM = 8,   /**< @ref chartplus::kernel::ChartHistogram. */
+    CP_CHART_LINE = 0,            /**< @ref chartplus::kernel::ChartLine (Line & Area). */
+    CP_CHART_SCATTER = 1,         /**< @ref chartplus::kernel::ChartScatter. */
+    CP_CHART_COLUMN = 2,          /**< @ref chartplus::kernel::ChartColumnGraph. */
+    CP_CHART_BAR = 3,             /**< @ref chartplus::kernel::ChartBarGraph. */
+    CP_CHART_COMBO = 4,           /**< @ref chartplus::kernel::ChartCombo. */
+    CP_CHART_CANDLESTICK = 5,     /**< @ref chartplus::kernel::ChartCandlestick. */
+    CP_CHART_PIE = 6,             /**< @ref chartplus::kernel::ChartPie. */
+    CP_CHART_HEATMAP = 7,         /**< @ref chartplus::kernel::ChartHeatmap. */
+    CP_CHART_HISTOGRAM = 8,       /**< @ref chartplus::kernel::ChartHistogram. */
+    CP_CHART_HEIKIN_ASHI = 9,     /**< @ref chartplus::kernel::ChartHeikinAshi. */
+    CP_CHART_RENKO = 10,          /**< @ref chartplus::kernel::ChartRenko. */
+    CP_CHART_KAGI = 11,           /**< @ref chartplus::kernel::ChartKagi. */
+    CP_CHART_VOLUME_PROFILE = 12, /**< @ref chartplus::kernel::ChartVolumeProfile. */
+    CP_CHART_BOX_WHISKER = 13,    /**< @ref chartplus::kernel::ChartBoxWhisker. */
+    CP_CHART_VIOLIN = 14,         /**< @ref chartplus::kernel::ChartViolin. */
+    CP_CHART_BUBBLE = 15,         /**< @ref chartplus::kernel::ChartBubble. */
+    CP_CHART_CONTOUR = 16,        /**< @ref chartplus::kernel::ChartContour. */
+    CP_CHART_RADAR = 17,          /**< @ref chartplus::kernel::ChartRadar. */
+    CP_CHART_GANTT = 18,          /**< @ref chartplus::kernel::ChartGantt. */
+    CP_CHART_ERROR_BAR = 19,      /**< @ref chartplus::kernel::ChartErrorBar. */
+    CP_CHART_HORIZON = 20,        /**< @ref chartplus::kernel::ChartHorizon. */
+    CP_CHART_WATERFALL = 21,      /**< @ref chartplus::kernel::ChartWaterfall. */
+    CP_CHART_POLAR = 22,          /**< @ref chartplus::kernel::ChartPolar. */
+    CP_CHART_SMITH = 23,          /**< @ref chartplus::kernel::ChartSmith. */
+    CP_CHART_FUNNEL = 24,         /**< @ref chartplus::kernel::ChartFunnel. */
+    CP_CHART_COMPOSITE = 25,      /**< @ref chartplus::kernel::ChartComposite. */
     CP_CHART_MAX_ENUM = 0x7FFFFFFF
 } CpChartType;
 
@@ -109,6 +126,13 @@ CP_API CpStatus CP_CALL CpChartSetConfig(CpChartHandle chart, const CpChartConfi
  * @return @ref CP_STATUS_OK on success, or @ref CP_STATUS_NULL_POINTER.
  */
 CP_API CpStatus CP_CALL CpChartSetHoverOverlay(CpChartHandle chart, const CpHoverOverlay *overlay);
+
+/**
+ * @brief Queries the primary data bounds computed by a chart (if available).
+ */
+CP_API CpStatus CP_CALL CpChartGetPrimaryDataBounds(CpChartHandle chart,
+                                                    bool *out_has_bounds,
+                                                    CpDataBounds *out_bounds);
 
 /**
  * @brief Deactivates the interactive hover crosshair overlay.

@@ -5,54 +5,83 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import {
     BarChart,
+    BoxWhiskerChart,
+    BubbleChart,
     CandlestickChart,
     ColumnChart,
     ComboChart,
+    CompositeChart,
+    ContourChart,
     CpCandleStyle,
     CpCategoricalStackMode,
+    CpChartScaleMode,
     CpChartType,
+    CpCompositeYAxis,
+    CpContourRenderMode,
     CpHeatmapPalette,
     CpHistogramBinRule,
     CpHistogramNormalization,
     CpLineSeriesMode,
+    CpLiveWindowMode,
+    CpPdfPageSize,
     CpRenderDimension,
+    CpSmithInputMode,
     CpThemePreset,
+    CpWaterfallStepKind,
+    ErrorBarChart,
     FrameList,
+    FunnelChart,
+    GanttChart,
     HeatmapChart,
+    HeikinAshiChart,
     HistogramChart,
+    HorizonChart,
+    KagiChart,
     LineChart,
     LiveTelemetryChart,
+    PdfDocument,
     PieChart,
+    PolarChart,
+    RadarChart,
+    RenkoChart,
     RingBuffer,
     ScatterChart,
+    SmithChart,
     SpscTelemetryQueue,
+    ViolinChart,
+    VolumeProfileChart,
+    WaterfallChart,
     computeSeriesStats,
     decimateLttb,
     decimateMinMax,
+    exportFrameToPdf,
+    exportFrameToPng,
+    exportFrameToSvg,
     initChartplus,
+    rgba,
 } from "../src/index.js";
 
-describe("chartplusjs (bindings/js) build & wasm ABI integration suite", () => {
+describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () => {
     it("loads both ESM (dist/index.js) and CJS (dist/index.cjs) bundles", async () => {
-        const esm = await import("../dist/index.js");
-        expect(Object.keys(esm).length).toBeGreaterThan(0);
+        const esm = (await import("../dist/index.js")) as Record<string, unknown>;
+        expect(Object.keys(esm).length).toBeGreaterThan(20);
 
         const require = createRequire(import.meta.url);
         const cjs = require("../dist/index.cjs") as Record<string, unknown>;
-        expect(Object.keys(cjs).length).toBeGreaterThan(0);
+        expect(Object.keys(cjs).length).toBeGreaterThan(20);
     });
 
-    it("initializes runtime natively in Node and reads ABI version + 190-slot layout table", async () => {
+    it("initializes runtime natively in Node and reads ABI version + 220-slot layout table", async () => {
         const rt = await initChartplus();
         const abi = rt.getAbiVersion();
         expect(abi.major).toBe(0);
         expect(abi.minor).toBe(1);
-        expect(abi.patch).toBe(0);
+        expect(abi.patch).toBe(8);
         expect(abi.structAbi).toBeGreaterThanOrEqual(1);
-        expect(rt.layout.length).toBe(190);
+        expect(rt.layout.length).toBe(220);
     });
 
-    it("builds LineChart frames, hover overlays, legend items, and nearest-point hit-tests", async () => {
+    it("builds LineChart frames, primary data bounds, hover overlays, legend items & hit-tests", async () => {
         const rt = await initChartplus();
         const chart = new LineChart(rt, {
             title: "Voltage",
@@ -68,6 +97,11 @@ describe("chartplusjs (bindings/js) build & wasm ABI integration suite", () => {
         expect(idx).toBe(0);
 
         chart.pushLiveSample(idx, 4, 30);
+        const bounds = chart.getPrimaryDataBounds();
+        expect(bounds).not.toBeNull();
+        expect(bounds!.minX).toBeLessThanOrEqual(0);
+        expect(bounds!.maxX).toBeGreaterThanOrEqual(4);
+
         chart.setHoverOverlay({
             active: true,
             cursorPos: { x: 200, y: 150 },
@@ -86,7 +120,6 @@ describe("chartplusjs (bindings/js) build & wasm ABI integration suite", () => {
         expect(legend[0]!.seriesIdx).toBe(0);
         expect(legend[0]!.visible).toBe(true);
 
-        // Hit-test should execute without ABI corruption (whether hit or miss)
         const hit = chart.findNearestPoint({ width: 800, height: 450 }, { x: 400, y: 225 }, 500);
         expect(hit).not.toBeNull();
         expect(hit!.seriesIdx).toBe(0);
@@ -96,7 +129,7 @@ describe("chartplusjs (bindings/js) build & wasm ABI integration suite", () => {
         chart.destroy();
     });
 
-    it("streams samples through SpscTelemetryQueue, RingBuffer, and LiveTelemetryChart", async () => {
+    it("streams samples through SpscTelemetryQueue, RingBuffer, and PAGED_SWEEP LiveTelemetryChart", async () => {
         const rt = await initChartplus();
 
         const queue = new SpscTelemetryQueue(rt, 128);
@@ -120,17 +153,31 @@ describe("chartplusjs (bindings/js) build & wasm ABI integration suite", () => {
         expect(Array.from(snap)).toEqual([2, 20, 3, 30, 4, 40, 5, 50]);
         ring.destroy();
 
-        const live = new LiveTelemetryChart(rt, { title: "ECG" }, { name: "Lead II" }, 256);
-        for (let i = 0; i < 32; ++i) {
-            expect(live.pushSample(i * 0.01, Math.sin(i * 0.2))).toBe(true);
+        const live = new LiveTelemetryChart(
+            rt,
+            {
+                title: "ECG Paged Sweep",
+                scaleMode: CpChartScaleMode.LIVE_SLIDING,
+                liveStreamConfig: {
+                    windowMode: CpLiveWindowMode.PAGED_SWEEP,
+                    windowDuration: 10.0,
+                    pageAdvanceRatio: 0.5,
+                    adaptiveGridDensity: false,
+                },
+            },
+            { name: "Lead II" },
+            256,
+        );
+        for (let i = 0; i < 40; ++i) {
+            expect(live.pushSample(i * 0.4, Math.sin(i * 0.25))).toBe(true);
         }
-        expect(live.flushQueue(64)).toBe(32);
+        expect(live.flushQueue(64)).toBe(40);
         const frame = live.buildFrame({ width: 640, height: 360 });
         expect(frame.getBufferView().commandCount).toBeGreaterThan(5);
         live.destroy();
     });
 
-    it("renders all remaining chart families and decimation/stats helpers", async () => {
+    it("renders all 10 foundational chart families and decimation/stats helpers", async () => {
         const rt = await initChartplus();
         const vp = { width: 800, height: 450 };
 
@@ -212,5 +259,223 @@ describe("chartplusjs (bindings/js) build & wasm ABI integration suite", () => {
         const stats = computeSeriesStats(rt, dense);
         expect(stats.count).toBe(100);
         expect(stats.maxY).toBeGreaterThan(stats.minY);
+    });
+
+    it("renders all 17 extended chart families plus multi-layer CompositeChart", async () => {
+        const rt = await initChartplus();
+        const vp = { width: 800, height: 450 };
+
+        const ha = new HeikinAshiChart(rt, { title: "Heikin-Ashi" });
+        ha.setSamples([
+            { open: 100, high: 108, low: 98, close: 106, label: "D1" },
+            { open: 106, high: 112, low: 102, close: 110, label: "D2" },
+        ]);
+        expect(ha.getType()).toBe(CpChartType.HEIKIN_ASHI);
+        expect(ha.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        ha.destroy();
+
+        const renko = new RenkoChart(rt, { title: "Renko" }, 2.0);
+        renko.setPrices([100, 103, 106, 104, 101, 105, 109]);
+        expect(renko.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        renko.destroy();
+
+        const kagi = new KagiChart(rt, { title: "Kagi" }, true, 3.0);
+        kagi.setPrices([100, 104, 108, 103, 99, 106, 112]);
+        expect(kagi.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        kagi.destroy();
+
+        const volProf = new VolumeProfileChart(rt, { title: "Volume Profile" }, 12, 0.7);
+        volProf.setBars([
+            { open: 100, high: 105, low: 99, close: 104, volume: 1200 },
+            { open: 104, high: 109, low: 102, close: 103, volume: 2100 },
+            { open: 103, high: 107, low: 100, close: 106, volume: 1650 },
+        ]);
+        expect(volProf.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        volProf.destroy();
+
+        const box = new BoxWhiskerChart(rt, { title: "Box" }, true, true);
+        box.addGroup("A", [10, 12, 15, 18, 22, 25, 42], rgba(56, 189, 248));
+        box.addGroup("B", [14, 16, 19, 21, 24, 28, 30]);
+        expect(box.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        box.destroy();
+
+        const violin = new ViolinChart(rt, { title: "Violin" }, true);
+        violin.addGroup("Control", [1, 2, 2.5, 3, 3.2, 4, 4.5, 5, 5.5, 6]);
+        expect(violin.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        violin.destroy();
+
+        const bubble = new BubbleChart(rt, { title: "Bubble" }, 4, 28);
+        bubble.addSeries("Clusters", [
+            { x: 1, y: 2, size: 10 },
+            { x: 3, y: 5, size: 40 },
+            { x: 6, y: 4, size: 25 },
+        ]);
+        expect(bubble.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        bubble.destroy();
+
+        const contour = new ContourChart(
+            rt,
+            { title: "Contour" },
+            6,
+            CpContourRenderMode.FILLED_AND_LINES,
+        );
+        contour.setUniformGrid(3, 3, 0, 2, 0, 2, [0, 1, 2, 1, 4, 1, 2, 1, 0]);
+        expect(contour.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        contour.destroy();
+
+        const errBar = new ErrorBarChart(rt, { title: "Error Bar" });
+        errBar.addSeries(
+            "Trial 1",
+            [
+                { x: 1, y: 10, yErrLow: 1.2, yErrHigh: 1.5 },
+                { x: 2, y: 14, yErrLow: 0.8, yErrHigh: 1.1 },
+            ],
+            { connectLine: true, showConfidenceBand: true },
+        );
+        expect(errBar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        errBar.destroy();
+
+        const horizon = new HorizonChart(rt, { title: "Horizon" }, 3, 0);
+        horizon.addSeries("CPU 0", new Float64Array([0, -2, 1, 4, 2, -1, 3, 6]));
+        expect(horizon.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        horizon.destroy();
+
+        const radar = new RadarChart(rt, { title: "Radar" }, false, 4);
+        radar.setAxes([
+            { label: "Speed", minValue: 0, maxValue: 100 },
+            { label: "Memory", minValue: 0, maxValue: 100 },
+            { label: "Safety", minValue: 0, maxValue: 100 },
+            { label: "UX", minValue: 0, maxValue: 100 },
+        ]);
+        radar.addSeries("ChartPlus", [96, 94, 98, 92]);
+        expect(radar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        radar.destroy();
+
+        const gantt = new GanttChart(rt, { title: "Roadmap" }, true);
+        gantt.addTask({ label: "Core", group: "Phase 1", start: 0, end: 5, progress: 1.0 });
+        gantt.addTask({ label: "Release", group: "Phase 2", start: 5, end: 5, isMilestone: true });
+        expect(gantt.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        gantt.destroy();
+
+        const waterfall = new WaterfallChart(rt, { title: "P&L" }, true);
+        waterfall
+            .addStep({ label: "Revenue", value: 120, kind: CpWaterfallStepKind.DELTA })
+            .addStep({ label: "COGS", value: -45, kind: CpWaterfallStepKind.DELTA })
+            .addStep({ label: "Net", value: 0, kind: CpWaterfallStepKind.TOTAL });
+        expect(waterfall.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        waterfall.destroy();
+
+        const polar = new PolarChart(rt, { title: "Antenna" }, false, false);
+        polar.addSeries(
+            "Gain",
+            [
+                { angle: 0, radius: 10 },
+                { angle: 90, radius: 6 },
+                { angle: 180, radius: 9 },
+                { angle: 270, radius: 5 },
+            ],
+            { closeLoop: true, fillArea: true },
+        );
+        expect(polar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        polar.destroy();
+
+        const smith = new SmithChart(rt, { title: "S11" });
+        smith.addTrace(
+            "50 Ohm Match",
+            [
+                { realPart: 0.5, imagPart: -0.4 },
+                { realPart: 1.0, imagPart: 0.0 },
+                { realPart: 1.8, imagPart: 0.6 },
+            ],
+            { inputMode: CpSmithInputMode.NORMALIZED_IMPEDANCE },
+        );
+        expect(smith.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        smith.destroy();
+
+        const funnel = new FunnelChart(rt, { title: "Conversion" }, false);
+        funnel
+            .addStage({ label: "Visits", value: 1000 })
+            .addStage({ label: "Signups", value: 320 })
+            .addStage({ label: "Paid", value: 85 });
+        expect(funnel.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        funnel.destroy();
+
+        // Multi-layer ChartComposite overlay
+        const baseLayer = new LineChart(rt);
+        baseLayer.addSeries({ name: "Primary" }, new Float64Array([0, 10, 1, 20, 2, 18]));
+        const overlayLayer = new ScatterChart(rt);
+        overlayLayer.addSeries({ name: "Events" }, new Float64Array([0, 11, 1, 19, 2, 21]));
+        const composite = new CompositeChart(rt, {
+            title: "Composite Overlay",
+            hasSecondaryYAxis: true,
+        });
+        const l0 = composite.addLayer(baseLayer, CpCompositeYAxis.PRIMARY);
+        const l1 = composite.addLayer(overlayLayer, CpCompositeYAxis.SECONDARY);
+        expect(l0).toBe(0);
+        expect(l1).toBe(1);
+        expect(composite.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(10);
+        composite.setLayerVisible(l1, false);
+        expect(composite.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(8);
+        composite.destroy();
+        baseLayer.destroy();
+        overlayLayer.destroy();
+    });
+
+    it("exports SVG (with XSS escaping), PDF 1.7, multi-page PdfDocument, and PNG via WASM C FFI", async () => {
+        const rt = await initChartplus();
+        const chart = new LineChart(rt, {
+            title: "Export <script>alert(1)</script> & Safety",
+            themePreset: CpThemePreset.CLINICAL_LIGHT,
+        });
+        chart.addSeries({ name: "Signal" }, new Float64Array([0, 5, 1, 12, 2, 8, 3, 19]));
+        const vp = { width: 480, height: 270 };
+
+        const svg = chart.exportSvg(vp, { deterministic: true, svgResponsive: true });
+        expect(svg).toContain("<svg");
+        expect(svg).toContain("</svg>");
+        expect(svg).not.toContain("<script>");
+        expect(svg).toContain("&lt;script&gt;");
+
+        const pdf = chart.exportPdf(vp, {
+            deterministic: true,
+            pdfPageSize: CpPdfPageSize.LETTER,
+        });
+        const pdfHeader = new TextDecoder().decode(pdf.subarray(0, 5));
+        expect(pdfHeader).toBe("%PDF-");
+        expect(pdf.byteLength).toBeGreaterThan(200);
+
+        const png = chart.exportPng(vp, { scale: 1.0, deterministic: true });
+        // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
+        expect(Array.from(png.subarray(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+        expect(png.byteLength).toBeGreaterThan(100);
+
+        // Multi-page PDF & direct FrameList exporters
+        const frame = chart.buildFrame(vp);
+        expect(exportFrameToSvg(frame).length).toBeGreaterThan(50);
+        expect(exportFrameToPdf(frame).byteLength).toBeGreaterThan(100);
+        expect(exportFrameToPng(frame).byteLength).toBeGreaterThan(64);
+
+        const doc = new PdfDocument(rt, { deterministic: true, title: "Multi-Page Report" });
+        doc.addFrame(frame).addFrame(frame);
+        const multiPdf = doc.finalize();
+        expect(multiPdf.byteLength).toBeGreaterThan(pdf.byteLength);
+        doc.destroy();
+        chart.destroy();
+    });
+
+    it("handles 200k-point bulk upload under WASM memory growth without heap detachment", async () => {
+        const rt = await initChartplus();
+        const count = 200_000;
+        const pts = new Float64Array(count * 2);
+        for (let i = 0; i < count; ++i) {
+            pts[i * 2] = i * 0.001;
+            pts[i * 2 + 1] = Math.sin(i * 0.01) * 50.0;
+        }
+        const chart = new LineChart(rt, { title: "200k Stress" });
+        chart.addSeries({ name: "Dense", maxRenderPoints: 1500 }, pts);
+        const frame = chart.buildFrame({ width: 960, height: 540 });
+        expect(frame.getBufferView().commandCount).toBeGreaterThan(5);
+        expect(frame.getBufferView().pointCount).toBeLessThanOrEqual(4000);
+        chart.destroy();
     });
 });

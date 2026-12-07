@@ -26,14 +26,6 @@ if(NOT EMSCRIPTEN)
     )
 endif()
 
-# Allow find_package(Boost) to locate host header-only Boost under Emscripten's sysroot
-set(_PREV_FIND_ROOT_PKG "${CMAKE_FIND_ROOT_PATH_MODE_PACKAGE}")
-set(_PREV_FIND_ROOT_INC "${CMAKE_FIND_ROOT_PATH_MODE_INCLUDE}")
-set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
-set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
-set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE "${_PREV_FIND_ROOT_PKG}")
-set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE "${_PREV_FIND_ROOT_INC}")
-
 if(NOT TARGET chartplus::core)
     file(GLOB_RECURSE CHARTPLUS_STANDALONE_CORE_SOURCES
         "${CHARTPLUS_REPO_ROOT}/src/utilities/*.cpp"
@@ -41,6 +33,7 @@ if(NOT TARGET chartplus::core)
         "${CHARTPLUS_REPO_ROOT}/src/geometry/*.cpp"
         "${CHARTPLUS_REPO_ROOT}/src/kernel/*.cpp"
         "${CHARTPLUS_REPO_ROOT}/src/render/*.cpp"
+        "${CHARTPLUS_REPO_ROOT}/src/export/*.cpp"
     )
     add_library(chartplus_core STATIC ${CHARTPLUS_STANDALONE_CORE_SOURCES})
     add_library(chartplus::core ALIAS chartplus_core)
@@ -59,6 +52,8 @@ set(CHARTPLUS_WASM_FFI_SOURCES
     "${CHARTPLUS_REPO_ROOT}/src/ffi/cp_telemetry.cpp"
     "${CHARTPLUS_REPO_ROOT}/src/ffi/cp_render.cpp"
     "${CHARTPLUS_REPO_ROOT}/src/ffi/cp_charts.cpp"
+    "${CHARTPLUS_REPO_ROOT}/src/ffi/cp_charts_ext.cpp"
+    "${CHARTPLUS_REPO_ROOT}/src/ffi/cp_exporter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/wasm/cp_wasm_bridge.cpp"
 )
 
@@ -112,7 +107,7 @@ target_link_options(chartplus_wasm PRIVATE
     -sEXPORT_NAME=createChartplusWasm
     -sENVIRONMENT=web,worker,node
     -sALLOW_MEMORY_GROWTH=1
-    -sINITIAL_MEMORY=33554432
+    -sINITIAL_MEMORY=16777216
     -sNO_FILESYSTEM=1
     "-sEXPORTED_FUNCTIONS=@${CMAKE_CURRENT_SOURCE_DIR}/wasm/exported_functions.txt"
     -sEXPORTED_RUNTIME_METHODS=HEAP8,HEAPU8,HEAP16,HEAPU16,HEAP32,HEAPU32,HEAPF64,UTF8ToString,stringToUTF8,lengthBytesUTF8

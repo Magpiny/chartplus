@@ -239,7 +239,48 @@ constexpr auto kWasmLayoutTable = std::to_array<std::uint32_t>({
     static_cast<std::uint32_t>(offsetof(CpHistogramBin, m_upper)),
     static_cast<std::uint32_t>(offsetof(CpHistogramBin, m_count)),
     static_cast<std::uint32_t>(offsetof(CpHistogramBin, m_normalized_value)),
+
+    // [190..219]: Live paged sweep, DataBounds, ExportOptions & extended point sizes
+    static_cast<std::uint32_t>(offsetof(CpLiveStreamConfig, m_page_advance_ratio)),
+    static_cast<std::uint32_t>(sizeof(CpDataBounds)),
+    static_cast<std::uint32_t>(sizeof(CpExportOptions)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_scale)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_dpi)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_transparent_background)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_deterministic)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_compress_pdf)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_svg_responsive)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_linear_alpha_blend)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_float_precision)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_compression)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_svg_text_mode)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_pdf_page_size)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_pdf_orient)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_pdf_margin_mm)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_pdf_custom_width_mm)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_pdf_custom_height_mm)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_max_pixel_dim)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_max_output_bytes)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_font)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_font_family)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_title)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_description)),
+    static_cast<std::uint32_t>(offsetof(CpExportOptions, m_author)),
+    static_cast<std::uint32_t>(sizeof(CpOhlcVolumeSample)),
+    static_cast<std::uint32_t>(sizeof(CpBubblePoint)),
+    static_cast<std::uint32_t>(sizeof(CpErrorBarPoint)),
+    static_cast<std::uint32_t>(sizeof(CpPolarPoint)),
+    static_cast<std::uint32_t>(sizeof(CpSmithPoint)),
 });
+
+[[nodiscard]] CpColorRgba unpack_rgba(std::uint32_t packed) noexcept {
+    return CpColorRgba{
+        .m_red = static_cast<std::uint8_t>(packed & 0xFFU),
+        .m_green = static_cast<std::uint8_t>((packed >> 8U) & 0xFFU),
+        .m_blue = static_cast<std::uint8_t>((packed >> 16U) & 0xFFU),
+        .m_alpha = static_cast<std::uint8_t>((packed >> 24U) & 0xFFU),
+    };
+}
 
 }  // namespace
 
@@ -269,6 +310,153 @@ CP_API void CP_CALL CpWasmDefaultChartConfig(CpChartConfig *out_config) {
     if (out_config != nullptr) {
         *out_config = CpDefaultChartConfig();
     }
+}
+
+CP_API void CP_CALL CpWasmDefaultExportOptions(CpExportOptions *out_options) {
+    if (out_options != nullptr) {
+        *out_options = CpDefaultExportOptions();
+    }
+}
+
+CP_API CpStatus CP_CALL CpWasmBoxWhiskerAddGroup(CpChartHandle chart,
+                                                 const char *label,
+                                                 const double *samples,
+                                                 std::size_t count,
+                                                 bool has_color,
+                                                 std::uint32_t packed_rgba) {
+    return CpChartBoxWhiskerAddGroup(
+        chart, label, samples, count, has_color, unpack_rgba(packed_rgba));
+}
+
+CP_API CpStatus CP_CALL CpWasmViolinAddGroup(CpChartHandle chart,
+                                             const char *label,
+                                             const double *samples,
+                                             std::size_t count,
+                                             bool has_color,
+                                             std::uint32_t packed_rgba) {
+    return CpChartViolinAddGroup(chart, label, samples, count, has_color, unpack_rgba(packed_rgba));
+}
+
+CP_API CpStatus CP_CALL CpWasmBubbleAddSeries(CpChartHandle chart,
+                                              const char *name,
+                                              const CpBubblePoint *points,
+                                              std::size_t count,
+                                              bool has_color,
+                                              std::uint32_t packed_rgba,
+                                              std::size_t *out_series_idx) {
+    return CpChartBubbleAddSeries(
+        chart, name, points, count, has_color, unpack_rgba(packed_rgba), out_series_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmErrorBarAddSeries(CpChartHandle chart,
+                                                const char *name,
+                                                const CpErrorBarPoint *points,
+                                                std::size_t count,
+                                                bool connect_line,
+                                                bool show_confidence_band,
+                                                bool has_color,
+                                                std::uint32_t packed_rgba,
+                                                std::size_t *out_series_idx) {
+    return CpChartErrorBarAddSeries(chart,
+                                    name,
+                                    points,
+                                    count,
+                                    connect_line,
+                                    show_confidence_band,
+                                    has_color,
+                                    unpack_rgba(packed_rgba),
+                                    out_series_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmRadarAddSeries(CpChartHandle chart,
+                                             const char *name,
+                                             const double *values,
+                                             std::size_t count,
+                                             bool fill_area,
+                                             bool has_color,
+                                             std::uint32_t packed_rgba,
+                                             std::size_t *out_series_idx) {
+    return CpChartRadarAddSeries(
+        chart, name, values, count, fill_area, has_color, unpack_rgba(packed_rgba), out_series_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmGanttAddTask(CpChartHandle chart,
+                                           const char *label,
+                                           const char *group,
+                                           double start_val,
+                                           double end_val,
+                                           double progress,
+                                           bool is_milestone,
+                                           bool has_color,
+                                           std::uint32_t packed_rgba,
+                                           std::size_t *out_task_idx) {
+    return CpChartGanttAddTask(chart,
+                               label,
+                               group,
+                               start_val,
+                               end_val,
+                               progress,
+                               is_milestone,
+                               has_color,
+                               unpack_rgba(packed_rgba),
+                               out_task_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmWaterfallAddStep(CpChartHandle chart,
+                                               const char *label,
+                                               double value,
+                                               CpWaterfallStepKind kind,
+                                               bool has_color,
+                                               std::uint32_t packed_rgba) {
+    return CpChartWaterfallAddStep(chart, label, value, kind, has_color, unpack_rgba(packed_rgba));
+}
+
+CP_API CpStatus CP_CALL CpWasmPolarAddSeries(CpChartHandle chart,
+                                             const char *name,
+                                             const CpPolarPoint *points,
+                                             std::size_t count,
+                                             bool close_loop,
+                                             bool fill_area,
+                                             bool has_color,
+                                             std::uint32_t packed_rgba,
+                                             std::size_t *out_series_idx) {
+    return CpChartPolarAddSeries(chart,
+                                 name,
+                                 points,
+                                 count,
+                                 close_loop,
+                                 fill_area,
+                                 has_color,
+                                 unpack_rgba(packed_rgba),
+                                 out_series_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmSmithAddTrace(CpChartHandle chart,
+                                            const char *name,
+                                            std::int32_t input_mode,
+                                            const CpSmithPoint *points,
+                                            std::size_t count,
+                                            bool show_markers,
+                                            bool has_color,
+                                            std::uint32_t packed_rgba,
+                                            std::size_t *out_trace_idx) {
+    return CpChartSmithAddTrace(chart,
+                                name,
+                                input_mode,
+                                points,
+                                count,
+                                show_markers,
+                                has_color,
+                                unpack_rgba(packed_rgba),
+                                out_trace_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmFunnelAddStage(CpChartHandle chart,
+                                             const char *label,
+                                             double value,
+                                             bool has_color,
+                                             std::uint32_t packed_rgba) {
+    return CpChartFunnelAddStage(chart, label, value, has_color, unpack_rgba(packed_rgba));
 }
 
 CP_API void CP_CALL CpWasmHeatmapSamplePalette(CpHeatmapPalette palette,

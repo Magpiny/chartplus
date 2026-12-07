@@ -1,32 +1,38 @@
+// bindings/js/src/types.ts
 // SPDX-License-Identifier: Apache-2.0
-import {
+import type {
     CpCandleStyle,
     CpCategoricalStackMode,
     CpChartScaleMode,
     CpDecimationAlgorithm,
+    CpDeflateLevel,
     CpHeatmapPalette,
     CpHistogramBinRule,
     CpHistogramNormalization,
     CpLineDashStyle,
     CpLineSeriesMode,
     CpLiveWindowMode,
+    CpPdfOrientation,
+    CpPdfPageSize,
     CpRenderDimension,
     CpScaleType,
+    CpSvgTextMode,
     CpThemePreset,
+    CpWaterfallStepKind,
 } from "./enums.js";
 
 export interface AbiVersion {
-    major: number;
-    minor: number;
-    patch: number;
-    structAbi: number;
+    readonly major: number;
+    readonly minor: number;
+    readonly patch: number;
+    readonly structAbi: number;
 }
 
 export interface ColorRgba {
-    r: number;
-    g: number;
-    b: number;
-    a?: number;
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+    readonly a?: number;
 }
 
 export function rgba(r: number, g: number, b: number, a = 255): Required<ColorRgba> {
@@ -38,43 +44,50 @@ export function hexToRgba(hex: string, alpha = 255): Required<ColorRgba> {
     const full =
         clean.length === 3
             ? clean
-                .split("")
-                .map((c) => c + c)
-                .join("")
+                  .split("")
+                  .map((ch) => ch + ch)
+                  .join("")
             : clean;
     const num = Number.parseInt(full.slice(0, 6), 16);
-    const a = full.length >= 8 ? Number.parseInt(full.slice(6, 8), 16) : alpha;
-    return rgba((num >> 16) & 0xff, (num >> 8) & 0xff, num & 0xff, a);
+    const resolvedAlpha = full.length >= 8 ? Number.parseInt(full.slice(6, 8), 16) : alpha;
+    return rgba((num >> 16) & 0xff, (num >> 8) & 0xff, num & 0xff, resolvedAlpha);
 }
 
 export interface ScreenPoint {
-    x: number;
-    y: number;
+    readonly x: number;
+    readonly y: number;
 }
 
 export interface RectBounds {
-    left: number;
-    top: number;
-    width: number;
-    height: number;
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface DataBounds {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
 }
 
 export interface Margins {
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
 }
 
 export interface Viewport {
-    width: number;
-    height: number;
-    margins?: Partial<Margins>;
+    readonly width: number;
+    readonly height: number;
+    readonly margins?: Partial<Margins>;
 }
 
 export interface DataPoint2D {
-    x: number;
-    y: number;
+    readonly x: number;
+    readonly y: number;
 }
 
 /**
@@ -84,200 +97,278 @@ export interface DataPoint2D {
 export type Point2DInput = readonly DataPoint2D[] | Float64Array;
 
 export interface OhlcSample {
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    label?: string;
+    readonly open: number;
+    readonly high: number;
+    readonly low: number;
+    readonly close: number;
+    readonly label?: string;
+}
+
+export interface OhlcVolumeSample {
+    readonly open: number;
+    readonly high: number;
+    readonly low: number;
+    readonly close: number;
+    readonly volume: number;
+}
+
+export interface BubblePoint {
+    readonly x: number;
+    readonly y: number;
+    readonly size: number;
+}
+
+export interface ErrorBarPoint {
+    readonly x: number;
+    readonly y: number;
+    readonly yErrLow: number;
+    readonly yErrHigh: number;
+    readonly xErrLow?: number;
+    readonly xErrHigh?: number;
+}
+
+export interface PolarPoint {
+    readonly angle: number;
+    readonly radius: number;
+}
+
+export interface SmithPoint {
+    readonly realPart: number;
+    readonly imagPart: number;
+}
+
+export interface RadarAxisSpec {
+    readonly label: string;
+    readonly minValue?: number;
+    readonly maxValue?: number;
+}
+
+export interface GanttTaskSpec {
+    readonly label: string;
+    readonly group?: string;
+    readonly start: number;
+    readonly end: number;
+    readonly progress?: number;
+    readonly isMilestone?: boolean;
+    readonly color?: ColorRgba;
+}
+
+export interface WaterfallStepSpec {
+    readonly label: string;
+    readonly value: number;
+    readonly kind?: CpWaterfallStepKind;
+    readonly color?: ColorRgba;
+}
+
+export interface FunnelStageSpec {
+    readonly label: string;
+    readonly value: number;
+    readonly color?: ColorRgba;
 }
 
 export interface Extrusion3DConfig {
-    dimension?: CpRenderDimension;
-    depthPixels?: number;
-    angleDeg?: number;
-    topLightFactor?: number;
-    sideShadeFactor?: number;
+    readonly dimension?: CpRenderDimension;
+    readonly depthPixels?: number;
+    readonly angleDeg?: number;
+    readonly topLightFactor?: number;
+    readonly sideShadeFactor?: number;
 }
 
 export interface AxisScaleConfig {
-    scaleType?: CpScaleType;
-    targetTickCount?: number;
-    snapBoundsToTicks?: boolean;
-    anchorZero?: boolean;
+    readonly scaleType?: CpScaleType;
+    readonly targetTickCount?: number;
+    readonly snapBoundsToTicks?: boolean;
+    readonly anchorZero?: boolean;
 }
 
 export interface LiveStreamConfig {
-    windowMode?: CpLiveWindowMode;
-    windowDuration?: number;
-    windowSampleCount?: number;
-    yHeadroomRatio?: number;
-    includeZeroOrigin?: boolean;
-    adaptiveGridDensity?: boolean;
-    minLabelFontPt?: number;
+    readonly windowMode?: CpLiveWindowMode;
+    readonly windowDuration?: number;
+    readonly windowSampleCount?: number;
+    readonly yHeadroomRatio?: number;
+    readonly includeZeroOrigin?: boolean;
+    readonly adaptiveGridDensity?: boolean;
+    readonly minLabelFontPt?: number;
+    readonly pageAdvanceRatio?: number;
 }
 
 export interface ChartConfig {
-    title?: string;
-    subtitle?: string;
-    xAxisTitle?: string;
-    yAxisTitle?: string;
-    secondaryYAxisTitle?: string;
-    hasSecondaryYAxis?: boolean;
-    showGrid?: boolean;
-    showLegend?: boolean;
-    highlightZeroOrigin?: boolean;
-    scaleMode?: CpChartScaleMode;
-    liveStreamConfig?: LiveStreamConfig;
-    themePreset?: CpThemePreset;
-    projection3d?: Extrusion3DConfig;
-    xAxisConfig?: AxisScaleConfig;
-    yAxisConfig?: AxisScaleConfig;
-    secondaryYAxisConfig?: AxisScaleConfig;
+    readonly title?: string;
+    readonly subtitle?: string;
+    readonly xAxisTitle?: string;
+    readonly yAxisTitle?: string;
+    readonly secondaryYAxisTitle?: string;
+    readonly hasSecondaryYAxis?: boolean;
+    readonly showGrid?: boolean;
+    readonly showLegend?: boolean;
+    readonly highlightZeroOrigin?: boolean;
+    readonly scaleMode?: CpChartScaleMode;
+    readonly liveStreamConfig?: LiveStreamConfig;
+    readonly themePreset?: CpThemePreset;
+    readonly projection3d?: Extrusion3DConfig;
+    readonly xAxisConfig?: AxisScaleConfig;
+    readonly yAxisConfig?: AxisScaleConfig;
+    readonly secondaryYAxisConfig?: AxisScaleConfig;
+}
+
+export interface ExportOptions {
+    readonly scale?: number;
+    readonly dpi?: number;
+    readonly transparentBackground?: boolean;
+    readonly deterministic?: boolean;
+    readonly compressPdf?: boolean;
+    readonly svgResponsive?: boolean;
+    readonly linearAlphaBlend?: boolean;
+    readonly floatPrecision?: number;
+    readonly compression?: CpDeflateLevel;
+    readonly svgTextMode?: CpSvgTextMode;
+    readonly pdfPageSize?: CpPdfPageSize;
+    readonly pdfOrientation?: CpPdfOrientation;
+    readonly pdfMarginMm?: number;
+    readonly pdfCustomWidthMm?: number;
+    readonly pdfCustomHeightMm?: number;
+    readonly maxPixelDim?: number;
+    readonly maxOutputBytes?: number;
+    readonly fontHandle?: number;
+    readonly fontFamily?: string;
+    readonly title?: string;
+    readonly description?: string;
+    readonly author?: string;
 }
 
 export interface HoverOverlay {
-    active: boolean;
-    cursorPos: ScreenPoint;
-    readoutText?: string;
+    readonly active: boolean;
+    readonly cursorPos: ScreenPoint;
+    readonly readoutText?: string;
 }
 
 export interface LegendItemInfo {
-    seriesIdx: number;
-    swatchRect: RectBounds;
-    hitRect: RectBounds;
-    color: Required<ColorRgba>;
-    visible: boolean;
+    readonly seriesIdx: number;
+    readonly swatchRect: RectBounds;
+    readonly hitRect: RectBounds;
+    readonly color: Required<ColorRgba>;
+    readonly visible: boolean;
 }
 
 export interface SeriesSummaryStats {
-    count: number;
-    minY: number;
-    maxY: number;
-    meanY: number;
-    varianceY: number;
-    stdDevY: number;
+    readonly count: number;
+    readonly minY: number;
+    readonly maxY: number;
+    readonly meanY: number;
+    readonly varianceY: number;
+    readonly stdDevY: number;
 }
 
 export interface LineSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    mode?: CpLineSeriesMode;
-    dashStyle?: CpLineDashStyle;
-    lineWidth?: number;
-    showMarkers?: boolean;
-    visible?: boolean;
-    decimation?: CpDecimationAlgorithm;
-    maxRenderPoints?: number;
-    maxRetainedSamples?: number;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly mode?: CpLineSeriesMode;
+    readonly dashStyle?: CpLineDashStyle;
+    readonly lineWidth?: number;
+    readonly showMarkers?: boolean;
+    readonly visible?: boolean;
+    readonly decimation?: CpDecimationAlgorithm;
+    readonly maxRenderPoints?: number;
+    readonly maxRetainedSamples?: number;
 }
 
 export interface LineHitResult {
-    seriesIdx: number;
-    sampleIdx: number;
-    dataPoint: DataPoint2D;
-    screenPoint: ScreenPoint;
-    distanceSq: number;
-}
-
-// new sth
-export interface ResolvedViewport {
-    width: number;
-    height: number;
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
+    readonly seriesIdx: number;
+    readonly sampleIdx: number;
+    readonly dataPoint: DataPoint2D;
+    readonly screenPoint: ScreenPoint;
+    readonly distanceSq: number;
 }
 
 export interface ScatterSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    pointRadius?: number;
-    fillAlpha?: number;
-    showDropStemsIn3d?: boolean;
-    visible?: boolean;
-    decimation?: CpDecimationAlgorithm;
-    maxRenderPoints?: number;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly pointRadius?: number;
+    readonly fillAlpha?: number;
+    readonly showDropStemsIn3d?: boolean;
+    readonly visible?: boolean;
+    readonly decimation?: CpDecimationAlgorithm;
+    readonly maxRenderPoints?: number;
 }
 
 export interface CategoricalSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    visible?: boolean;
-    values: readonly number[] | Float64Array;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+    readonly values: readonly number[] | Float64Array;
 }
 
 export interface BarColumnOptions {
-    stackMode?: CpCategoricalStackMode;
-    categoryFillRatio?: number;
-    groupGapRatio?: number;
-    showCategoryLabels?: boolean;
-    showValueLabels?: boolean;
+    readonly stackMode?: CpCategoricalStackMode;
+    readonly categoryFillRatio?: number;
+    readonly groupGapRatio?: number;
+    readonly showCategoryLabels?: boolean;
+    readonly showValueLabels?: boolean;
 }
 
 export interface ComboLineSeriesSpec {
-    name?: string;
-    color?: ColorRgba;
-    mode?: CpLineSeriesMode;
-    dashStyle?: CpLineDashStyle;
-    lineWidth?: number;
-    showMarkers?: boolean;
-    useSecondaryYAxis?: boolean;
-    visible?: boolean;
-    values: readonly number[] | Float64Array;
+    readonly name?: string;
+    readonly color?: ColorRgba;
+    readonly mode?: CpLineSeriesMode;
+    readonly dashStyle?: CpLineDashStyle;
+    readonly lineWidth?: number;
+    readonly showMarkers?: boolean;
+    readonly useSecondaryYAxis?: boolean;
+    readonly visible?: boolean;
+    readonly values: readonly number[] | Float64Array;
 }
 
 export interface CandlestickOptions {
-    style?: CpCandleStyle;
-    bodyWidthRatio?: number;
-    wickWidthPx?: number;
-    hollowBullish?: boolean;
-    showCategoryLabels?: boolean;
-    bullishColor?: ColorRgba;
-    bearishColor?: ColorRgba;
+    readonly style?: CpCandleStyle;
+    readonly bodyWidthRatio?: number;
+    readonly wickWidthPx?: number;
+    readonly hollowBullish?: boolean;
+    readonly showCategoryLabels?: boolean;
+    readonly bullishColor?: ColorRgba;
+    readonly bearishColor?: ColorRgba;
 }
 
 export interface PieSliceSpec {
-    label?: string;
-    value: number;
-    color?: ColorRgba;
-    exploded?: boolean;
-    visible?: boolean;
+    readonly label?: string;
+    readonly value: number;
+    readonly color?: ColorRgba;
+    readonly exploded?: boolean;
+    readonly visible?: boolean;
 }
 
 export interface PieChartOptions {
-    innerRadiusRatio?: number;
-    startAngleDeg?: number;
-    explodeOffsetPx?: number;
-    extrudeDepthPx?: number;
-    showSliceLabels?: boolean;
-    showPercentages?: boolean;
+    readonly innerRadiusRatio?: number;
+    readonly startAngleDeg?: number;
+    readonly explodeOffsetPx?: number;
+    readonly extrudeDepthPx?: number;
+    readonly showSliceLabels?: boolean;
+    readonly showPercentages?: boolean;
 }
 
 export interface HeatmapOptions {
-    palette?: CpHeatmapPalette;
-    minValue?: number;
-    maxValue?: number;
-    cellGapPx?: number;
-    showAxisLabels?: boolean;
-    showCellValues?: boolean;
-    valuePrecision?: number;
+    readonly palette?: CpHeatmapPalette;
+    readonly minValue?: number;
+    readonly maxValue?: number;
+    readonly cellGapPx?: number;
+    readonly showAxisLabels?: boolean;
+    readonly showCellValues?: boolean;
+    readonly valuePrecision?: number;
 }
 
 export interface HistogramBin {
-    lower: number;
-    upper: number;
-    count: number;
-    normalizedValue: number;
+    readonly lower: number;
+    readonly upper: number;
+    readonly count: number;
+    readonly normalizedValue: number;
 }
 
 export interface HistogramOptions {
-    seriesName?: string;
-    binRule?: CpHistogramBinRule;
-    normalization?: CpHistogramNormalization;
-    fixedBinCount?: number;
-    maxBinCount?: number;
-    binGapPx?: number;
-    color?: ColorRgba;
-    showBinLabels?: boolean;
+    readonly seriesName?: string;
+    readonly binRule?: CpHistogramBinRule;
+    readonly normalization?: CpHistogramNormalization;
+    readonly fixedBinCount?: number;
+    readonly maxBinCount?: number;
+    readonly binGapPx?: number;
+    readonly color?: ColorRgba;
+    readonly showBinLabels?: boolean;
 }
