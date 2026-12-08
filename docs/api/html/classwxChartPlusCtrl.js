@@ -43,6 +43,7 @@ var classwxChartPlusCtrl =
     [ "SetRenderBackend", "classwxChartPlusCtrl.html#ad3e0094dcfa2e59133b5aec36ff80557", null ],
     [ "SetSyncGroup", "classwxChartPlusCtrl.html#a05b53939662035bd810005960870be3a", null ],
     [ "SetUiRenderMode", "classwxChartPlusCtrl.html#ac807a03dab708ac05a01561044e7b157", null ],
+    [ "ShowExportDialog", "classwxChartPlusCtrl.html#a1d7c58203b267b16ee2859e8430fdee2", null ],
     [ "ShowExportDialog", "classwxChartPlusCtrl.html#af56193a0778e50f230d062801da61dec", null ],
     [ "Toggle3D", "classwxChartPlusCtrl.html#a57c6790be67cc58e61d57b7243af4113", null ],
     [ "WxChartSyncGroup", "classwxChartPlusCtrl.html#ac8f7663057bc7aa04d25ad36c7266413", null ]

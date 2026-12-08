@@ -94,10 +94,12 @@ __export(index_exports, {
   ScratchArena: () => ScratchArena,
   SmithChart: () => SmithChart,
   SpscTelemetryQueue: () => SpscTelemetryQueue,
+  SunburstChart: () => SunburstChart,
   TelemetryRingBuffer: () => RingBuffer,
   ViolinChart: () => ViolinChart,
   VolumeProfileChart: () => VolumeProfileChart,
   WaterfallChart: () => WaterfallChart,
+  WindRoseChart: () => WindRoseChart,
   computeSeriesStats: () => computeSeriesStats,
   copyChartToClipboard: () => copyChartToClipboard,
   decimateLttb: () => decimateLttb,
@@ -230,6 +232,8 @@ var CpChartType = /* @__PURE__ */ ((CpChartType2) => {
   CpChartType2[CpChartType2["SMITH"] = 23] = "SMITH";
   CpChartType2[CpChartType2["FUNNEL"] = 24] = "FUNNEL";
   CpChartType2[CpChartType2["COMPOSITE"] = 25] = "COMPOSITE";
+  CpChartType2[CpChartType2["WIND_ROSE"] = 26] = "WIND_ROSE";
+  CpChartType2[CpChartType2["SUNBURST"] = 27] = "SUNBURST";
   return CpChartType2;
 })(CpChartType || {});
 var CpDecimationAlgorithm = /* @__PURE__ */ ((CpDecimationAlgorithm2) => {
@@ -3837,6 +3841,80 @@ var CompositeChart = class extends ChartBase {
     return this;
   }
 };
+var WindRoseChart = class extends ChartBase {
+  constructor(runtime, config, sectorCount = 16, calmRadiusRatio = 0.08) {
+    super(
+      runtime,
+      createExtChartHandle(
+        runtime,
+        config,
+        (cfgPtr, outPtr) => runtime.exports._CpChartWindRoseCreate(
+          cfgPtr,
+          sectorCount,
+          calmRadiusRatio,
+          outPtr
+        ),
+        "CpChartWindRoseCreate"
+      )
+    );
+  }
+  addBand(name, sectorValues, color) {
+    return this.runtime.withScratch((arena) => {
+      const namePtr = arena.writeUtf8(name);
+      const vals = arena.writeFloat64Array(sectorValues);
+      const outIdxPtr = arena.alloc(4, 4);
+      const status = this.runtime.exports._CpWasmWindRoseAddBand(
+        this.rawHandle,
+        namePtr,
+        vals.ptr,
+        vals.count,
+        color ? 1 : 0,
+        packRgba(color),
+        outIdxPtr
+      );
+      this.runtime.checkStatus(status, "CpWasmWindRoseAddBand");
+      return this.runtime.exports.HEAPU32[outIdxPtr >> 2];
+    });
+  }
+};
+var SunburstChart = class extends ChartBase {
+  constructor(runtime, config, innerRadiusRatio = 0.22, showLabels = true) {
+    super(
+      runtime,
+      createExtChartHandle(
+        runtime,
+        config,
+        (cfgPtr, outPtr) => runtime.exports._CpChartSunburstCreate(
+          cfgPtr,
+          innerRadiusRatio,
+          showLabels ? 1 : 0,
+          outPtr
+        ),
+        "CpChartSunburstCreate"
+      )
+    );
+  }
+  addNode(node) {
+    return this.runtime.withScratch((arena) => {
+      const idPtr = arena.writeUtf8(node.id);
+      const parentPtr = arena.writeUtf8(node.parentId ?? "");
+      const labelPtr = arena.writeUtf8(node.label ?? node.id);
+      const outIdxPtr = arena.alloc(4, 4);
+      const status = this.runtime.exports._CpWasmSunburstAddNode(
+        this.rawHandle,
+        idPtr,
+        parentPtr,
+        labelPtr,
+        node.value ?? 0,
+        node.color ? 1 : 0,
+        packRgba(node.color),
+        outIdxPtr
+      );
+      this.runtime.checkStatus(status, "CpWasmSunburstAddNode");
+      return this.runtime.exports.HEAPU32[outIdxPtr >> 2];
+    });
+  }
+};
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BarChart,
@@ -3903,10 +3981,12 @@ var CompositeChart = class extends ChartBase {
   ScratchArena,
   SmithChart,
   SpscTelemetryQueue,
+  SunburstChart,
   TelemetryRingBuffer,
   ViolinChart,
   VolumeProfileChart,
   WaterfallChart,
+  WindRoseChart,
   computeSeriesStats,
   copyChartToClipboard,
   decimateLttb,

@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.8</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.9</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -179,6 +179,7 @@ Enumerations</h2></td></tr>
 <tr class="memdesc:a52f17c5c41e377b3f4f4c5245f7846de"><td class="mdescLeft">&#160;</td><td class="mdescRight">Selects static full-dataset bounds vs. live sliding-window scaling.  <a href="#a52f17c5c41e377b3f4f4c5245f7846de">More...</a><br /></td></tr>
 <tr class="memitem:a6260437185404b88ff81e1265fe27d7a" id="r_a6260437185404b88ff81e1265fe27d7a"><td class="memItemLeft">enum &#160;</td><td class="memItemRight"><a class="el" href="#a6260437185404b88ff81e1265fe27d7a">CpLiveWindowMode</a> { <a class="el" href="#a6260437185404b88ff81e1265fe27d7aaea82861eca1029d6b8b0602f673fdaab">CP_LIVE_WINDOW_SLIDING_DURATION</a> = 0
 , <a class="el" href="#a6260437185404b88ff81e1265fe27d7aa1336ace18d6551e49d84c9cc82ab46a4">CP_LIVE_WINDOW_SLIDING_SAMPLE_COUNT</a> = 1
+, <a class="el" href="#a6260437185404b88ff81e1265fe27d7aad7d4387edcbf987e7aa0ff549e097e53">CP_LIVE_WINDOW_PAGED_SWEEP</a> = 2
 , <a class="el" href="#a6260437185404b88ff81e1265fe27d7aabcd7b0d84c7f11012c53f62fc9ab4d7d">CP_LIVE_WINDOW_MAX_ENUM</a> = 0x7FFFFFFF
  }</td></tr>
 <tr class="memdesc:a6260437185404b88ff81e1265fe27d7a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Horizontal window framing strategy during <a class="el" href="#a52f17c5c41e377b3f4f4c5245f7846dea8f64553465e1824253d49998bd0fb6fd" title="CP_SCALE_MODE_LIVE_SLIDING">CP_SCALE_MODE_LIVE_SLIDING</a>.  <a href="#a6260437185404b88ff81e1265fe27d7a">More...</a><br /></td></tr>
@@ -429,6 +430,8 @@ Functions</h2></td></tr>
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a6260437185404b88ff81e1265fe27d7aaea82861eca1029d6b8b0602f673fdaab" name="a6260437185404b88ff81e1265fe27d7aaea82861eca1029d6b8b0602f673fdaab"></a>CP_LIVE_WINDOW_SLIDING_DURATION&#160;</td><td class="fielddoc"><p>Trailing fixed duration in X-units: <span class="tt">[latest_x - m_window_duration, latest_x]</span>. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="a6260437185404b88ff81e1265fe27d7aa1336ace18d6551e49d84c9cc82ab46a4" name="a6260437185404b88ff81e1265fe27d7aa1336ace18d6551e49d84c9cc82ab46a4"></a>CP_LIVE_WINDOW_SLIDING_SAMPLE_COUNT&#160;</td><td class="fielddoc"><p>Trailing N most recent samples across visible series. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a6260437185404b88ff81e1265fe27d7aad7d4387edcbf987e7aa0ff549e097e53" name="a6260437185404b88ff81e1265fe27d7aad7d4387edcbf987e7aa0ff549e097e53"></a>CP_LIVE_WINDOW_PAGED_SWEEP&#160;</td><td class="fielddoc"><p>Stationary oscilloscope/ICU-style page sweep advancing in discrete steps. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="a6260437185404b88ff81e1265fe27d7aabcd7b0d84c7f11012c53f62fc9ab4d7d" name="a6260437185404b88ff81e1265fe27d7aabcd7b0d84c7f11012c53f62fc9ab4d7d"></a>CP_LIVE_WINDOW_MAX_ENUM&#160;</td><td class="fielddoc"></td></tr>
 </table>

@@ -350,8 +350,9 @@ struct TooltipMetrics {
     return {};
 }
 
-[[nodiscard]] auto emit_x_axis(const ChartFrameContext &ctx, render::FrameList &frame)
-    -> std::expected<void, ChartError> {
+[[nodiscard]] auto emit_x_axis(const ChartFrameContext &ctx,
+                               bool render_numeric_ticks,
+                               render::FrameList &frame) -> std::expected<void, ChartError> {
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
     const double BASELINE_Y = PLOT_RECT.Bottom();
     const geometry::ScreenSegment X_BASELINE{
@@ -368,6 +369,9 @@ struct TooltipMetrics {
     };
     if (const auto RES = frame.PushLine(X_BASELINE, ctx.m_theme.m_axis_stroke); !RES) [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
+    }
+    if (!render_numeric_ticks) {
+        return {};
     }
 
     const double MID_Y = 0.5 * (ctx.m_primary_bounds.MinY() + ctx.m_primary_bounds.MaxY());
@@ -432,7 +436,9 @@ struct TooltipMetrics {
     return {};
 }
 
-[[nodiscard]] auto emit_primary_y_axis(const ChartFrameContext &ctx, render::FrameList &frame)
+[[nodiscard]] auto emit_primary_y_axis(const ChartFrameContext &ctx,
+                                       bool render_numeric_ticks,
+                                       render::FrameList &frame)
     -> std::expected<void, ChartError> {
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
     const double AXIS_X = PLOT_RECT.m_left;
@@ -450,6 +456,9 @@ struct TooltipMetrics {
     };
     if (const auto RES = frame.PushLine(Y_BASELINE, ctx.m_theme.m_axis_stroke); !RES) [[unlikely]] {
         return std::unexpected(ChartError::RENDER_FAILURE);
+    }
+    if (!render_numeric_ticks) {
+        return {};
     }
 
     const double MID_X = 0.5 * (ctx.m_primary_bounds.MinX() + ctx.m_primary_bounds.MaxX());
@@ -938,6 +947,7 @@ auto ChartBase::ComputeEffectiveViewport(const geometry::Viewport &base_viewport
     -> std::expected<geometry::Viewport, ChartError> {
     geometry::Margins margins = base_viewport.GetMargins();
     margins.m_top = std::max(margins.m_top, reserved_top_px);
+    margins.m_left += std::max(0.0, ComputeAdditionalLeftMarginPx(scaled_theme));
 
     if (!m_config.m_y_axis_title.empty()) {
         margins.m_left += estimate_line_height_px(scaled_theme.m_axis_title_font_pt) + 6.0;
@@ -1005,10 +1015,11 @@ auto ChartBase::RenderStageAndGrid(const ChartFrameContext &ctx, render::FrameLi
 
 auto ChartBase::RenderAxesAndTicks(const ChartFrameContext &ctx, render::FrameList &frame) const
     -> std::expected<void, ChartError> {
-    if (const auto RES = emit_x_axis(ctx, frame); !RES) [[unlikely]] {
+    if (const auto RES = emit_x_axis(ctx, ShouldRenderNumericXTicks(), frame); !RES) [[unlikely]] {
         return std::unexpected(RES.error());
     }
-    if (const auto RES = emit_primary_y_axis(ctx, frame); !RES) [[unlikely]] {
+    if (const auto RES = emit_primary_y_axis(ctx, ShouldRenderNumericYTicks(), frame); !RES)
+        [[unlikely]] {
         return std::unexpected(RES.error());
     }
     if (m_config.m_has_secondary_y_axis) {

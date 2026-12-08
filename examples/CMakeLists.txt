@@ -67,6 +67,8 @@ set(CHARTPLUS_WX_EXAMPLES
     polar
     smith
     funnel
+    wind_rose
+    sunburst
     live_telemetry
     composite
 )

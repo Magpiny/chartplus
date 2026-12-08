@@ -337,6 +337,37 @@ export interface ChartplusWasmExports {
     ): number;
     _CpChartCompositeSetLayerVisible(composite: number, layerIdx: number, visible: number): number;
     _CpChartCompositeClearLayers(composite: number): number;
+    _CpChartWindRoseCreate(
+        configPtr: number,
+        sectorCount: number,
+        calmRadiusRatio: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmWindRoseAddBand(
+        chart: number,
+        namePtr: number,
+        sectorValuesPtr: number,
+        count: number,
+        hasColor: number,
+        packedRgba: number,
+        outBandIdxPtr: number,
+    ): number;
+    _CpChartSunburstCreate(
+        configPtr: number,
+        innerRadiusRatio: number,
+        showLabels: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmSunburstAddNode(
+        chart: number,
+        nodeIdPtr: number,
+        parentIdPtr: number,
+        labelPtr: number,
+        value: number,
+        hasColor: number,
+        packedRgba: number,
+        outNodeIdxPtr: number,
+    ): number;
 
     // WASM struct-return wrappers
     _CpWasmGetAbiVersion(outVersionPtr: number): void;

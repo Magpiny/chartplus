@@ -459,6 +459,29 @@ CP_API CpStatus CP_CALL CpWasmFunnelAddStage(CpChartHandle chart,
     return CpChartFunnelAddStage(chart, label, value, has_color, unpack_rgba(packed_rgba));
 }
 
+CP_API CpStatus CP_CALL CpWasmWindRoseAddBand(CpChartHandle chart,
+                                              const char *name,
+                                              const double *sector_values,
+                                              std::size_t count,
+                                              bool has_color,
+                                              std::uint32_t packed_rgba,
+                                              std::size_t *out_band_idx) {
+    return CpChartWindRoseAddBand(
+        chart, name, sector_values, count, has_color, unpack_rgba(packed_rgba), out_band_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmSunburstAddNode(CpChartHandle chart,
+                                              const char *node_id,
+                                              const char *parent_id,
+                                              const char *label,
+                                              double value,
+                                              bool has_color,
+                                              std::uint32_t packed_rgba,
+                                              std::size_t *out_node_idx) {
+    return CpChartSunburstAddNode(
+        chart, node_id, parent_id, label, value, has_color, unpack_rgba(packed_rgba), out_node_idx);
+}
+
 CP_API void CP_CALL CpWasmHeatmapSamplePalette(CpHeatmapPalette palette,
                                                double normalized_t,
                                                CpColorRgba *out_color) {

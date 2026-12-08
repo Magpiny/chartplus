@@ -1,5 +1,9 @@
 var NAVTREEINDEX2 =
 {
+"classchartplus_1_1kernel_1_1ChartCandlestick.html#a2fc1074867e2584e3ffd9ccf665cc0e6":[4,0,0,3,16,15],
+"classchartplus_1_1kernel_1_1ChartCandlestick.html#a39826b202517582ad9f6e4c52143a859":[2,0,0,3,16,5],
+"classchartplus_1_1kernel_1_1ChartCandlestick.html#a39826b202517582ad9f6e4c52143a859":[4,0,0,3,16,5],
+"classchartplus_1_1kernel_1_1ChartCandlestick.html#a39966022564308b811bfdf307a4eae8e":[2,0,0,3,16,11],
 "classchartplus_1_1kernel_1_1ChartCandlestick.html#a39966022564308b811bfdf307a4eae8e":[4,0,0,3,16,11],
 "classchartplus_1_1kernel_1_1ChartCandlestick.html#a3fe1331875a73fad48f62755929efa84":[2,0,0,3,16,4],
 "classchartplus_1_1kernel_1_1ChartCandlestick.html#a3fe1331875a73fad48f62755929efa84":[4,0,0,3,16,4],
@@ -245,9 +249,5 @@ var NAVTREEINDEX2 =
 "classchartplus_1_1kernel_1_1ChartFunnel.html#af9323229be665ca92b43e1cb02dba059":[4,0,0,3,24,13],
 "classchartplus_1_1kernel_1_1ChartGantt.html":[2,0,0,3,25],
 "classchartplus_1_1kernel_1_1ChartGantt.html":[4,0,0,3,25],
-"classchartplus_1_1kernel_1_1ChartGantt.html#a0560698eb5f9d55901f115ffef22c591":[2,0,0,3,25,5],
-"classchartplus_1_1kernel_1_1ChartGantt.html#a0560698eb5f9d55901f115ffef22c591":[4,0,0,3,25,5],
-"classchartplus_1_1kernel_1_1ChartGantt.html#a0a29610c90001c22c449cf5b240c3243":[2,0,0,3,25,16],
-"classchartplus_1_1kernel_1_1ChartGantt.html#a0a29610c90001c22c449cf5b240c3243":[4,0,0,3,25,16],
-"classchartplus_1_1kernel_1_1ChartGantt.html#a22f8de7c4097bf8d3fbcf0d8a6cc3b5b":[2,0,0,3,25,15]
+"classchartplus_1_1kernel_1_1ChartGantt.html#a0560698eb5f9d55901f115ffef22c591":[2,0,0,3,25,5]
 };

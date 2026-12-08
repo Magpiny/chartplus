@@ -315,6 +315,41 @@ CP_API CpStatus CP_CALL CpChartCompositeSetLayerVisible(CpChartHandle composite,
 /** @brief Removes all layers from a composite chart. */
 CP_API CpStatus CP_CALL CpChartCompositeClearLayers(CpChartHandle composite);
 
+/* ========================================================================= */
+/* 5. Wind Rose & Hierarchical Sunburst Charts                               */
+/* ========================================================================= */
+
+/** @brief Creates a directional stacked-petal @ref CP_CHART_WIND_ROSE handle. */
+CP_API CpStatus CP_CALL CpChartWindRoseCreate(const CpChartConfig *config,
+                                              size_t sector_count,
+                                              double calm_radius_ratio,
+                                              CpChartHandle *out_chart);
+
+/** @brief Adds a speed/intensity band across all compass sectors of a Wind Rose chart. */
+CP_API CpStatus CP_CALL CpChartWindRoseAddBand(CpChartHandle chart,
+                                               const char *name,
+                                               const double *sector_values,
+                                               size_t count,
+                                               bool has_custom_color,
+                                               CpColorRgba custom_color,
+                                               size_t *out_band_idx);
+
+/** @brief Creates a concentric hierarchical @ref CP_CHART_SUNBURST handle. */
+CP_API CpStatus CP_CALL CpChartSunburstCreate(const CpChartConfig *config,
+                                              double inner_radius_ratio,
+                                              bool show_labels,
+                                              CpChartHandle *out_chart);
+
+/** @brief Adds a node to a Sunburst hierarchy (`parent_id` NULL/empty for top-level roots). */
+CP_API CpStatus CP_CALL CpChartSunburstAddNode(CpChartHandle chart,
+                                               const char *node_id,
+                                               const char *parent_id,
+                                               const char *label,
+                                               double value,
+                                               bool has_custom_color,
+                                               CpColorRgba custom_color,
+                                               size_t *out_node_idx);
+
 CP_EXTERN_C_END
 
 #endif /* CHARTPLUS_FFI_CP_CHARTS_EXT_H */

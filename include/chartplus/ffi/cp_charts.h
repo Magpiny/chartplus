@@ -86,6 +86,8 @@ typedef enum CpChartType {
     CP_CHART_SMITH = 23,          /**< @ref chartplus::kernel::ChartSmith. */
     CP_CHART_FUNNEL = 24,         /**< @ref chartplus::kernel::ChartFunnel. */
     CP_CHART_COMPOSITE = 25,      /**< @ref chartplus::kernel::ChartComposite. */
+    CP_CHART_WIND_ROSE = 26,      /**< @ref chartplus::kernel::ChartWindRose. */
+    CP_CHART_SUNBURST = 27,       /**< @ref chartplus::kernel::ChartSunburst. */
     CP_CHART_MAX_ENUM = 0x7FFFFFFF
 } CpChartType;
 

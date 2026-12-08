@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.8</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.9</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structCpLiveSt
 <div class="dynheader">
 Collaboration diagram for CpLiveStreamConfig:</div>
 <div class="dyncontent">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="structCpLiveStreamConfig__coll__graph.svg" width="186" height="208"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="structCpLiveStreamConfig__coll__graph.svg" width="186" height="230"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -130,6 +130,7 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a7dea8f86672bfecf339bc89779149b76" id="r_a7dea8f86672bfecf339bc89779149b76"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a7dea8f86672bfecf339bc89779149b76">m_adaptive_grid_density</a></td></tr>
 <tr class="memitem:a4ef7de3d10be9fa4513ce228f85c44ce" id="r_a4ef7de3d10be9fa4513ce228f85c44ce"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a4ef7de3d10be9fa4513ce228f85c44ce">m_include_zero_origin</a></td></tr>
 <tr class="memitem:a511263a9540013321e6d51ffff34e7b1" id="r_a511263a9540013321e6d51ffff34e7b1"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a511263a9540013321e6d51ffff34e7b1">m_min_label_font_pt</a></td></tr>
+<tr class="memitem:aed9c8edc4c39dd1acd43e8b96fe35667" id="r_aed9c8edc4c39dd1acd43e8b96fe35667"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#aed9c8edc4c39dd1acd43e8b96fe35667">m_page_advance_ratio</a></td></tr>
 <tr class="memitem:a7df4d6140f234e37a80a80fa79bcedd2" id="r_a7df4d6140f234e37a80a80fa79bcedd2"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a7df4d6140f234e37a80a80fa79bcedd2">m_window_duration</a></td></tr>
 <tr class="memitem:ad418ea7db768c596005d0028023fa48b" id="r_ad418ea7db768c596005d0028023fa48b"><td class="memItemLeft"><a class="el" href="cp__config_8h.html#a6260437185404b88ff81e1265fe27d7a">CpLiveWindowMode</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad418ea7db768c596005d0028023fa48b">m_window_mode</a></td></tr>
 <tr class="memitem:a521405c5837983ac14dec0f5436adb61" id="r_a521405c5837983ac14dec0f5436adb61"><td class="memItemLeft">size_t&#160;</td><td class="memItemRight"><a class="el" href="#a521405c5837983ac14dec0f5436adb61">m_window_sample_count</a></td></tr>
@@ -183,6 +184,21 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="aed9c8edc4c39dd1acd43e8b96fe35667" name="aed9c8edc4c39dd1acd43e8b96fe35667"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed9c8edc4c39dd1acd43e8b96fe35667">&#9670;&#160;</a></span>m_page_advance_ratio</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double CpLiveStreamConfig::m_page_advance_ratio</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Fraction of window to advance per page in <span class="tt">PAGED_SWEEP</span> (0..1]. </p>
+
+</div>
+</div>
 <a id="a7df4d6140f234e37a80a80fa79bcedd2" name="a7df4d6140f234e37a80a80fa79bcedd2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7df4d6140f234e37a80a80fa79bcedd2">&#9670;&#160;</a></span>m_window_duration</h2>
 
@@ -194,7 +210,7 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Trailing X span when using <span class="tt">SLIDING_DURATION</span>. </p>
+<p>Trailing X span when using <span class="tt">SLIDING_DURATION</span>/<span class="tt">PAGED_SWEEP</span>. </p>
 
 </div>
 </div>
@@ -209,7 +225,7 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Duration-based or sample-count-based X window. </p>
+<p>Duration, sample-count, or paged-sweep X window. </p>
 
 </div>
 </div>

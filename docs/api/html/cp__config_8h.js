@@ -25,6 +25,7 @@ var cp__config_8h =
     [ "CpLiveWindowMode", "cp__config_8h.html#a6260437185404b88ff81e1265fe27d7a", [
       [ "CP_LIVE_WINDOW_SLIDING_DURATION", "cp__config_8h.html#a6260437185404b88ff81e1265fe27d7aaea82861eca1029d6b8b0602f673fdaab", null ],
       [ "CP_LIVE_WINDOW_SLIDING_SAMPLE_COUNT", "cp__config_8h.html#a6260437185404b88ff81e1265fe27d7aa1336ace18d6551e49d84c9cc82ab46a4", null ],
+      [ "CP_LIVE_WINDOW_PAGED_SWEEP", "cp__config_8h.html#a6260437185404b88ff81e1265fe27d7aad7d4387edcbf987e7aa0ff549e097e53", null ],
       [ "CP_LIVE_WINDOW_MAX_ENUM", "cp__config_8h.html#a6260437185404b88ff81e1265fe27d7aabcd7b0d84c7f11012c53f62fc9ab4d7d", null ]
     ] ],
     [ "CpRenderDimension", "cp__config_8h.html#a34d25fa72572cd01a98c56d9aa7b12fa", [

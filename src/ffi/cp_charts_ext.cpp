@@ -27,9 +27,11 @@
 #include "chartplus/kernel/chart_radar.hpp"
 #include "chartplus/kernel/chart_renko.hpp"
 #include "chartplus/kernel/chart_smith.hpp"
+#include "chartplus/kernel/chart_sunburst.hpp"
 #include "chartplus/kernel/chart_violin.hpp"
 #include "chartplus/kernel/chart_volume_profile.hpp"
 #include "chartplus/kernel/chart_waterfall.hpp"
+#include "chartplus/kernel/chart_wind_rose.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -154,6 +156,12 @@ CpStatus clear_extended_chart(CpChartHandle chart) {
             return CP_STATUS_OK;
         case CP_CHART_COMPOSITE:
             static_cast<kernel::ChartComposite *>(chart->m_chart.get())->ClearLayers();
+            return CP_STATUS_OK;
+        case CP_CHART_WIND_ROSE:
+            static_cast<kernel::ChartWindRose *>(chart->m_chart.get())->ClearBands();
+            return CP_STATUS_OK;
+        case CP_CHART_SUNBURST:
+            static_cast<kernel::ChartSunburst *>(chart->m_chart.get())->ClearNodes();
             return CP_STATUS_OK;
         default:
             return record_error(CP_STATUS_INTERNAL_ERROR, "Unknown extended CpChartType.");
@@ -1131,6 +1139,129 @@ CpStatus CpChartCompositeClearLayers(CpChartHandle composite) {
             return TARGET.error();
         }
         (*TARGET)->ClearLayers();
+        return CP_STATUS_OK;
+    });
+}
+
+// =============================================================================
+// 5. Wind Rose & Hierarchical Sunburst Charts
+// =============================================================================
+
+CpStatus CpChartWindRoseCreate(const CpChartConfig *config,
+                               size_t sector_count,
+                               double calm_radius_ratio,
+                               CpChartHandle *out_chart) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto CFG = resolve_config(config);
+        if (!CFG) {
+            return CFG.error();
+        }
+        kernel::WindRoseOptions opts{};
+        if (sector_count > 0U) {
+            opts.m_sector_count = sector_count;
+        }
+        if (std::isfinite(calm_radius_ratio) && calm_radius_ratio >= 0.0) {
+            opts.m_calm_radius_ratio = calm_radius_ratio;
+        }
+        return wrap_new_chart(CP_CHART_WIND_ROSE,
+                              std::make_shared<kernel::ChartWindRose>(*CFG, opts),
+                              out_chart);
+    });
+}
+
+CpStatus CpChartWindRoseAddBand(CpChartHandle chart,
+                                const char *name,
+                                const double *sector_values,
+                                size_t count,
+                                bool has_custom_color,
+                                CpColorRgba custom_color,
+                                size_t *out_band_idx) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartWindRose>(chart, CP_CHART_WIND_ROSE);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (const CpStatus BUF_STATUS = validate_buffer_args(sector_values, count);
+            BUF_STATUS != CP_STATUS_OK) {
+            return BUF_STATUS;
+        }
+        auto name_res = copy_bounded_c_string(name);
+        if (!name_res) {
+            return name_res.error();
+        }
+        kernel::WindRoseBandSpec band{};
+        band.m_name = std::move(*name_res);
+        band.m_sector_values.assign(sector_values, sector_values + count);
+        band.m_custom_color = optional_color(has_custom_color, custom_color);
+        const auto RES = (*TARGET)->AddBand(std::move(band));
+        if (!RES) {
+            return map_chart_error(RES.error());
+        }
+        if (out_band_idx != nullptr) {
+            *out_band_idx = *RES;
+        }
+        return CP_STATUS_OK;
+    });
+}
+
+CpStatus CpChartSunburstCreate(const CpChartConfig *config,
+                               double inner_radius_ratio,
+                               bool show_labels,
+                               CpChartHandle *out_chart) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto CFG = resolve_config(config);
+        if (!CFG) {
+            return CFG.error();
+        }
+        kernel::SunburstOptions opts{};
+        if (std::isfinite(inner_radius_ratio) && inner_radius_ratio >= 0.0) {
+            opts.m_inner_radius_ratio = inner_radius_ratio;
+        }
+        opts.m_show_labels = show_labels;
+        return wrap_new_chart(CP_CHART_SUNBURST,
+                              std::make_shared<kernel::ChartSunburst>(*CFG, opts),
+                              out_chart);
+    });
+}
+
+CpStatus CpChartSunburstAddNode(CpChartHandle chart,
+                                const char *node_id,
+                                const char *parent_id,
+                                const char *label,
+                                double value,
+                                bool has_custom_color,
+                                CpColorRgba custom_color,
+                                size_t *out_node_idx) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartSunburst>(chart, CP_CHART_SUNBURST);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        auto id_res = copy_bounded_c_string(node_id);
+        if (!id_res) {
+            return id_res.error();
+        }
+        auto parent_res = copy_bounded_c_string(parent_id);
+        if (!parent_res) {
+            return parent_res.error();
+        }
+        auto label_res = copy_bounded_c_string(label);
+        if (!label_res) {
+            return label_res.error();
+        }
+        kernel::SunburstNodeSpec node{};
+        node.m_id = std::move(*id_res);
+        node.m_parent_id = std::move(*parent_res);
+        node.m_label = std::move(*label_res);
+        node.m_value = value;
+        node.m_custom_color = optional_color(has_custom_color, custom_color);
+        const auto RES = (*TARGET)->AddNode(std::move(node));
+        if (!RES) {
+            return map_chart_error(RES.error());
+        }
+        if (out_node_idx != nullptr) {
+            *out_node_idx = *RES;
+        }
         return CP_STATUS_OK;
     });
 }

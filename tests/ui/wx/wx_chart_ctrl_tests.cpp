@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 #include <wx/app.h>
 #include <wx/frame.h>
+#include <wx/image.h>
 #include <wx/init.h>
 #include <wx/xml/xml.h>
 #include <wx/xrc/xmlres.h>
@@ -529,6 +530,26 @@ namespace {
         static_cast<void>(chart->SetStages(STAGES));
         return chart;
     }
+    if (name == "wind_rose") {
+        kernel::WindRoseOptions opts{};
+        opts.m_sector_count = 8U;
+        auto chart = std::make_shared<kernel::ChartWindRose>(cfg, opts);
+        static_cast<void>(chart->AddBand(kernel::WindRoseBandSpec{
+            .m_name = "0-10 kt",
+            .m_sector_values = {4.0, 3.0, 2.0, 2.5, 3.5, 5.0, 4.5, 3.0},
+        }));
+        return chart;
+    }
+    if (name == "sunburst") {
+        auto chart = std::make_shared<kernel::ChartSunburst>(cfg);
+        static_cast<void>(
+            chart->AddNode({.m_id = "r1", .m_parent_id = "", .m_label = "Core", .m_value = 0.0}));
+        static_cast<void>(chart->AddNode(
+            {.m_id = "c1", .m_parent_id = "r1", .m_label = "Kernels", .m_value = 60.0}));
+        static_cast<void>(chart->AddNode(
+            {.m_id = "c2", .m_parent_id = "r1", .m_label = "Export", .m_value = 40.0}));
+        return chart;
+    }
 
     // composite
     auto composite = std::make_shared<kernel::ChartComposite>(cfg);
@@ -644,6 +665,116 @@ TEST(WxChartCtrlTest, TwoStepCreateRttiSyncAndDetach) {
     }
 }
 
+TEST(WxChartCtrlTest, HiDpiSnapshotCapturesFullFourQuadrantsAndExportsAllThreeFormats) {
+    auto *frame = new wxFrame(nullptr,
+                              wxID_ANY,
+                              wxS("HiDPI & Export Regression Host"),
+                              wxDefaultPosition,
+                              wxSize(640, 480));
+    auto *ctrl = new wxChartPlusCtrl(frame, wxID_ANY, wxDefaultPosition, wxSize(600, 400));
+    ctrl->SetSize(600, 400);
+    ctrl->SetChart(build_chart_by_name("wind_rose"));
+
+    const wxBitmap BMP_1X = ctrl->RenderToBitmap(1.0);
+    const wxBitmap BMP_2X = ctrl->RenderToBitmap(2.0);
+    ASSERT_TRUE(BMP_1X.IsOk());
+    ASSERT_TRUE(BMP_2X.IsOk());
+
+    const wxImage IMG_1X = BMP_1X.ConvertToImage();
+    const wxImage IMG_2X = BMP_2X.ConvertToImage();
+    ASSERT_TRUE(IMG_1X.IsOk());
+    ASSERT_TRUE(IMG_2X.IsOk());
+    EXPECT_EQ(IMG_2X.GetWidth(), IMG_1X.GetWidth() * 2);
+    EXPECT_EQ(IMG_2X.GetHeight(), IMG_1X.GetHeight() * 2);
+
+    // Sample background color at outer margin (4, 4)
+    const int BG_R = IMG_2X.GetRed(4, 4);
+    const int BG_G = IMG_2X.GetGreen(4, 4);
+    const int BG_B = IMG_2X.GetBlue(4, 4);
+
+    // Verify all 4 quadrants of the 2x HiDPI snapshot contain rendered non-background chart pixels
+    // (catches any 2x*2x = 4x double-scaling bug that clips the right/bottom halves)
+    const int MID_X = IMG_2X.GetWidth() / 2;
+    const int MID_Y = IMG_2X.GetHeight() / 2;
+    auto count_non_bg = [&](int x_start, int x_end, int y_start, int y_end) {
+        std::size_t hits = 0U;
+        for (int pos_y = y_start; pos_y < y_end; pos_y += 4) {
+            for (int pos_x = x_start; pos_x < x_end; pos_x += 4) {
+                const int DIFF = std::abs(static_cast<int>(IMG_2X.GetRed(pos_x, pos_y)) - BG_R) +
+                                 std::abs(static_cast<int>(IMG_2X.GetGreen(pos_x, pos_y)) - BG_G) +
+                                 std::abs(static_cast<int>(IMG_2X.GetBlue(pos_x, pos_y)) - BG_B);
+                if (DIFF > 18) {
+                    ++hits;
+                }
+            }
+        }
+        return hits;
+    };
+
+    EXPECT_GT(count_non_bg(0, MID_X, 0, MID_Y), 40U) << "Top-left quadrant empty in 2x snapshot";
+    EXPECT_GT(count_non_bg(MID_X, IMG_2X.GetWidth(), 0, MID_Y), 40U)
+        << "Top-right quadrant clipped/empty in 2x snapshot";
+    EXPECT_GT(count_non_bg(0, MID_X, MID_Y, IMG_2X.GetHeight()), 40U)
+        << "Bottom-left quadrant clipped/empty in 2x snapshot";
+    EXPECT_GT(count_non_bg(MID_X, IMG_2X.GetWidth(), MID_Y, IMG_2X.GetHeight()), 40U)
+        << "Bottom-right quadrant clipped/empty in 2x snapshot";
+
+    // Also verify normalized interior region pixels in bottom-right quadrant align between 1x & 2x
+    // (sample a 5x5 neighborhood mean at (0.62, 0.62) inside the radial chart to avoid 1px strokes)
+    auto mean_luma = [](const wxImage &img, int center_x, int center_y, int radius) {
+        double sum = 0.0;
+        int count = 0;
+        for (int dy = -radius; dy <= radius; ++dy) {
+            for (int dx = -radius; dx <= radius; ++dx) {
+                const int PX = std::clamp(center_x + dx, 0, img.GetWidth() - 1);
+                const int PY = std::clamp(center_y + dy, 0, img.GetHeight() - 1);
+                sum += (0.299 * static_cast<double>(img.GetRed(PX, PY))) +
+                       (0.587 * static_cast<double>(img.GetGreen(PX, PY))) +
+                       (0.114 * static_cast<double>(img.GetBlue(PX, PY)));
+                ++count;
+            }
+        }
+        return sum / static_cast<double>(std::max(1, count));
+    };
+    const int SAMPLE_1X_X = static_cast<int>(std::lround(IMG_1X.GetWidth() * 0.44));
+    const int SAMPLE_1X_Y = static_cast<int>(std::lround(IMG_1X.GetHeight() * 0.66));
+    const double LUMA_1X = mean_luma(IMG_1X, SAMPLE_1X_X, SAMPLE_1X_Y, 3);
+    const double LUMA_2X = mean_luma(IMG_2X, SAMPLE_1X_X * 2, SAMPLE_1X_Y * 2, 6);
+    EXPECT_NEAR(LUMA_1X, LUMA_2X, 22.0);
+
+    // Verify CopyToClipboard(2.0) registers wxPNGHandler on demand without wxGTK assertion
+    static_cast<void>(ctrl->CopyToClipboard(2.0));
+    EXPECT_NE(wxImage::FindHandler(wxBITMAP_TYPE_PNG), nullptr);
+
+    // Verify ExportToFile succeeds and fires completion events for all 3 formats: SVG, PDF, PNG
+    std::size_t export_events = 0U;
+    ctrl->Bind(wxEVT_CHARTPLUS_EXPORT_COMPLETED,
+               [&export_events](wxChartPlusEvent & /*evt*/) { ++export_events; });
+
+    const std::filesystem::path TMP_DIR = std::filesystem::temp_directory_path();
+    const std::filesystem::path SVG_PATH = TMP_DIR / "chartplus_wind_rose_test.svg";
+    const std::filesystem::path PDF_PATH = TMP_DIR / "chartplus_wind_rose_test.pdf";
+    const std::filesystem::path PNG_PATH = TMP_DIR / "chartplus_wind_rose_test.png";
+
+    ASSERT_TRUE(ctrl->ExportToFile(SVG_PATH.string(), exporter::ExportFormat::SVG).has_value());
+    ASSERT_TRUE(ctrl->ExportToFile(PDF_PATH.string(), exporter::ExportFormat::PDF).has_value());
+    ASSERT_TRUE(ctrl->ExportToFile(PNG_PATH.string(), exporter::ExportFormat::PNG).has_value());
+    EXPECT_EQ(export_events, 3U);
+    EXPECT_GT(std::filesystem::file_size(SVG_PATH), 200U);
+    EXPECT_GT(std::filesystem::file_size(PDF_PATH), 200U);
+    EXPECT_GT(std::filesystem::file_size(PNG_PATH), 200U);
+
+    std::error_code ec{};
+    std::filesystem::remove(SVG_PATH, ec);
+    std::filesystem::remove(PDF_PATH, ec);
+    std::filesystem::remove(PNG_PATH, ec);
+
+    frame->Destroy();
+    if (wxTheApp != nullptr) {
+        wxTheApp->ProcessPendingEvents();
+    }
+}
+
 class WxChartCtrlAllChartsTest : public ::testing::TestWithParam<const char *> {};
 
 TEST_P(WxChartCtrlAllChartsTest, RendersBitmapAndExportsSvgPdfPng) {
@@ -703,6 +834,8 @@ INSTANTIATE_TEST_SUITE_P(AllTwentySevenCharts,
                                            "polar",
                                            "smith",
                                            "funnel",
+                                           "wind_rose",
+                                           "sunburst",
                                            "composite"));
 
 class HeadlessCtrlTestApp final : public wxApp {

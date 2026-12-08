@@ -43,6 +43,7 @@ var classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl =
     [ "SetRenderBackend", "classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#ad3e0094dcfa2e59133b5aec36ff80557", null ],
     [ "SetSyncGroup", "classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#a05b53939662035bd810005960870be3a", null ],
     [ "SetUiRenderMode", "classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#ac807a03dab708ac05a01561044e7b157", null ],
+    [ "ShowExportDialog", "classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#a1d7c58203b267b16ee2859e8430fdee2", null ],
     [ "ShowExportDialog", "classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#af56193a0778e50f230d062801da61dec", null ],
     [ "Toggle3D", "classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#a57c6790be67cc58e61d57b7243af4113", null ],
     [ "WxChartSyncGroup", "classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html#ac8f7663057bc7aa04d25ad36c7266413", null ]

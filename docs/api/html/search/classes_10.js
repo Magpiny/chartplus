@@ -11,5 +11,7 @@ var searchData=
   ['smithtracespec_8',['SmithTraceSpec',['../structchartplus_1_1kernel_1_1SmithTraceSpec.html',1,'chartplus::kernel']]],
   ['spsctelemetryqueue_9',['SpscTelemetryQueue',['../classchartplus_1_1ds_1_1SpscTelemetryQueue.html',1,'chartplus::ds']]],
   ['strokestyle_10',['StrokeStyle',['../structchartplus_1_1render_1_1StrokeStyle.html',1,'chartplus::render']]],
-  ['svgrenderer_11',['SvgRenderer',['../classchartplus_1_1exporter_1_1SvgRenderer.html',1,'chartplus::exporter']]]
+  ['sunburstnodespec_11',['SunburstNodeSpec',['../structchartplus_1_1kernel_1_1SunburstNodeSpec.html',1,'chartplus::kernel']]],
+  ['sunburstoptions_12',['SunburstOptions',['../structchartplus_1_1kernel_1_1SunburstOptions.html',1,'chartplus::kernel']]],
+  ['svgrenderer_13',['SvgRenderer',['../classchartplus_1_1exporter_1_1SvgRenderer.html',1,'chartplus::exporter']]]
 ];

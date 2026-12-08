@@ -22,6 +22,8 @@
 #include "chartplus/kernel/chart_line.hpp"
 #include "chartplus/kernel/chart_pie.hpp"
 #include "chartplus/kernel/chart_scatter.hpp"
+#include "chartplus/kernel/chart_sunburst.hpp"
+#include "chartplus/kernel/chart_wind_rose.hpp"
 #include "chartplus/kernel/live_stream_bounds.hpp"
 #include "chartplus/render/frame_list.hpp"
 #include "chartplus/utilities/ttf_font.hpp"
@@ -538,6 +540,140 @@ TEST(PerformanceMemoryTest, SpscQueueZeroLossHighThroughputBurst) {
     }
     EXPECT_EQ(pushed, TOTAL_ITEMS);
     EXPECT_EQ(drained, TOTAL_ITEMS);
+}
+
+// ---------------------------------------------------------------------------
+// 5. Wind Rose & Sunburst Unit + Edge-Case Hardening Tests
+// ---------------------------------------------------------------------------
+
+TEST(WindRoseTest, BuildsStackedCompassPetalsAndValidatesEdgeCases) {
+    const auto VIEWPORT = geometry::Viewport::Create(800.0, 500.0);
+    ASSERT_TRUE(VIEWPORT.has_value());
+
+    kernel::WindRoseOptions opts{};
+    opts.m_sector_count = 8U;
+    kernel::ChartConfig cfg;
+    cfg.m_title = "Wind Rose";
+    kernel::ChartWindRose chart(cfg, opts);
+
+    // Edge case 1: empty chart returns EMPTY_SERIES
+    render::FrameList frame(*VIEWPORT);
+    EXPECT_FALSE(chart.BuildFrame(*VIEWPORT, frame).has_value());
+
+    // Edge case 2: wrong sector count rejected
+    EXPECT_FALSE(chart
+                     .AddBand(kernel::WindRoseBandSpec{
+                         .m_name = "BadCount",
+                         .m_sector_values = {1.0, 2.0, 3.0},
+                     })
+                     .has_value());
+
+    // Edge case 3: negative & NaN values rejected
+    EXPECT_FALSE(chart
+                     .AddBand(kernel::WindRoseBandSpec{
+                         .m_name = "Neg",
+                         .m_sector_values = {1.0, -0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0},
+                     })
+                     .has_value());
+    EXPECT_FALSE(
+        chart
+            .AddBand(kernel::WindRoseBandSpec{
+                .m_name = "Nan",
+                .m_sector_values =
+                    {1.0, std::numeric_limits<double>::quiet_NaN(), 1.0, 1.0, 1.0, 1.0, 1.0, 1.0},
+            })
+            .has_value());
+
+    // Valid bands
+    const auto B0 = chart.AddBand(kernel::WindRoseBandSpec{
+        .m_name = "0-5 kt",
+        .m_sector_values = {4.0, 2.5, 1.5, 2.0, 3.0, 5.5, 6.0, 4.5},
+    });
+    const auto B1 = chart.AddBand(kernel::WindRoseBandSpec{
+        .m_name = "5-15 kt",
+        .m_sector_values = {2.0, 1.0, 0.5, 1.0, 1.5, 3.5, 4.0, 2.5},
+    });
+    ASSERT_TRUE(B0.has_value());
+    ASSERT_TRUE(B1.has_value());
+    EXPECT_EQ(chart.BandCount(), 2U);
+
+    // Edge case 4: all bands hidden returns EMPTY_SERIES
+    EXPECT_TRUE(chart.SetBandVisible(*B0, false).has_value());
+    EXPECT_TRUE(chart.SetBandVisible(*B1, false).has_value());
+    EXPECT_FALSE(chart.BuildFrame(*VIEWPORT, frame).has_value());
+    EXPECT_FALSE(chart.SetBandVisible(99U, true).has_value());
+
+    // Re-enable and verify full frame + legend + SVG export
+    EXPECT_TRUE(chart.SetBandVisible(*B0, true).has_value());
+    EXPECT_TRUE(chart.SetBandVisible(*B1, true).has_value());
+    ASSERT_TRUE(chart.BuildFrame(*VIEWPORT, frame).has_value());
+    EXPECT_GT(frame.Commands().size(), 20U);
+
+    const auto LEGEND = chart.GetLegendEntries();
+    EXPECT_EQ(LEGEND.size(), 2U);
+
+    const auto SVG = exporter::ExportToSvg(frame);
+    ASSERT_TRUE(SVG.has_value());
+    EXPECT_NE(SVG->find("<svg"), std::string::npos);
+}
+
+TEST(SunburstTest, BuildsHierarchyAndRejectsMalformedTrees) {
+    const auto VIEWPORT = geometry::Viewport::Create(800.0, 500.0);
+    ASSERT_TRUE(VIEWPORT.has_value());
+
+    kernel::ChartConfig cfg;
+    cfg.m_title = "Sunburst";
+    kernel::ChartSunburst chart(cfg);
+    render::FrameList frame(*VIEWPORT);
+
+    // Edge case 1: empty tree
+    EXPECT_FALSE(chart.BuildFrame(*VIEWPORT, frame).has_value());
+
+    // Edge case 2: empty ID, negative, NaN, and duplicate ID rejected
+    EXPECT_FALSE(chart.AddNode({.m_id = "", .m_value = 5.0}).has_value());
+    EXPECT_FALSE(chart.AddNode({.m_id = "neg", .m_value = -1.0}).has_value());
+    EXPECT_FALSE(chart.AddNode({.m_id = "nan", .m_value = std::numeric_limits<double>::quiet_NaN()})
+                     .has_value());
+
+    // Edge case 3: orphan parent & cycle rejected by SetNodes
+    const std::array<kernel::SunburstNodeSpec, 2U> ORPHAN_NODES{
+        kernel::SunburstNodeSpec{.m_id = "a", .m_parent_id = "", .m_value = 10.0},
+        kernel::SunburstNodeSpec{.m_id = "b", .m_parent_id = "missing", .m_value = 5.0},
+    };
+    EXPECT_FALSE(chart.SetNodes(ORPHAN_NODES).has_value());
+
+    const std::array<kernel::SunburstNodeSpec, 2U> CYCLE_NODES{
+        kernel::SunburstNodeSpec{.m_id = "a", .m_parent_id = "b", .m_value = 10.0},
+        kernel::SunburstNodeSpec{.m_id = "b", .m_parent_id = "a", .m_value = 10.0},
+    };
+    EXPECT_FALSE(chart.SetNodes(CYCLE_NODES).has_value());
+
+    // Valid 3-level hierarchy
+    const std::array<kernel::SunburstNodeSpec, 5U> VALID_NODES{
+        kernel::SunburstNodeSpec{
+            .m_id = "eng", .m_parent_id = "", .m_label = "Eng", .m_value = 0.0},
+        kernel::SunburstNodeSpec{
+            .m_id = "ops", .m_parent_id = "", .m_label = "Ops", .m_value = 30.0},
+        kernel::SunburstNodeSpec{
+            .m_id = "core", .m_parent_id = "eng", .m_label = "Core", .m_value = 40.0},
+        kernel::SunburstNodeSpec{
+            .m_id = "ui", .m_parent_id = "eng", .m_label = "UI", .m_value = 25.0},
+        kernel::SunburstNodeSpec{
+            .m_id = "wx", .m_parent_id = "ui", .m_label = "wx", .m_value = 25.0},
+    };
+    ASSERT_TRUE(chart.SetNodes(VALID_NODES).has_value());
+    EXPECT_FALSE(chart.AddNode({.m_id = "eng", .m_value = 1.0}).has_value());
+
+    ASSERT_TRUE(chart.BuildFrame(*VIEWPORT, frame).has_value());
+    EXPECT_GT(frame.Commands().size(), 8U);
+
+    // Top-level legend has 2 branches ("Eng", "Ops")
+    const auto LEGEND = chart.GetLegendEntries();
+    EXPECT_EQ(LEGEND.size(), 2U);
+
+    const auto PDF = exporter::ExportToPdf(frame);
+    ASSERT_TRUE(PDF.has_value());
+    EXPECT_GT(PDF->size(), 150U);
 }
 
 }  // namespace

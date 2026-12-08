@@ -1,3 +1,3 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$classchartplus_1_1render_1_1FrameList.html" title="Self&#45;contained, reusable command buffer representing one rendered frame." alt="" coords="5,5,132,48"/>
+<area shape="rect" id="Node000000" href="$structchartplus_1_1render_1_1DrawPolylineCmd.html" title="Draws a connected multi&#45;segment polyline referencing FrameList&#39;s point arena." alt="" coords="5,5,132,48"/>
 </map>

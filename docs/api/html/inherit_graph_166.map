@@ -1,5 +1,3 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" title=" " alt="" coords="5,13,86,40"/>
-<area shape="rect" id="Node000001" href="$classchartplus_1_1ui_1_1wx_1_1wxChartPlusCtrl.html" title="Flagship interactive, HiDPI wxWidgets custom control rendering any IChartBase kernel." alt="" coords="134,5,259,48"/>
-<area shape="poly" id="edge30_Node000000_Node000001" title=" " alt="" coords="101,24,136,26,130,27,101,29"/>
+<area shape="rect" id="Node000000" href="$structCpScatterSeriesSpec.html" title="Styling and decimation specification for a scatter point cloud series." alt="" coords="5,5,153,32"/>
 </map>

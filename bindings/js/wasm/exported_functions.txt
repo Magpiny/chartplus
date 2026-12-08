@@ -146,3 +146,7 @@ _CpChartCompositeCreate
 _CpChartCompositeAddLayer
 _CpChartCompositeSetLayerVisible
 _CpChartCompositeClearLayers
+_CpChartWindRoseCreate
+_CpWasmWindRoseAddBand
+_CpChartSunburstCreate
+_CpWasmSunburstAddNode

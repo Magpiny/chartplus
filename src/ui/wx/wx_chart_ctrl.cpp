@@ -19,6 +19,8 @@
 #include "chartplus/kernel/chart_polar.hpp"
 #include "chartplus/kernel/chart_radar.hpp"
 #include "chartplus/kernel/chart_smith.hpp"
+#include "chartplus/kernel/chart_sunburst.hpp"
+#include "chartplus/kernel/chart_wind_rose.hpp"
 #include "chartplus/ui/wx/wx_chart_sync.hpp"
 #include "chartplus/ui/wx/wx_font_resolver.hpp"
 #include <wx/brush.h>
@@ -30,7 +32,10 @@
 #include <wx/dcmemory.h>
 #include <wx/filedlg.h>
 #include <wx/graphics.h>
+#include <wx/image.h>
+#include <wx/imagpng.h>
 #include <wx/menu.h>
+#include <wx/msgdlg.h>
 #include <wx/pen.h>
 #include <wx/print.h>
 #include <wx/settings.h>
@@ -107,24 +112,30 @@ constexpr double KEYBOARD_PAN_FRACTION = 0.12;
            (dynamic_cast<const kernel::ChartRadar *>(chart) != nullptr) ||
            (dynamic_cast<const kernel::ChartPolar *>(chart) != nullptr) ||
            (dynamic_cast<const kernel::ChartSmith *>(chart) != nullptr) ||
-           (dynamic_cast<const kernel::ChartFunnel *>(chart) != nullptr);
+           (dynamic_cast<const kernel::ChartFunnel *>(chart) != nullptr) ||
+           (dynamic_cast<const kernel::ChartWindRose *>(chart) != nullptr) ||
+           (dynamic_cast<const kernel::ChartSunburst *>(chart) != nullptr);
 }
 
-[[nodiscard]] exporter::ExportFormat infer_format_from_path(std::string_view file_path,
-                                                            int filter_index) {
-    std::string ext = std::filesystem::path{file_path}.extension().string();
-    for (char &chr : ext) {
-        chr = static_cast<char>(std::tolower(static_cast<unsigned char>(chr)));
+struct ResolvedExportTarget {
+    std::string m_file_path;
+    exporter::ExportFormat m_format = exporter::ExportFormat::PNG;
+    bool m_path_rewritten = false;
+};
+
+[[nodiscard]] constexpr int filter_index_for_format(exporter::ExportFormat format) noexcept {
+    switch (format) {
+        case exporter::ExportFormat::PNG:
+            return 0;
+        case exporter::ExportFormat::SVG:
+            return 1;
+        case exporter::ExportFormat::PDF:
+            return 2;
     }
-    if (ext == ".svg") {
-        return exporter::ExportFormat::SVG;
-    }
-    if (ext == ".pdf") {
-        return exporter::ExportFormat::PDF;
-    }
-    if (ext == ".png") {
-        return exporter::ExportFormat::PNG;
-    }
+    return 0;
+}
+
+[[nodiscard]] constexpr exporter::ExportFormat format_for_filter_index(int filter_index) noexcept {
     if (filter_index == 1) {
         return exporter::ExportFormat::SVG;
     }
@@ -132,6 +143,91 @@ constexpr double KEYBOARD_PAN_FRACTION = 0.12;
         return exporter::ExportFormat::PDF;
     }
     return exporter::ExportFormat::PNG;
+}
+
+[[nodiscard]] constexpr std::string_view extension_for_format(
+    exporter::ExportFormat format) noexcept {
+    switch (format) {
+        case exporter::ExportFormat::PNG:
+            return ".png";
+        case exporter::ExportFormat::SVG:
+            return ".svg";
+        case exporter::ExportFormat::PDF:
+            return ".pdf";
+    }
+    return ".png";
+}
+
+[[nodiscard]] ResolvedExportTarget resolve_export_target(std::string_view raw_path,
+                                                         int selected_filter_idx,
+                                                         int initial_filter_idx) {
+    std::filesystem::path fs_path{raw_path};
+    std::string ext = fs_path.extension().string();
+    for (char &chr : ext) {
+        chr = static_cast<char>(std::tolower(static_cast<unsigned char>(chr)));
+    }
+
+    const exporter::ExportFormat SELECTED_FMT = format_for_filter_index(selected_filter_idx);
+    const std::string_view INITIAL_EXT =
+        extension_for_format(format_for_filter_index(initial_filter_idx));
+
+    // If the user switched the filter dropdown in wxFileDialog while leaving the initial default
+    // extension untouched (common on wxGTK3 where changing the filter keeps "chart.png"), honor
+    // the newly selected filter and update the file extension to match.
+    if ((selected_filter_idx != initial_filter_idx) && (ext.empty() || (ext == INITIAL_EXT))) {
+        fs_path.replace_extension(extension_for_format(SELECTED_FMT));
+        const std::string REWRITTEN = fs_path.string();
+        return ResolvedExportTarget{
+            .m_file_path = REWRITTEN,
+            .m_format = SELECTED_FMT,
+            .m_path_rewritten = (REWRITTEN != raw_path),
+        };
+    }
+
+    if (ext == ".svg") {
+        return ResolvedExportTarget{
+            .m_file_path = std::string{raw_path},
+            .m_format = exporter::ExportFormat::SVG,
+            .m_path_rewritten = false,
+        };
+    }
+    if (ext == ".pdf") {
+        return ResolvedExportTarget{
+            .m_file_path = std::string{raw_path},
+            .m_format = exporter::ExportFormat::PDF,
+            .m_path_rewritten = false,
+        };
+    }
+    if (ext == ".png") {
+        return ResolvedExportTarget{
+            .m_file_path = std::string{raw_path},
+            .m_format = exporter::ExportFormat::PNG,
+            .m_path_rewritten = false,
+        };
+    }
+
+    fs_path.replace_extension(extension_for_format(SELECTED_FMT));
+    const std::string REWRITTEN = fs_path.string();
+    return ResolvedExportTarget{
+        .m_file_path = REWRITTEN,
+        .m_format = SELECTED_FMT,
+        .m_path_rewritten = (REWRITTEN != raw_path),
+    };
+}
+
+[[nodiscard]] double resolve_gc_coord_scale(const wxGraphicsContext &graphics_ctx,
+                                            const geometry::Viewport &viewport,
+                                            double fallback_scale) noexcept {
+    double gc_width = 0.0;
+    double gc_height = 0.0;
+    graphics_ctx.GetSize(&gc_width, &gc_height);
+    if ((gc_width > 1.0) && (viewport.TotalWidth() > 1.0)) {
+        const double RATIO = gc_width / viewport.TotalWidth();
+        if (std::isfinite(RATIO) && (RATIO > 0.1)) {
+            return RATIO;
+        }
+    }
+    return fallback_scale;
 }
 
 template<typename DcType>
@@ -612,25 +708,68 @@ bool wxChartPlusCtrl::ShowExportDialog(wxWindow *dialog_parent) {
         return false;
     }
     wxWindow *parent_win = (dialog_parent != nullptr) ? dialog_parent : this;
+
+    wxMenu format_menu{};
+    format_menu.Append(ID_CTX_EXPORT_SVG, wxS("Export as SVG Vector (.svg)..."));
+    format_menu.Append(ID_CTX_EXPORT_PDF, wxS("Export as PDF Document (.pdf)..."));
+    format_menu.Append(ID_CTX_EXPORT_PNG, wxS("Export as PNG Image (.png)..."));
+
+    const int CHOICE = parent_win->GetPopupMenuSelectionFromUser(format_menu);
+    if (CHOICE == ID_CTX_EXPORT_SVG) {
+        return ShowExportDialog(parent_win, exporter::ExportFormat::SVG);
+    }
+    if (CHOICE == ID_CTX_EXPORT_PDF) {
+        return ShowExportDialog(parent_win, exporter::ExportFormat::PDF);
+    }
+    if (CHOICE == ID_CTX_EXPORT_PNG) {
+        return ShowExportDialog(parent_win, exporter::ExportFormat::PNG);
+    }
+    return false;
+}
+
+bool wxChartPlusCtrl::ShowExportDialog(wxWindow *dialog_parent,
+                                       exporter::ExportFormat initial_format) {
+    if (m_chart == nullptr) {
+        return false;
+    }
+    wxWindow *parent_win = (dialog_parent != nullptr) ? dialog_parent : this;
     const wxString WILDCARD =
         wxS("PNG Image (*.png)|*.png|SVG Vector (*.svg)|*.svg|PDF Document (*.pdf)|*.pdf");
+    const int INITIAL_FILTER_IDX = filter_index_for_format(initial_format);
+    const std::string DEFAULT_FILENAME =
+        std::string{"chart"}.append(extension_for_format(initial_format));
+
     wxFileDialog dlg(parent_win,
                      wxS("Export Chart"),
                      wxEmptyString,
-                     wxS("chart.png"),
+                     wxString::FromUTF8(DEFAULT_FILENAME.data(), DEFAULT_FILENAME.size()),
                      WILDCARD,
                      wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    dlg.SetFilterIndex(INITIAL_FILTER_IDX);
     if (dlg.ShowModal() != wxID_OK) {
         return false;
     }
 
-    const std::string PATH_UTF8 = dlg.GetPath().ToUTF8().data();
-    const exporter::ExportFormat FORMAT = infer_format_from_path(PATH_UTF8, dlg.GetFilterIndex());
+    const std::string RAW_PATH = dlg.GetPath().utf8_string();
+    const ResolvedExportTarget TARGET =
+        resolve_export_target(RAW_PATH, dlg.GetFilterIndex(), INITIAL_FILTER_IDX);
+
+    if (TARGET.m_path_rewritten && std::filesystem::exists(TARGET.m_file_path)) {
+        const wxString PROMPT_MSG = wxString::FromUTF8(TARGET.m_file_path) +
+                                    wxS(" already exists.\nDo you want to replace it?");
+        if (wxMessageBox(PROMPT_MSG,
+                         wxS("Confirm Export Overwrite"),
+                         wxYES_NO | wxICON_QUESTION,
+                         parent_win) != wxYES) {
+            return false;
+        }
+    }
+
     exporter::ExportOptions opts{};
-    if (FORMAT == exporter::ExportFormat::PNG) {
+    if (TARGET.m_format == exporter::ExportFormat::PNG) {
         opts.m_scale = 2.0;
     }
-    return ExportToFile(PATH_UTF8, FORMAT, opts).has_value();
+    return ExportToFile(TARGET.m_file_path, TARGET.m_format, opts).has_value();
 }
 
 wxBitmap wxChartPlusCtrl::RenderToBitmap(double scale) {
@@ -640,11 +779,14 @@ wxBitmap wxChartPlusCtrl::RenderToBitmap(double scale) {
     }
 
     const double CLAMP_SCALE = std::clamp(std::isfinite(scale) ? scale : 2.0, 1.0, 4.0);
-    const int LOGICAL_W = std::max(1, static_cast<int>(std::lround(VIEWPORT.TotalWidth())));
-    const int LOGICAL_H = std::max(1, static_cast<int>(std::lround(VIEWPORT.TotalHeight())));
+    const int PHYS_W =
+        std::max(1, static_cast<int>(std::lround(VIEWPORT.TotalWidth() * CLAMP_SCALE)));
+    const int PHYS_H =
+        std::max(1, static_cast<int>(std::lround(VIEWPORT.TotalHeight() * CLAMP_SCALE)));
 
-    wxBitmap bitmap{};
-    bitmap.CreateWithDIPSize(wxSize(LOGICAL_W, LOGICAL_H), CLAMP_SCALE, 32);
+    // Allocate an unscaled physical-pixel bitmap (scaleFactor == 1.0) so wxGraphicsContext does
+    // not apply an implicit Cairo/Quartz DIP multiplier on top of WxRenderer's explicit DPI scale.
+    wxBitmap bitmap(PHYS_W, PHYS_H, 32);
     if (!bitmap.IsOk()) {
         return wxNullBitmap;
     }
@@ -654,8 +796,9 @@ wxBitmap wxChartPlusCtrl::RenderToBitmap(double scale) {
         std::unique_ptr<wxGraphicsContext> mem_gc =
             create_graphics_context_from_dc(mem_dc, RenderBackend::CPU_SOFTWARE);
         if (mem_gc != nullptr) {
+            const double RENDER_SCALE = resolve_gc_coord_scale(*mem_gc, VIEWPORT, CLAMP_SCALE);
             WxRenderer snap_renderer{};
-            snap_renderer.SetDpiScale(CLAMP_SCALE);
+            snap_renderer.SetDpiScale(RENDER_SCALE);
             snap_renderer.SetAntialiasQuality(AntialiasQuality::HIGH_QUALITY);
             const ScopedWxContext CTX_GUARD(snap_renderer, mem_gc.get());
             if (const auto RES = m_frame_list.ReplayTo(snap_renderer); !RES) {
@@ -672,6 +815,11 @@ bool wxChartPlusCtrl::CopyToClipboard(double scale) {
     const wxBitmap SNAP = RenderToBitmap(scale);
     if (!SNAP.IsOk() || (wxTheClipboard == nullptr)) {
         return false;
+    }
+    // wxGTK's wxBitmapDataObject encodes clipboard bitmaps as PNG via wxImage.
+    // Ensure wxPNGHandler is registered so callers do not need wxInitAllImageHandlers().
+    if (wxImage::FindHandler(wxBITMAP_TYPE_PNG) == nullptr) {
+        wxImage::AddHandler(new wxPNGHandler);
     }
     if (!wxTheClipboard->Open()) {
         return false;
@@ -742,7 +890,8 @@ void wxChartPlusCtrl::RenderImmediatePath(wxDC &target_dc, const geometry::Viewp
         return;
     }
 
-    const double CONTENT_SCALE = std::max(1.0, GetContentScaleFactor());
+    const double CONTENT_SCALE =
+        resolve_gc_coord_scale(*graphics_ctx, viewport, std::max(1.0, GetContentScaleFactor()));
     m_renderer.SetDpiScale(CONTENT_SCALE);
     m_renderer.AttachContext(graphics_ctx.get());
     const auto REPLAY_RES = m_frame_list.ReplayTo(m_renderer);
@@ -784,7 +933,8 @@ void wxChartPlusCtrl::RefreshRetainedBitmapIfNeeded(const geometry::Viewport &vi
     std::unique_ptr<wxGraphicsContext> mem_gc =
         create_graphics_context_from_dc(mem_dc, RenderBackend::CPU_SOFTWARE);
     if (mem_gc != nullptr) {
-        m_renderer.SetDpiScale(content_scale);
+        const double RENDER_SCALE = resolve_gc_coord_scale(*mem_gc, viewport, content_scale);
+        m_renderer.SetDpiScale(RENDER_SCALE);
         m_renderer.AttachContext(mem_gc.get());
         if (const auto REPLAY_RES = m_frame_list.ReplayTo(m_renderer); REPLAY_RES) {
             m_is_bitmap_dirty = false;
@@ -804,7 +954,9 @@ void wxChartPlusCtrl::RenderRetainedPath(wxDC &target_dc, const geometry::Viewpo
         std::unique_ptr<wxGraphicsContext> fallback_gc =
             create_graphics_context(target_dc, m_render_backend);
         if (fallback_gc != nullptr) {
-            m_renderer.SetDpiScale(CONTENT_SCALE);
+            const double RENDER_SCALE =
+                resolve_gc_coord_scale(*fallback_gc, viewport, CONTENT_SCALE);
+            m_renderer.SetDpiScale(RENDER_SCALE);
             m_renderer.AttachContext(fallback_gc.get());
             const auto FALLBACK_RES = m_frame_list.ReplayTo(m_renderer);
             m_renderer.DetachContext();
@@ -841,7 +993,8 @@ void wxChartPlusCtrl::DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
 
     const kernel::ChartTheme THEME =
         kernel::ChartTheme::FromPreset(m_chart->GetConfig().m_theme_preset);
-    const double SCALE = std::max(1.0, GetContentScaleFactor());
+    const double SCALE =
+        resolve_gc_coord_scale(graphics_ctx, viewport, std::max(1.0, GetContentScaleFactor()));
     const double CUR_X = CURSOR.m_x_coord * SCALE;
     const double CUR_Y = CURSOR.m_y_coord * SCALE;
 
@@ -908,7 +1061,9 @@ void wxChartPlusCtrl::DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
 }
 
 void wxChartPlusCtrl::DrawSelectionBoxOverlay(wxGraphicsContext &graphics_ctx) const {
-    const double CONTENT_SCALE = std::max(1.0, GetContentScaleFactor());
+    const geometry::Viewport VIEWPORT = BuildLogicalViewport();
+    const double CONTENT_SCALE =
+        resolve_gc_coord_scale(graphics_ctx, VIEWPORT, std::max(1.0, GetContentScaleFactor()));
     const double LEFT =
         std::min(m_drag_start_pt.m_x_coord, m_drag_current_pt.m_x_coord) * CONTENT_SCALE;
     const double TOP =
@@ -959,8 +1114,12 @@ void wxChartPlusCtrl::OnContextMenu(wxContextMenuEvent & /*evt*/) {
     menu.Append(ID_CTX_TOGGLE_3D, wxS("Toggle 2D / 3D View"));
     menu.AppendSeparator();
     menu.Append(ID_CTX_COPY_IMAGE, wxS("Copy Image to Clipboard\tCtrl+C"));
-    menu.Append(ID_CTX_EXPORT_CHART, wxS("Export Chart (PNG / SVG / PDF)...\tCtrl+S"));
+    menu.AppendSeparator();
+    menu.Append(ID_CTX_EXPORT_SVG, wxS("Export as SVG Vector (.svg)..."));
+    menu.Append(ID_CTX_EXPORT_PDF, wxS("Export as PDF Document (.pdf)..."));
+    menu.Append(ID_CTX_EXPORT_PNG, wxS("Export as PNG Image (.png)...\tCtrl+S"));
     if (m_owned_chart != nullptr) {
+        menu.AppendSeparator();
         menu.Append(ID_CTX_PRINT_CHART, wxS("Print Chart...\tCtrl+P"));
     }
 
@@ -971,8 +1130,12 @@ void wxChartPlusCtrl::OnContextMenu(wxContextMenuEvent & /*evt*/) {
         Toggle3D();
     } else if (CHOICE == ID_CTX_COPY_IMAGE) {
         static_cast<void>(CopyToClipboard());
-    } else if (CHOICE == ID_CTX_EXPORT_CHART) {
-        static_cast<void>(ShowExportDialog());
+    } else if (CHOICE == ID_CTX_EXPORT_SVG) {
+        static_cast<void>(ShowExportDialog(this, exporter::ExportFormat::SVG));
+    } else if (CHOICE == ID_CTX_EXPORT_PDF) {
+        static_cast<void>(ShowExportDialog(this, exporter::ExportFormat::PDF));
+    } else if (CHOICE == ID_CTX_EXPORT_PNG) {
+        static_cast<void>(ShowExportDialog(this, exporter::ExportFormat::PNG));
     } else if (CHOICE == ID_CTX_PRINT_CHART) {
         static_cast<void>(PrintChart());
     }

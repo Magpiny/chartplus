@@ -2355,6 +2355,8 @@ CpStatus CpChartClearData(CpChartHandle chart) {
             case CP_CHART_SMITH:
             case CP_CHART_FUNNEL:
             case CP_CHART_COMPOSITE:
+            case CP_CHART_WIND_ROSE:
+            case CP_CHART_SUNBURST:
                 return chartplus::ffi_internal::clear_extended_chart(chart);
             case CP_CHART_MAX_ENUM:
                 break;

@@ -39,7 +39,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
-            echo "name=v0.1.8-snapshot" >> "$GITHUB_OUTPUT"
+            echo "name=v0.1.9-snapshot" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Install CMake 4.2+ & Ninja

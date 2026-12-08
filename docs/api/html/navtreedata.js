@@ -68,22 +68,23 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"classchartplus_1_1exporter_1_1SvgRenderer.html#a899db109c78abe29f93e5fecbfd758c9",
-"classchartplus_1_1kernel_1_1ChartCandlestick.html#a39966022564308b811bfdf307a4eae8e",
-"classchartplus_1_1kernel_1_1ChartGantt.html#a22f8de7c4097bf8d3fbcf0d8a6cc3b5b",
-"classchartplus_1_1kernel_1_1ChartPie.html",
-"classchartplus_1_1kernel_1_1ChartVolumeProfile.html#a61493ed13fbea62753423dcae95dcc47",
-"classchartplus_1_1ui_1_1wx_1_1WxChartSyncGroup.html#aaa402dfa432d4a37eebaa1b8b62911b2",
-"classwxChartPlusEvent.html#a8c97ae9da7b362986cf0d67d803c087b",
-"cp__render_8h.html#a158d296150a2d55419dd31b6b8a1a546a282de0efb5f5531633bd5d28402a1eea",
-"namespacechartplus_1_1exporter.html",
-"namespacechartplus_1_1utilities.html#ae67c497804f94d763cab3aa9e09e1d15",
-"structCpOhlcSample.html#a611add0f386004bfc8e2fded1aaf4a4a",
-"structchartplus_1_1kernel_1_1BubbleOptions.html#a8348793271bfd5b14883a859fc590c33",
-"structchartplus_1_1kernel_1_1ErrorBarOptions.html#a148346281580bc8d4378827c4fed4894",
-"structchartplus_1_1kernel_1_1LegendLayout.html#a8551c8b37b178b4490eef3f3e72e3973",
-"structchartplus_1_1kernel_1_1ScatterSeriesSpec.html",
-"structchartplus_1_1render_1_1DrawRectCmd.html#ab90aaa2cd3601a58a6b997db1a044e95"
+"classchartplus_1_1exporter_1_1SvgRenderer.html#a45b82e81b21e7a249ba3989ba022ec30",
+"classchartplus_1_1kernel_1_1ChartCandlestick.html#a2fc1074867e2584e3ffd9ccf665cc0e6",
+"classchartplus_1_1kernel_1_1ChartGantt.html#a0560698eb5f9d55901f115ffef22c591",
+"classchartplus_1_1kernel_1_1ChartLine.html#af77ce4738aaf143b6e6081ebec8783d4",
+"classchartplus_1_1kernel_1_1ChartViolin.html#a58bc7f4c51d26f020c9f109f8f9c4b22",
+"classchartplus_1_1render_1_1IRenderer.html#a7f8ac5b4bf53be82c52c3d8fffed586d",
+"classchartplus_1_1utilities_1_1TtfFont.html#ae70581a305caed7b24bca5bc1ab302f5",
+"cp__charts__ext_8h.html#a54ae4b38d0df3174578d7fc55526b4ca",
+"cp__types_8h.html#a51d909d59c4d9efc11457f11ecdadeb0",
+"namespacechartplus_1_1kernel.html#ab3c1dbb340870bcd8951ee996faade63",
+"structCpDataBounds.html",
+"structchartplus_1_1ds_1_1OhlcPoint.html#ae9ccca26c636a2181d793dd39852667d",
+"structchartplus_1_1kernel_1_1ChartConfig.html#a6f5d62231c9f71f8f840c21e20624b9f",
+"structchartplus_1_1kernel_1_1GanttOptions.html#ac74f131fb5df75a09621a819bfadb2ab",
+"structchartplus_1_1kernel_1_1OhlcVolumeSample.html#a440162b1123338a0cae7e84c07346b46",
+"structchartplus_1_1kernel_1_1SunburstOptions.html",
+"structchartplus_1_1render_1_1DrawTextCmd.html#ae5b0f27bea79d15241df1b1496f96476"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

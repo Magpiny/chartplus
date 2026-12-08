@@ -1,55 +1,59 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$classchartplus_1_1kernel_1_1ChartBase.html" title="Base class orchestrating publication&#45;grade layout, axes, 2D/3D stage, responsive typography,..." alt="" coords="5,839,131,881"/>
+<area shape="rect" id="Node000000" href="$classchartplus_1_1kernel_1_1ChartBase.html" title="Base class orchestrating publication&#45;grade layout, axes, 2D/3D stage, responsive typography,..." alt="" coords="5,905,131,948"/>
 <area shape="rect" id="Node000001" href="$classchartplus_1_1kernel_1_1ChartBarGraph.html" title="Multi&#45;series 2D and 3D Horizontal Bar chart kernel." alt="" coords="183,5,308,48"/>
-<area shape="poly" id="edge1_Node000000_Node000001" title=" " alt="" coords="67,823,73,662,89,435,103,319,122,212,146,122,160,86,177,58,191,46,189,51,181,62,165,89,151,124,127,213,109,320,95,436,78,662,73,823"/>
+<area shape="poly" id="edge1_Node000000_Node000001" title=" " alt="" coords="67,890,71,717,86,471,99,343,119,226,144,128,159,89,177,58,191,46,189,51,181,62,164,91,149,130,124,227,105,344,91,471,76,717,72,890"/>
 <area shape="rect" id="Node000002" href="$classchartplus_1_1kernel_1_1ChartBoxWhisker.html" title="2D and 3D Statistical Box&#45;and&#45;Whisker chart kernel." alt="" coords="183,72,308,115"/>
-<area shape="poly" id="edge2_Node000000_Node000002" title=" " alt="" coords="68,823,75,674,93,467,107,361,125,264,148,183,162,151,177,125,191,113,189,118,181,128,166,153,153,185,130,265,112,362,98,468,80,674,73,823"/>
+<area shape="poly" id="edge2_Node000000_Node000002" title=" " alt="" coords="67,889,73,728,89,502,103,385,122,278,146,189,160,153,177,125,191,113,189,118,181,128,165,155,151,190,127,279,109,386,95,502,78,729,73,890"/>
 <area shape="rect" id="Node000003" href="$classchartplus_1_1kernel_1_1ChartBubble.html" title="2D and 3D glossy&#45;sphere 3&#45;variable Bubble chart kernel." alt="" coords="183,139,308,181"/>
-<area shape="poly" id="edge3_Node000000_Node000003" title=" " alt="" coords="68,823,77,686,97,499,111,404,129,317,150,244,177,192,191,179,189,184,181,195,155,246,134,318,116,405,102,500,83,687,74,823"/>
+<area shape="poly" id="edge3_Node000000_Node000003" title=" " alt="" coords="68,889,75,740,93,534,107,428,125,331,148,250,162,217,177,192,191,179,189,184,181,195,166,220,153,251,130,332,112,429,98,534,80,741,73,890"/>
 <area shape="rect" id="Node000004" href="$classchartplus_1_1kernel_1_1ChartCandlestick.html" title="2D and 3D Financial Candlestick &amp; OHLC chart kernel." alt="" coords="183,205,308,248"/>
-<area shape="poly" id="edge4_Node000000_Node000004" title=" " alt="" coords="69,823,80,698,100,531,115,447,132,369,153,304,177,258,191,246,189,251,181,262,157,306,137,370,120,448,106,532,85,699,74,823"/>
+<area shape="poly" id="edge4_Node000000_Node000004" title=" " alt="" coords="68,889,77,753,97,566,111,471,129,383,150,310,177,258,191,246,189,251,181,262,155,312,134,385,116,472,102,567,83,753,74,890"/>
 <area shape="rect" id="Node000005" href="$classchartplus_1_1kernel_1_1ChartColumnGraph.html" title="Multi&#45;series 2D and 3D Vertical Column chart kernel." alt="" coords="179,272,312,315"/>
-<area shape="poly" id="edge5_Node000000_Node000005" title=" " alt="" coords="70,823,83,711,104,564,119,490,136,422,155,365,177,325,191,313,189,318,181,328,160,367,141,423,124,491,110,565,88,712,75,823"/>
+<area shape="poly" id="edge5_Node000000_Node000005" title=" " alt="" coords="69,889,80,765,100,598,115,513,132,436,153,371,177,325,191,313,189,318,181,328,157,373,137,437,120,514,106,599,85,766,74,890"/>
 <area shape="rect" id="Node000006" href="$classchartplus_1_1kernel_1_1ChartCombo.html" title="Multi&#45;series 2D and 3D Mixed Column + Line Combo chart kernel." alt="" coords="183,339,308,381"/>
-<area shape="poly" id="edge6_Node000000_Node000006" title=" " alt="" coords="71,823,86,724,108,597,139,475,157,426,177,392,192,379,190,384,181,395,162,428,144,476,114,598,91,725,77,824"/>
+<area shape="poly" id="edge6_Node000000_Node000006" title=" " alt="" coords="70,890,83,778,104,631,119,556,136,488,155,432,177,392,191,380,189,384,181,395,160,434,141,490,124,558,110,631,88,779,75,890"/>
 <area shape="rect" id="Node000007" href="$classchartplus_1_1kernel_1_1ChartComposite.html" title="Multi&#45;chart composite overlay kernel combining arbitrary Cartesian charts on one plot." alt="" coords="183,405,308,448"/>
-<area shape="poly" id="edge7_Node000000_Node000007" title=" " alt="" coords="67,823,73,749,89,653,103,602,122,551,146,503,177,458,192,446,190,451,181,462,151,505,127,553,108,604,94,655,78,750,72,823"/>
+<area shape="poly" id="edge7_Node000000_Node000007" title=" " alt="" coords="71,890,86,791,108,663,139,541,157,493,177,458,192,446,190,451,181,462,162,495,144,543,114,664,91,792,77,890"/>
 <area shape="rect" id="Node000008" href="$classchartplus_1_1kernel_1_1ChartContour.html" title="2D Scientific Contour chart kernel powered by saddle&#45;disambiguated Marching Squares." alt="" coords="183,472,308,515"/>
-<area shape="poly" id="edge8_Node000000_Node000008" title=" " alt="" coords="70,823,79,761,97,682,129,600,150,561,177,525,193,513,190,518,181,528,155,563,134,602,102,684,84,762,75,824"/>
+<area shape="poly" id="edge8_Node000000_Node000008" title=" " alt="" coords="67,890,73,816,89,720,103,669,122,618,146,569,177,525,192,513,190,517,181,528,151,572,127,620,108,670,94,721,78,817,72,890"/>
 <area shape="rect" id="Node000009" href="$classchartplus_1_1kernel_1_1ChartErrorBar.html" title="Scientific &amp; Engineering Error&#45;Bar chart kernel with optional confidence ribbons." alt="" coords="183,539,308,581"/>
-<area shape="poly" id="edge9_Node000000_Node000009" title=" " alt="" coords="73,823,86,772,106,711,136,648,155,619,177,591,194,579,191,584,181,595,159,622,140,651,111,713,91,774,79,824"/>
+<area shape="poly" id="edge9_Node000000_Node000009" title=" " alt="" coords="70,890,79,827,97,749,129,666,150,627,177,592,193,580,190,584,181,595,155,630,134,669,102,751,84,828,75,890"/>
 <area shape="rect" id="Node000010" href="$classchartplus_1_1kernel_1_1ChartFunnel.html" title="2D and 3D Operations &amp; Conversion Pipeline Funnel chart kernel." alt="" coords="183,605,308,648"/>
-<area shape="poly" id="edge10_Node000000_Node000010" title=" " alt="" coords="79,823,116,742,143,698,177,658,195,646,192,651,181,662,147,701,120,745,84,825"/>
+<area shape="poly" id="edge10_Node000000_Node000010" title=" " alt="" coords="73,889,86,839,106,778,136,715,155,685,177,658,194,646,191,651,181,662,159,688,140,718,111,780,91,841,79,890"/>
 <area shape="rect" id="Node000011" href="$classchartplus_1_1kernel_1_1ChartGantt.html" title="2D and 3D Engineering &amp; Operations Gantt Timeline chart kernel." alt="" coords="183,672,308,715"/>
-<area shape="poly" id="edge11_Node000000_Node000011" title=" " alt="" coords="89,825,127,774,177,725,197,713,194,717,180,729,131,778,94,827"/>
+<area shape="poly" id="edge11_Node000000_Node000011" title=" " alt="" coords="79,890,116,809,143,764,177,725,195,713,192,717,181,729,147,768,120,811,84,891"/>
 <area shape="rect" id="Node000012" href="$classchartplus_1_1kernel_1_1ChartHeatmap.html" title="2D Matrix Heatmap and 3D Extruded Surface Prism chart kernel." alt="" coords="183,739,308,781"/>
-<area shape="poly" id="edge12_Node000000_Node000012" title=" " alt="" coords="114,829,177,791,202,780,198,784,180,796,118,832"/>
+<area shape="poly" id="edge12_Node000000_Node000012" title=" " alt="" coords="89,891,127,841,177,791,197,780,194,784,180,795,131,844,94,894"/>
 <area shape="rect" id="Node000013" href="$classchartplus_1_1kernel_1_1ChartHeikinAshi.html" title="2D and 3D Smooth&#45;Cylinder Heikin&#45;Ashi trend&#45;smoothed financial chart kernel." alt="" coords="183,805,308,848"/>
-<area shape="poly" id="edge13_Node000000_Node000013" title=" " alt="" coords="144,843,185,836,181,840,148,847"/>
+<area shape="poly" id="edge13_Node000000_Node000013" title=" " alt="" coords="114,895,177,858,202,846,198,851,180,862,118,899"/>
 <area shape="rect" id="Node000014" href="$classchartplus_1_1kernel_1_1ChartHistogram.html" title="2D and 3D Statistical Distribution Histogram chart kernel." alt="" coords="183,872,308,915"/>
-<area shape="poly" id="edge14_Node000000_Node000014" title=" " alt="" coords="144,872,185,880,181,883,147,877"/>
+<area shape="poly" id="edge14_Node000000_Node000014" title=" " alt="" coords="144,910,185,903,181,907,148,914"/>
 <area shape="rect" id="Node000015" href="$classchartplus_1_1kernel_1_1ChartHorizon.html" title="Multi&#45;lane Band&#45;Folded Horizon chart kernel for high&#45;density operations telemetry." alt="" coords="183,939,308,981"/>
-<area shape="poly" id="edge15_Node000000_Node000015" title=" " alt="" coords="115,887,180,924,202,937,198,939,177,929,117,892"/>
+<area shape="poly" id="edge15_Node000000_Node000015" title=" " alt="" coords="144,939,185,947,181,950,147,943"/>
 <area shape="rect" id="Node000016" href="$classchartplus_1_1kernel_1_1ChartKagi.html" title="2D and 3D Japanese Kagi trend&#45;reversal financial chart kernel." alt="" coords="183,1005,308,1048"/>
-<area shape="poly" id="edge16_Node000000_Node000016" title=" " alt="" coords="91,892,131,942,180,991,198,1004,193,1006,177,995,127,946,92,897"/>
+<area shape="poly" id="edge16_Node000000_Node000016" title=" " alt="" coords="115,954,180,991,202,1004,198,1006,177,996,117,959"/>
 <area shape="rect" id="Node000017" href="$classchartplus_1_1kernel_1_1ChartLine.html" title="Multi&#45;series 2D and 3D Line / Area chart kernel." alt="" coords="183,1072,308,1115"/>
-<area shape="poly" id="edge17_Node000000_Node000017" title=" " alt="" coords="81,893,120,975,147,1019,181,1058,196,1071,191,1072,177,1062,143,1022,116,978,82,899"/>
+<area shape="poly" id="edge17_Node000000_Node000017" title=" " alt="" coords="91,958,131,1009,180,1058,198,1070,193,1073,177,1062,127,1012,92,963"/>
 <area shape="rect" id="Node000018" href="$classchartplus_1_1kernel_1_1ChartPie.html" title="2D and 3D Radial Pie &amp; Annular Doughnut chart kernel." alt="" coords="183,1139,308,1181"/>
-<area shape="poly" id="edge18_Node000000_Node000018" title=" " alt="" coords="76,894,91,946,111,1007,140,1069,159,1098,181,1125,195,1137,190,1139,177,1129,155,1101,136,1072,106,1009,86,948,76,899"/>
+<area shape="poly" id="edge18_Node000000_Node000018" title=" " alt="" coords="81,960,120,1042,147,1086,181,1125,196,1137,191,1139,177,1129,143,1089,116,1045,82,965"/>
 <area shape="rect" id="Node000019" href="$classchartplus_1_1kernel_1_1ChartPolar.html" title="Engineering Polar (r, theta) coordinate chart kernel." alt="" coords="183,1205,308,1248"/>
-<area shape="poly" id="edge19_Node000000_Node000019" title=" " alt="" coords="72,894,84,958,102,1036,134,1118,155,1157,181,1192,194,1204,189,1205,177,1195,150,1159,129,1120,97,1038,79,959,72,899"/>
+<area shape="poly" id="edge19_Node000000_Node000019" title=" " alt="" coords="76,961,91,1013,111,1073,140,1136,159,1165,181,1191,195,1204,190,1206,177,1195,155,1168,136,1138,106,1075,86,1014,76,966"/>
 <area shape="rect" id="Node000020" href="$classchartplus_1_1kernel_1_1ChartRadar.html" title="2D and 3D Multi&#45;Axis Radar / Spider chart kernel." alt="" coords="183,1272,308,1315"/>
-<area shape="poly" id="edge20_Node000000_Node000020" title=" " alt="" coords="70,894,78,970,94,1065,108,1116,127,1167,151,1215,181,1258,194,1271,189,1272,177,1262,146,1217,122,1169,103,1118,89,1067,73,971,70,900"/>
+<area shape="poly" id="edge20_Node000000_Node000020" title=" " alt="" coords="72,961,84,1025,102,1103,134,1185,155,1223,181,1258,194,1271,189,1272,177,1262,150,1226,129,1187,97,1104,79,1026,72,966"/>
 <area shape="rect" id="Node000021" href="$classchartplus_1_1kernel_1_1ChartRenko.html" title="2D and 3D Financial Renko chart kernel." alt="" coords="183,1339,308,1381"/>
-<area shape="poly" id="edge21_Node000000_Node000021" title=" " alt="" coords="74,894,91,995,114,1122,144,1244,162,1292,181,1325,194,1338,188,1339,177,1328,157,1294,139,1245,108,1123,86,996,74,899"/>
+<area shape="poly" id="edge21_Node000000_Node000021" title=" " alt="" coords="70,961,78,1037,94,1132,108,1183,127,1233,151,1281,181,1325,194,1338,189,1339,177,1328,146,1284,122,1235,103,1185,89,1133,73,1037,70,966"/>
 <area shape="rect" id="Node000022" href="$classchartplus_1_1kernel_1_1ChartScatter.html" title="Multi&#45;series 2D and 3D Scatter chart kernel." alt="" coords="183,1405,308,1448"/>
-<area shape="poly" id="edge22_Node000000_Node000022" title=" " alt="" coords="73,894,88,1008,110,1155,124,1229,141,1297,160,1353,181,1392,193,1404,188,1405,177,1395,155,1355,136,1298,119,1230,104,1156,83,1009,73,899"/>
+<area shape="poly" id="edge22_Node000000_Node000022" title=" " alt="" coords="74,961,91,1062,114,1189,144,1310,162,1358,181,1392,194,1404,188,1406,177,1395,157,1361,139,1312,108,1190,86,1063,74,966"/>
 <area shape="rect" id="Node000023" href="$classchartplus_1_1kernel_1_1ChartSmith.html" title="Dedicated RF / Microwave Smith Chart kernel." alt="" coords="183,1472,308,1515"/>
-<area shape="poly" id="edge23_Node000000_Node000023" title=" " alt="" coords="72,894,85,1021,106,1188,120,1272,137,1350,157,1414,181,1458,193,1471,188,1472,177,1462,153,1416,132,1351,115,1273,100,1189,80,1022,72,900"/>
-<area shape="rect" id="Node000024" href="$classchartplus_1_1kernel_1_1ChartViolin.html" title="2D and 3D Statistical Violin chart kernel combining Gaussian KDE with inner quartiles." alt="" coords="183,1539,308,1581"/>
-<area shape="poly" id="edge24_Node000000_Node000024" title=" " alt="" coords="71,894,83,1033,102,1220,116,1315,134,1402,155,1474,181,1525,193,1538,187,1538,177,1528,150,1476,129,1403,111,1316,97,1221,77,1034,71,900"/>
-<area shape="rect" id="Node000025" href="$classchartplus_1_1kernel_1_1ChartVolumeProfile.html" title="2D and 3D Horizontal Financial Volume Profile chart kernel." alt="" coords="179,1605,313,1648"/>
-<area shape="poly" id="edge25_Node000000_Node000025" title=" " alt="" coords="71,894,80,1046,98,1252,112,1358,130,1455,153,1535,166,1567,181,1592,193,1605,187,1605,177,1595,162,1569,148,1537,125,1456,107,1359,93,1253,75,1046,70,900"/>
-<area shape="rect" id="Node000026" href="$classchartplus_1_1kernel_1_1ChartWaterfall.html" title="2D and 3D Variance Bridge Waterfall chart kernel." alt="" coords="183,1672,308,1715"/>
-<area shape="poly" id="edge26_Node000000_Node000026" title=" " alt="" coords="70,895,78,1058,95,1284,109,1400,127,1507,151,1596,165,1631,181,1658,193,1672,187,1671,177,1662,160,1634,146,1598,122,1508,103,1401,89,1285,73,1058,70,900"/>
+<area shape="poly" id="edge23_Node000000_Node000023" title=" " alt="" coords="73,961,88,1075,110,1222,124,1296,141,1363,160,1419,181,1458,193,1471,188,1472,177,1462,155,1421,136,1365,119,1297,104,1223,83,1076,73,966"/>
+<area shape="rect" id="Node000024" href="$classchartplus_1_1kernel_1_1ChartSunburst.html" title="Hierarchical multi&#45;ring concentric Sunburst partition chart kernel." alt="" coords="183,1539,308,1581"/>
+<area shape="poly" id="edge24_Node000000_Node000024" title=" " alt="" coords="72,961,85,1088,106,1255,120,1339,137,1416,157,1480,181,1525,193,1538,188,1539,177,1528,153,1482,132,1418,115,1340,100,1255,80,1088,72,966"/>
+<area shape="rect" id="Node000025" href="$classchartplus_1_1kernel_1_1ChartViolin.html" title="2D and 3D Statistical Violin chart kernel combining Gaussian KDE with inner quartiles." alt="" coords="183,1605,308,1648"/>
+<area shape="poly" id="edge25_Node000000_Node000025" title=" " alt="" coords="71,961,83,1100,102,1287,116,1382,134,1469,155,1541,181,1592,193,1605,187,1605,177,1595,150,1543,129,1470,111,1383,97,1287,77,1101,71,966"/>
+<area shape="rect" id="Node000026" href="$classchartplus_1_1kernel_1_1ChartVolumeProfile.html" title="2D and 3D Horizontal Financial Volume Profile chart kernel." alt="" coords="179,1672,313,1715"/>
+<area shape="poly" id="edge26_Node000000_Node000026" title=" " alt="" coords="71,961,80,1113,98,1319,112,1424,130,1521,153,1602,166,1634,181,1658,193,1671,187,1672,177,1662,162,1636,148,1604,125,1523,107,1425,93,1319,75,1113,70,966"/>
+<area shape="rect" id="Node000027" href="$classchartplus_1_1kernel_1_1ChartWaterfall.html" title="2D and 3D Variance Bridge Waterfall chart kernel." alt="" coords="183,1739,308,1781"/>
+<area shape="poly" id="edge27_Node000000_Node000027" title=" " alt="" coords="70,961,78,1125,95,1351,109,1467,127,1574,151,1663,165,1698,181,1725,193,1738,187,1738,177,1728,160,1700,146,1665,122,1575,103,1468,89,1351,73,1125,70,967"/>
+<area shape="rect" id="Node000028" href="$classchartplus_1_1kernel_1_1ChartWindRose.html" title="Directional stacked&#45;petal Wind Rose chart kernel." alt="" coords="183,1805,308,1848"/>
+<area shape="poly" id="edge28_Node000000_Node000028" title=" " alt="" coords="70,961,76,1136,91,1382,105,1509,124,1626,149,1724,164,1762,181,1792,193,1805,187,1804,177,1795,159,1764,144,1725,119,1627,99,1510,86,1383,71,1136,69,966"/>
 </map>

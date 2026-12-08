@@ -114,6 +114,8 @@ export enum CpChartType {
     SMITH = 23,
     FUNNEL = 24,
     COMPOSITE = 25,
+    WIND_ROSE = 26,
+    SUNBURST = 27,
 }
 
 export enum CpDecimationAlgorithm {

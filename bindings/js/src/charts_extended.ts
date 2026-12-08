@@ -20,6 +20,7 @@ import type {
     PolarPoint,
     RadarAxisSpec,
     SmithPoint,
+    SunburstNodeSpec,
     WaterfallStepSpec,
 } from "./types.js";
 import { type ChartplusRuntime, LayoutIdx, packRgba } from "./wasm_loader.js";
@@ -806,5 +807,103 @@ export class CompositeChart extends ChartBase {
         const status = this.runtime.exports._CpChartCompositeClearLayers(this.rawHandle);
         this.runtime.checkStatus(status, "CpChartCompositeClearLayers");
         return this;
+    }
+}
+
+// =============================================================================
+// 5. Wind Rose & Hierarchical Sunburst Charts
+// =============================================================================
+
+export class WindRoseChart extends ChartBase {
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: ChartConfig,
+        sectorCount = 16,
+        calmRadiusRatio = 0.08,
+    ) {
+        super(
+            runtime,
+            createExtChartHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpChartWindRoseCreate(
+                        cfgPtr,
+                        sectorCount,
+                        calmRadiusRatio,
+                        outPtr,
+                    ),
+                "CpChartWindRoseCreate",
+            ),
+        );
+    }
+
+    public addBand(
+        name: string,
+        sectorValues: readonly number[] | Float64Array,
+        color?: ColorRgba,
+    ): number {
+        return this.runtime.withScratch((arena) => {
+            const namePtr = arena.writeUtf8(name);
+            const vals = arena.writeFloat64Array(sectorValues);
+            const outIdxPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpWasmWindRoseAddBand(
+                this.rawHandle,
+                namePtr,
+                vals.ptr,
+                vals.count,
+                color ? 1 : 0,
+                packRgba(color),
+                outIdxPtr,
+            );
+            this.runtime.checkStatus(status, "CpWasmWindRoseAddBand");
+            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
+        });
+    }
+}
+
+export class SunburstChart extends ChartBase {
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: ChartConfig,
+        innerRadiusRatio = 0.22,
+        showLabels = true,
+    ) {
+        super(
+            runtime,
+            createExtChartHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpChartSunburstCreate(
+                        cfgPtr,
+                        innerRadiusRatio,
+                        showLabels ? 1 : 0,
+                        outPtr,
+                    ),
+                "CpChartSunburstCreate",
+            ),
+        );
+    }
+
+    public addNode(node: SunburstNodeSpec): number {
+        return this.runtime.withScratch((arena) => {
+            const idPtr = arena.writeUtf8(node.id);
+            const parentPtr = arena.writeUtf8(node.parentId ?? "");
+            const labelPtr = arena.writeUtf8(node.label ?? node.id);
+            const outIdxPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpWasmSunburstAddNode(
+                this.rawHandle,
+                idPtr,
+                parentPtr,
+                labelPtr,
+                node.value ?? 0,
+                node.color ? 1 : 0,
+                packRgba(node.color),
+                outIdxPtr,
+            );
+            this.runtime.checkStatus(status, "CpWasmSunburstAddNode");
+            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
+        });
     }
 }

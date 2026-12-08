@@ -48,9 +48,11 @@ import {
     ScatterChart,
     SmithChart,
     SpscTelemetryQueue,
+    SunburstChart,
     ViolinChart,
     VolumeProfileChart,
     WaterfallChart,
+    WindRoseChart,
     computeSeriesStats,
     decimateLttb,
     decimateMinMax,
@@ -76,7 +78,7 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
         const abi = rt.getAbiVersion();
         expect(abi.major).toBe(0);
         expect(abi.minor).toBe(1);
-        expect(abi.patch).toBe(8);
+        expect(abi.patch).toBe(9);
         expect(abi.structAbi).toBeGreaterThanOrEqual(1);
         expect(rt.layout.length).toBe(220);
     });
@@ -399,6 +401,26 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
             .addStage({ label: "Paid", value: 85 });
         expect(funnel.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
         funnel.destroy();
+
+        const windRose = new WindRoseChart(rt, { title: "Wind Rose" }, 8, 0.08);
+        windRose.addBand("0-10 kt", [4, 3, 2, 1.5, 3.5, 5, 6, 4.5], rgba(56, 189, 248));
+        windRose.addBand("10-20 kt", [2, 1, 0.5, 0.5, 1.5, 3, 4, 2]);
+        expect(windRose.getType()).toBe(CpChartType.WIND_ROSE);
+        expect(windRose.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(15);
+        expect(windRose.exportSvg(vp)).toContain("<svg");
+        expect(() => windRose.addBand("Bad", [1, -2, 3, 4, 5, 6, 7, 8])).toThrow();
+        windRose.destroy();
+
+        const sunburst = new SunburstChart(rt, { title: "Sunburst" }, 0.22, true);
+        sunburst.addNode({ id: "compute", label: "Compute", color: rgba(14, 165, 233) });
+        sunburst.addNode({ id: "storage", label: "Storage", value: 35 });
+        sunburst.addNode({ id: "k8s", parentId: "compute", label: "K8s", value: 45 });
+        sunburst.addNode({ id: "gpu", parentId: "compute", label: "GPU", value: 30 });
+        expect(sunburst.getType()).toBe(CpChartType.SUNBURST);
+        expect(sunburst.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(6);
+        expect(sunburst.exportSvg(vp)).toContain("<svg");
+        expect(() => sunburst.addNode({ id: "k8s", value: 10 })).toThrow();
+        sunburst.destroy();
 
         // Multi-layer ChartComposite overlay
         const baseLayer = new LineChart(rt);

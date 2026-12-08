@@ -117,7 +117,7 @@ jobs:
             -DCHARTPLUS_BUILD_DOCS=OFF
           cmake --build build/asan --parallel "$(nproc)"
 
-      - name: Run Full ASan + UBSan Suite (Core, Security, 1M+ Perf, UI & 28 Examples)
+      - name: Run Full ASan + UBSan Suite (Core, Security, 1M+ Perf, UI & 30 Examples)
         if: matrix.mode == 'asan-ubsan'
         run: |
           xvfb-run -a ctest --test-dir build/asan --output-on-failure --timeout 180

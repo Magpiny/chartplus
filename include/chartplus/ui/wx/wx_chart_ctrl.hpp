@@ -296,10 +296,17 @@ public:
                                     const exporter::ExportOptions &options = {})
         -> std::expected<void, exporter::ExportError>;
 
-    /// @brief Opens a native `wxFileDialog` allowing the user to save the chart as PNG/SVG/PDF.
+    /// @brief Prompts the user to choose SVG, PDF, or PNG and opens a native `wxFileDialog`.
     /// @param dialog_parent Optional parent window for the modal file dialog (defaults to `this`).
     /// @return `true` if a file was exported successfully; `false` if canceled or failed.
     bool ShowExportDialog(wxWindow *dialog_parent = nullptr);
+
+    /// @brief Opens a native `wxFileDialog` pre-selected for a specific export format
+    /// (SVG, PDF, or PNG) while keeping all three format filters available.
+    /// @param dialog_parent Optional parent window for the modal file dialog (defaults to `this`).
+    /// @param initial_format Initial export format selected in the save dialog.
+    /// @return `true` if a file was exported successfully; `false` if canceled or failed.
+    bool ShowExportDialog(wxWindow *dialog_parent, exporter::ExportFormat initial_format);
 
     /// @brief Rasterizes a crisp HiDPI bitmap of the current chart and copies it to
     /// `wxTheClipboard`.
@@ -335,7 +342,9 @@ private:
         ID_CTX_RESET_ZOOM = wxID_HIGHEST + 4100,
         ID_CTX_TOGGLE_3D,
         ID_CTX_COPY_IMAGE,
-        ID_CTX_EXPORT_CHART,
+        ID_CTX_EXPORT_SVG,
+        ID_CTX_EXPORT_PDF,
+        ID_CTX_EXPORT_PNG,
         ID_CTX_PRINT_CHART,
     };
 

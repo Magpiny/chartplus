@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.8</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.9</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -203,8 +203,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a05b53939662035bd810005960870be3a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Attaches this control to a <span class="tt"><a class="el" href="classchartplus_1_1ui_1_1wx_1_1WxChartSyncGroup.html" title="Coordinates crosshair tracking and X-axis zoom/pan across linked wxChartPlusCtrl panes.">WxChartSyncGroup</a></span> (or <span class="tt">nullptr</span> to detach).  <br /></td></tr>
 <tr class="memitem:ac807a03dab708ac05a01561044e7b157" id="r_ac807a03dab708ac05a01561044e7b157"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ac807a03dab708ac05a01561044e7b157">SetUiRenderMode</a> (<a class="el" href="namespacechartplus_1_1ui_1_1wx.html#ada6d5fdda9f8d2d984376a99bcf8b081">UiRenderMode</a> mode)</td></tr>
 <tr class="memdesc:ac807a03dab708ac05a01561044e7b157"><td class="mdescLeft">&#160;</td><td class="mdescRight">Configures retained bitmap caching vs. immediate direct rendering policy.  <br /></td></tr>
+<tr class="memitem:a1d7c58203b267b16ee2859e8430fdee2" id="r_a1d7c58203b267b16ee2859e8430fdee2"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a1d7c58203b267b16ee2859e8430fdee2">ShowExportDialog</a> (wxWindow *dialog_parent, <a class="el" href="namespacechartplus_1_1exporter.html#a04bd8ec7ab55904e20d1d6f2881e4f3e">exporter::ExportFormat</a> initial_format)</td></tr>
+<tr class="memdesc:a1d7c58203b267b16ee2859e8430fdee2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opens a native <span class="tt">wxFileDialog</span> pre-selected for a specific export format (SVG, PDF, or PNG) while keeping all three format filters available.  <br /></td></tr>
 <tr class="memitem:af56193a0778e50f230d062801da61dec" id="r_af56193a0778e50f230d062801da61dec"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#af56193a0778e50f230d062801da61dec">ShowExportDialog</a> (wxWindow *dialog_parent=nullptr)</td></tr>
-<tr class="memdesc:af56193a0778e50f230d062801da61dec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opens a native <span class="tt">wxFileDialog</span> allowing the user to save the chart as PNG/SVG/PDF.  <br /></td></tr>
+<tr class="memdesc:af56193a0778e50f230d062801da61dec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prompts the user to choose SVG, PDF, or PNG and opens a native <span class="tt">wxFileDialog</span>.  <br /></td></tr>
 <tr class="memitem:a57c6790be67cc58e61d57b7243af4113" id="r_a57c6790be67cc58e61d57b7243af4113"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a57c6790be67cc58e61d57b7243af4113">Toggle3D</a> ()</td></tr>
 <tr class="memdesc:a57c6790be67cc58e61d57b7243af4113"><td class="mdescLeft">&#160;</td><td class="mdescRight">Toggles the bound chart between <span class="tt">DIM_2D</span> and <span class="tt">DIM_3D</span> projection and refreshes.  <br /></td></tr>
 <tr class="memitem:aab79e845ef6d090405443bfdf33c7b8c" id="r_aab79e845ef6d090405443bfdf33c7b8c"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#aab79e845ef6d090405443bfdf33c7b8c">wxChartPlusCtrl</a> ()=default</td></tr>
@@ -1321,8 +1323,39 @@ Friends</h2></td></tr>
 
 </div>
 </div>
+<a id="a1d7c58203b267b16ee2859e8430fdee2" name="a1d7c58203b267b16ee2859e8430fdee2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1d7c58203b267b16ee2859e8430fdee2">&#9670;&#160;</a></span>ShowExportDialog() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool chartplus::ui::wx::wxChartPlusCtrl::ShowExportDialog </td>
+          <td>(</td>
+          <td class="paramtype">wxWindow *</td>          <td class="paramname"><span class="paramname"><em>dialog_parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespacechartplus_1_1exporter.html#a04bd8ec7ab55904e20d1d6f2881e4f3e">exporter::ExportFormat</a></td>          <td class="paramname"><span class="paramname"><em>initial_format</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Opens a native <span class="tt">wxFileDialog</span> pre-selected for a specific export format (SVG, PDF, or PNG) while keeping all three format filters available. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">dialog_parent</td><td>Optional parent window for the modal file dialog (defaults to <span class="tt">this</span>). </td></tr>
+    <tr><td class="paramname">initial_format</td><td>Initial export format selected in the save dialog. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd><span class="tt">true</span> if a file was exported successfully; <span class="tt">false</span> if canceled or failed. </dd></dl>
+
+</div>
+</div>
 <a id="af56193a0778e50f230d062801da61dec" name="af56193a0778e50f230d062801da61dec"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af56193a0778e50f230d062801da61dec">&#9670;&#160;</a></span>ShowExportDialog()</h2>
+<h2 class="memtitle"><span class="permalink"><a href="#af56193a0778e50f230d062801da61dec">&#9670;&#160;</a></span>ShowExportDialog() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1336,7 +1369,7 @@ Friends</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Opens a native <span class="tt">wxFileDialog</span> allowing the user to save the chart as PNG/SVG/PDF. </p>
+<p>Prompts the user to choose SVG, PDF, or PNG and opens a native <span class="tt">wxFileDialog</span>. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">dialog_parent</td><td>Optional parent window for the modal file dialog (defaults to <span class="tt">this</span>). </td></tr>

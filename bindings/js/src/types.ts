@@ -166,6 +166,14 @@ export interface FunnelStageSpec {
     readonly color?: ColorRgba;
 }
 
+export interface SunburstNodeSpec {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly label?: string;
+    readonly value?: number;
+    readonly color?: ColorRgba;
+}
+
 export interface Extrusion3DConfig {
     readonly dimension?: CpRenderDimension;
     readonly depthPixels?: number;

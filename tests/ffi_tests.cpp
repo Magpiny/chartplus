@@ -1197,6 +1197,67 @@ void test_ffi_svg_pdf_png_export(TestRunner &runner) {
     CpChartDestroy(chart);
 }
 
+void test_ffi_wind_rose_and_sunburst(TestRunner &runner) {
+    const CpViewport VIEWPORT = CpMakeViewport(640.0, 400.0);
+    CpFrameListHandle frame = nullptr;
+    runner.CheckEqual(CpFrameListCreate(VIEWPORT, &frame),
+                      CP_STATUS_OK,
+                      "Create frame for new FFI");
+
+    // 1. Wind Rose FFI
+    CpChartConfig cfg = CpDefaultChartConfig();
+    cfg.m_title = "FFI Wind Rose";
+    CpChartHandle rose = nullptr;
+    runner.CheckEqual(CpChartWindRoseCreate(&cfg, 8U, 0.1, &rose), CP_STATUS_OK, "WindRoseCreate");
+    CpChartType chart_type = CP_CHART_LINE;
+    runner.CheckEqual(CpChartGetType(rose, &chart_type), CP_STATUS_OK, "WindRose GetType");
+    runner.CheckEqual(chart_type, CP_CHART_WIND_ROSE, "WindRose type discriminator");
+
+    const std::array<double, 8U> BAND_VALS{3.0, 2.0, 1.5, 2.5, 4.0, 5.0, 3.5, 2.0};
+    std::size_t band_idx = 99U;
+    runner.CheckEqual(
+        CpChartWindRoseAddBand(
+            rose, "0-10 kt", BAND_VALS.data(), BAND_VALS.size(), false, {}, &band_idx),
+        CP_STATUS_OK,
+        "WindRoseAddBand");
+    runner.CheckEqual(band_idx, std::size_t{0U}, "WindRose band index 0");
+    runner.CheckEqual(CpChartBuildFrame(rose, VIEWPORT, frame),
+                      CP_STATUS_OK,
+                      "WindRose BuildFrame");
+    runner.CheckEqual(CpChartClearData(rose), CP_STATUS_OK, "WindRose ClearData");
+    CpChartDestroy(rose);
+
+    // 2. Sunburst FFI
+    cfg.m_title = "FFI Sunburst";
+    CpChartHandle sun = nullptr;
+    runner.CheckEqual(CpChartSunburstCreate(&cfg, 0.2, true, &sun), CP_STATUS_OK, "SunburstCreate");
+    runner.CheckEqual(CpChartGetType(sun, &chart_type), CP_STATUS_OK, "Sunburst GetType");
+    runner.CheckEqual(chart_type, CP_CHART_SUNBURST, "Sunburst type discriminator");
+
+    std::size_t n0 = 99U;
+    runner.CheckEqual(CpChartSunburstAddNode(sun, "root_a", "", "Root A", 0.0, false, {}, &n0),
+                      CP_STATUS_OK,
+                      "SunburstAddNode root");
+    runner.CheckEqual(
+        CpChartSunburstAddNode(sun, "child_1", "root_a", "Child 1", 40.0, false, {}, nullptr),
+        CP_STATUS_OK,
+        "SunburstAddNode child 1");
+    runner.CheckEqual(
+        CpChartSunburstAddNode(sun, "child_2", "root_a", "Child 2", 60.0, false, {}, nullptr),
+        CP_STATUS_OK,
+        "SunburstAddNode child 2");
+    // Duplicate ID must fail
+    runner.CheckEqual(
+        CpChartSunburstAddNode(sun, "child_1", "root_a", "Dup", 10.0, false, {}, nullptr),
+        CP_STATUS_INVALID_ARGUMENT,
+        "Sunburst rejects duplicate node ID");
+    runner.CheckEqual(CpChartBuildFrame(sun, VIEWPORT, frame), CP_STATUS_OK, "Sunburst BuildFrame");
+    runner.CheckEqual(CpChartClearData(sun), CP_STATUS_OK, "Sunburst ClearData");
+    CpChartDestroy(sun);
+
+    CpFrameListDestroy(frame);
+}
+
 }  // namespace
 
 int main() {
@@ -1207,5 +1268,6 @@ int main() {
     test_all_chart_families_2d_and_3d(runner);
     test_ffi_security_and_caching_guards(runner);
     test_ffi_svg_pdf_png_export(runner);
+    test_ffi_wind_rose_and_sunburst(runner);
     return runner.Report("chartplus_ffi_tests");
 }

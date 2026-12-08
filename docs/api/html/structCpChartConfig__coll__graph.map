@@ -1,9 +1,9 @@
 <map id="CpChartConfig" name="CpChartConfig">
-<area shape="rect" id="Node000001" title="Visual and structural configuration shared across all Chartplus chart types." alt="" coords="190,339,365,637"/>
-<area shape="rect" id="Node000002" href="$structCpLiveStreamConfig.html" title="Live streaming sliding X&#45;window and adaptive grid scaling parameters." alt="" coords="5,5,179,203"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,200,112,259,132,314,154,353,182,390,177,391,150,356,127,316,107,260,98,205"/>
-<area shape="rect" id="Node000003" href="$structCpExtrusion3DConfig.html" title="Parameters governing 3D oblique extrusion depth and face lighting contrast." alt="" coords="204,27,352,181"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="279,179,280,322,275,321,276,183"/>
-<area shape="rect" id="Node000004" href="$structCpAxisScaleConfig.html" title="Automatic axis tick density and domain rounding configuration." alt="" coords="376,37,548,171"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="447,168,426,242,396,316,376,353,372,350,391,314,421,240,444,173"/>
+<area shape="rect" id="Node000001" title="Visual and structural configuration shared across all Chartplus chart types." alt="" coords="190,360,365,659"/>
+<area shape="rect" id="Node000002" href="$structCpLiveStreamConfig.html" title="Live streaming sliding X&#45;window and adaptive grid scaling parameters." alt="" coords="5,5,179,224"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,221,112,280,132,335,154,374,182,412,177,413,150,377,127,337,107,281,98,226"/>
+<area shape="rect" id="Node000003" href="$structCpExtrusion3DConfig.html" title="Parameters governing 3D oblique extrusion depth and face lighting contrast." alt="" coords="204,37,352,192"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="279,189,280,344,275,343,276,194"/>
+<area shape="rect" id="Node000004" href="$structCpAxisScaleConfig.html" title="Automatic axis tick density and domain rounding configuration." alt="" coords="376,48,548,181"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="448,179,428,257,396,337,376,375,372,371,391,335,422,256,445,183"/>
 </map>

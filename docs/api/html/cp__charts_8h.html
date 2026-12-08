@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.8</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.9</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -231,7 +231,31 @@ Enumerations</h2></td></tr>
 , <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a70e99d63ed53898f4f818a1766a38abb">CP_CHART_HEATMAP</a> = 7
 , <br />
 &#160;&#160;<a class="el" href="#a46ab7da01f08529d2e077b0f323173a9afc764ba6a9f4da70e57adb7cb3f96674">CP_CHART_HISTOGRAM</a> = 8
-, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a545fb6264f939ec635f84c7c36568e5b">CP_CHART_MAX_ENUM</a> = 0x7FFFFFFF
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a1f72c424d306a35c3d5dd8696f96d840">CP_CHART_HEIKIN_ASHI</a> = 9
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a47864fbd864f137120ca4678264d3c9c">CP_CHART_RENKO</a> = 10
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a9f59b2168b2074f0a74c6053422b1fd6">CP_CHART_KAGI</a> = 11
+, <br />
+&#160;&#160;<a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a1cad0234cee25c0c266bb2ddc895d5f7">CP_CHART_VOLUME_PROFILE</a> = 12
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aee9e3c1be091f4793a47cd1eee8d3e8f">CP_CHART_BOX_WHISKER</a> = 13
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a5a65ff377ae194df214f84fe728b40cf">CP_CHART_VIOLIN</a> = 14
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9abeb081107922b37871ac187549d2620a">CP_CHART_BUBBLE</a> = 15
+, <br />
+&#160;&#160;<a class="el" href="#a46ab7da01f08529d2e077b0f323173a9abe2b98611b9c9828a0b9db01fc81da33">CP_CHART_CONTOUR</a> = 16
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9ae6a4b860fb0d9d00cb493dfd912737a7">CP_CHART_RADAR</a> = 17
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a81bf8563d5f503eff9d240edc05ee8f4">CP_CHART_GANTT</a> = 18
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a6812327955149ecea419bdf690efbd18">CP_CHART_ERROR_BAR</a> = 19
+, <br />
+&#160;&#160;<a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aaa16ae5bb4b51748177b72d9ea21f81d">CP_CHART_HORIZON</a> = 20
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a4c33cc18f72c037f834dda1a3eeda9d9">CP_CHART_WATERFALL</a> = 21
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aaa17edf07513f68e99cca1d010254f74">CP_CHART_POLAR</a> = 22
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9afb5334ae3fbaaddcdd17c88f86fe073d">CP_CHART_SMITH</a> = 23
+, <br />
+&#160;&#160;<a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aa0dd240fa135dc31fbb7b2aecef23bdb">CP_CHART_FUNNEL</a> = 24
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9ab5ded7d81069b6fc715668225f9f9eca">CP_CHART_COMPOSITE</a> = 25
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aca80992e2c8312bb27474146fac22529">CP_CHART_WIND_ROSE</a> = 26
+, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9af234e77e3971e0d513e8b1c589140543">CP_CHART_SUNBURST</a> = 27
+, <br />
+&#160;&#160;<a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a545fb6264f939ec635f84c7c36568e5b">CP_CHART_MAX_ENUM</a> = 0x7FFFFFFF
 <br />
  }</td></tr>
 <tr class="memdesc:a46ab7da01f08529d2e077b0f323173a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Identifies the concrete chart kernel held inside a CpChartHandle.  <a href="#a46ab7da01f08529d2e077b0f323173a9">More...</a><br /></td></tr>
@@ -317,6 +341,8 @@ Functions</h2></td></tr>
 <tr class="memdesc:aead7484e14d3be36f59346199aab9725"><td class="mdescLeft">&#160;</td><td class="mdescRight">Computes responsive wrapped legend item bounding boxes for hit-testing legend click toggles in custom UI frontends.  <br /></td></tr>
 <tr class="memitem:a5802945ba30bb5c0530f54d7adb158fc" id="r_a5802945ba30bb5c0530f54d7adb158fc"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> void <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a5802945ba30bb5c0530f54d7adb158fc">CpChartDestroy</a> (CpChartHandle chart)</td></tr>
 <tr class="memdesc:a5802945ba30bb5c0530f54d7adb158fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroys any CpChartHandle instance and releases its resources.  <br /></td></tr>
+<tr class="memitem:a6f0d640abc2b69ba72df2f7b33754a96" id="r_a6f0d640abc2b69ba72df2f7b33754a96"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6f0d640abc2b69ba72df2f7b33754a96">CpChartGetPrimaryDataBounds</a> (CpChartHandle chart, bool *out_has_bounds, <a class="el" href="structCpDataBounds.html">CpDataBounds</a> *out_bounds)</td></tr>
+<tr class="memdesc:a6f0d640abc2b69ba72df2f7b33754a96"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries the primary data bounds computed by a chart (if available).  <br /></td></tr>
 <tr class="memitem:a4436bb09df8f43d1b6cb9638ac769e5b" id="r_a4436bb09df8f43d1b6cb9638ac769e5b"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a4436bb09df8f43d1b6cb9638ac769e5b">CpChartGetType</a> (CpChartHandle chart, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9">CpChartType</a> *out_type)</td></tr>
 <tr class="memdesc:a4436bb09df8f43d1b6cb9638ac769e5b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries the concrete <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9" title="CpChartType">CpChartType</a> discriminator of a chart handle.  <br /></td></tr>
 <tr class="memitem:a8716e775fc1945795e1bab277212d93f" id="r_a8716e775fc1945795e1bab277212d93f"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a8716e775fc1945795e1bab277212d93f">CpChartHeatmapCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, const <a class="el" href="structCpHeatmapOptions.html">CpHeatmapOptions</a> *options, CpChartHandle *out_chart)</td></tr>
@@ -810,7 +836,7 @@ Functions</h2></td></tr>
 <table class="fieldtable">
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a943972c188b403e64278f86759bb2233" name="a46ab7da01f08529d2e077b0f323173a9a943972c188b403e64278f86759bb2233"></a>CP_CHART_LINE&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartLine.html" title="chartplus::kernel::ChartLine">chartplus::kernel::ChartLine</a> (Line &amp; Area). </p>
 </td></tr>
-<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a5d85a9a5ecba97eec2849d2dee835a17" name="a46ab7da01f08529d2e077b0f323173a9a5d85a9a5ecba97eec2849d2dee835a17"></a>CP_CHART_SCATTER&#160;</td><td class="fielddoc"><p>chartplus::kernel::ScatterChart. </p>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a5d85a9a5ecba97eec2849d2dee835a17" name="a46ab7da01f08529d2e077b0f323173a9a5d85a9a5ecba97eec2849d2dee835a17"></a>CP_CHART_SCATTER&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartScatter.html" title="chartplus::kernel::ChartScatter">chartplus::kernel::ChartScatter</a>. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a6d45c67d89a6b38c6472e12b9648ca75" name="a46ab7da01f08529d2e077b0f323173a9a6d45c67d89a6b38c6472e12b9648ca75"></a>CP_CHART_COLUMN&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartColumnGraph.html" title="chartplus::kernel::ChartColumnGraph">chartplus::kernel::ChartColumnGraph</a>. </p>
 </td></tr>
@@ -825,6 +851,44 @@ Functions</h2></td></tr>
 <tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a70e99d63ed53898f4f818a1766a38abb" name="a46ab7da01f08529d2e077b0f323173a9a70e99d63ed53898f4f818a1766a38abb"></a>CP_CHART_HEATMAP&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartHeatmap.html" title="chartplus::kernel::ChartHeatmap">chartplus::kernel::ChartHeatmap</a>. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9afc764ba6a9f4da70e57adb7cb3f96674" name="a46ab7da01f08529d2e077b0f323173a9afc764ba6a9f4da70e57adb7cb3f96674"></a>CP_CHART_HISTOGRAM&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartHistogram.html" title="chartplus::kernel::ChartHistogram">chartplus::kernel::ChartHistogram</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a1f72c424d306a35c3d5dd8696f96d840" name="a46ab7da01f08529d2e077b0f323173a9a1f72c424d306a35c3d5dd8696f96d840"></a>CP_CHART_HEIKIN_ASHI&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartHeikinAshi.html" title="chartplus::kernel::ChartHeikinAshi">chartplus::kernel::ChartHeikinAshi</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a47864fbd864f137120ca4678264d3c9c" name="a46ab7da01f08529d2e077b0f323173a9a47864fbd864f137120ca4678264d3c9c"></a>CP_CHART_RENKO&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartRenko.html" title="chartplus::kernel::ChartRenko">chartplus::kernel::ChartRenko</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a9f59b2168b2074f0a74c6053422b1fd6" name="a46ab7da01f08529d2e077b0f323173a9a9f59b2168b2074f0a74c6053422b1fd6"></a>CP_CHART_KAGI&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartKagi.html" title="chartplus::kernel::ChartKagi">chartplus::kernel::ChartKagi</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a1cad0234cee25c0c266bb2ddc895d5f7" name="a46ab7da01f08529d2e077b0f323173a9a1cad0234cee25c0c266bb2ddc895d5f7"></a>CP_CHART_VOLUME_PROFILE&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartVolumeProfile.html" title="chartplus::kernel::ChartVolumeProfile">chartplus::kernel::ChartVolumeProfile</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9aee9e3c1be091f4793a47cd1eee8d3e8f" name="a46ab7da01f08529d2e077b0f323173a9aee9e3c1be091f4793a47cd1eee8d3e8f"></a>CP_CHART_BOX_WHISKER&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartBoxWhisker.html" title="chartplus::kernel::ChartBoxWhisker">chartplus::kernel::ChartBoxWhisker</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a5a65ff377ae194df214f84fe728b40cf" name="a46ab7da01f08529d2e077b0f323173a9a5a65ff377ae194df214f84fe728b40cf"></a>CP_CHART_VIOLIN&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartViolin.html" title="chartplus::kernel::ChartViolin">chartplus::kernel::ChartViolin</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9abeb081107922b37871ac187549d2620a" name="a46ab7da01f08529d2e077b0f323173a9abeb081107922b37871ac187549d2620a"></a>CP_CHART_BUBBLE&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartBubble.html" title="chartplus::kernel::ChartBubble">chartplus::kernel::ChartBubble</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9abe2b98611b9c9828a0b9db01fc81da33" name="a46ab7da01f08529d2e077b0f323173a9abe2b98611b9c9828a0b9db01fc81da33"></a>CP_CHART_CONTOUR&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartContour.html" title="chartplus::kernel::ChartContour">chartplus::kernel::ChartContour</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9ae6a4b860fb0d9d00cb493dfd912737a7" name="a46ab7da01f08529d2e077b0f323173a9ae6a4b860fb0d9d00cb493dfd912737a7"></a>CP_CHART_RADAR&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartRadar.html" title="chartplus::kernel::ChartRadar">chartplus::kernel::ChartRadar</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a81bf8563d5f503eff9d240edc05ee8f4" name="a46ab7da01f08529d2e077b0f323173a9a81bf8563d5f503eff9d240edc05ee8f4"></a>CP_CHART_GANTT&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartGantt.html" title="chartplus::kernel::ChartGantt">chartplus::kernel::ChartGantt</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a6812327955149ecea419bdf690efbd18" name="a46ab7da01f08529d2e077b0f323173a9a6812327955149ecea419bdf690efbd18"></a>CP_CHART_ERROR_BAR&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartErrorBar.html" title="chartplus::kernel::ChartErrorBar">chartplus::kernel::ChartErrorBar</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9aaa16ae5bb4b51748177b72d9ea21f81d" name="a46ab7da01f08529d2e077b0f323173a9aaa16ae5bb4b51748177b72d9ea21f81d"></a>CP_CHART_HORIZON&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartHorizon.html" title="chartplus::kernel::ChartHorizon">chartplus::kernel::ChartHorizon</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a4c33cc18f72c037f834dda1a3eeda9d9" name="a46ab7da01f08529d2e077b0f323173a9a4c33cc18f72c037f834dda1a3eeda9d9"></a>CP_CHART_WATERFALL&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartWaterfall.html" title="chartplus::kernel::ChartWaterfall">chartplus::kernel::ChartWaterfall</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9aaa17edf07513f68e99cca1d010254f74" name="a46ab7da01f08529d2e077b0f323173a9aaa17edf07513f68e99cca1d010254f74"></a>CP_CHART_POLAR&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartPolar.html" title="chartplus::kernel::ChartPolar">chartplus::kernel::ChartPolar</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9afb5334ae3fbaaddcdd17c88f86fe073d" name="a46ab7da01f08529d2e077b0f323173a9afb5334ae3fbaaddcdd17c88f86fe073d"></a>CP_CHART_SMITH&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartSmith.html" title="chartplus::kernel::ChartSmith">chartplus::kernel::ChartSmith</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9aa0dd240fa135dc31fbb7b2aecef23bdb" name="a46ab7da01f08529d2e077b0f323173a9aa0dd240fa135dc31fbb7b2aecef23bdb"></a>CP_CHART_FUNNEL&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartFunnel.html" title="chartplus::kernel::ChartFunnel">chartplus::kernel::ChartFunnel</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9ab5ded7d81069b6fc715668225f9f9eca" name="a46ab7da01f08529d2e077b0f323173a9ab5ded7d81069b6fc715668225f9f9eca"></a>CP_CHART_COMPOSITE&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartComposite.html" title="chartplus::kernel::ChartComposite">chartplus::kernel::ChartComposite</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9aca80992e2c8312bb27474146fac22529" name="a46ab7da01f08529d2e077b0f323173a9aca80992e2c8312bb27474146fac22529"></a>CP_CHART_WIND_ROSE&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartWindRose.html" title="chartplus::kernel::ChartWindRose">chartplus::kernel::ChartWindRose</a>. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9af234e77e3971e0d513e8b1c589140543" name="a46ab7da01f08529d2e077b0f323173a9af234e77e3971e0d513e8b1c589140543"></a>CP_CHART_SUNBURST&#160;</td><td class="fielddoc"><p><a class="el" href="classchartplus_1_1kernel_1_1ChartSunburst.html" title="chartplus::kernel::ChartSunburst">chartplus::kernel::ChartSunburst</a>. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="a46ab7da01f08529d2e077b0f323173a9a545fb6264f939ec635f84c7c36568e5b" name="a46ab7da01f08529d2e077b0f323173a9a545fb6264f939ec635f84c7c36568e5b"></a>CP_CHART_MAX_ENUM&#160;</td><td class="fielddoc"></td></tr>
 </table>
@@ -1540,6 +1604,34 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="a6f0d640abc2b69ba72df2f7b33754a96" name="a6f0d640abc2b69ba72df2f7b33754a96"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6f0d640abc2b69ba72df2f7b33754a96">&#9670;&#160;</a></span>CpChartGetPrimaryDataBounds()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartGetPrimaryDataBounds </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool *</td>          <td class="paramname"><span class="paramname"><em>out_has_bounds</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structCpDataBounds.html">CpDataBounds</a> *</td>          <td class="paramname"><span class="paramname"><em>out_bounds</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Queries the primary data bounds computed by a chart (if available). </p>
 
 </div>
 </div>

@@ -73,4 +73,6 @@ export {
     SmithChart,
     FunnelChart,
     CompositeChart,
+    WindRoseChart,
+    SunburstChart,
 } from "./charts_extended.js";
