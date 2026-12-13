@@ -73,6 +73,10 @@ public:
     [[nodiscard]] auto SetNodeVisible(std::size_t node_idx, bool visible) noexcept
         -> std::expected<void, ChartError>;
 
+    /// @brief Toggles visibility of a top-level root branch by legend entry index.
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override;
+
     void ClearNodes() noexcept;
 
     [[nodiscard]] std::size_t NodeCount() const noexcept { return m_nodes.size(); }
@@ -89,15 +93,27 @@ protected:
                                          render::FrameList &frame) const
         -> std::expected<void, ChartError> override;
 
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
 
 private:
+    struct CachedTree {
+        std::vector<std::size_t> m_roots;
+        std::vector<std::vector<std::size_t>> m_children;
+        std::vector<double> m_totals;
+        std::vector<std::size_t> m_depths;
+        std::size_t m_max_depth = 0U;
+        double m_grand_total = 0.0;
+    };
+
     void RebuildLegendEntries();
+    [[nodiscard]] auto EnsureResolvedTree() const -> std::expected<const CachedTree *, ChartError>;
 
     SunburstOptions m_options;
     std::vector<SunburstNodeSpec> m_nodes;
     std::vector<LegendEntry> m_legend_entries;
+    mutable std::optional<std::expected<CachedTree, ChartError>> m_cached_tree;
 };
 
 }  // namespace chartplus::kernel

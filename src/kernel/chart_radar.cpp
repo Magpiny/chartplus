@@ -38,12 +38,13 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
     return series.m_custom_color.value_or(theme.SeriesColor(idx));
 }
 
-[[nodiscard]] geometry::ScreenPoint radial_point(const geometry::ScreenPoint &center,
-                                                 double radius,
-                                                 double angle_rad) noexcept {
+[[nodiscard]] geometry::ScreenPoint radial_unit_point(
+    const geometry::ScreenPoint &center,
+    double radius,
+    const geometry::ScreenPoint &unit_dir) noexcept {
     return geometry::ScreenPoint{
-        .m_x_coord = center.m_x_coord + (radius * std::cos(angle_rad)),
-        .m_y_coord = center.m_y_coord + (radius * std::sin(angle_rad)),
+        .m_x_coord = center.m_x_coord + (radius * unit_dir.m_x_coord),
+        .m_y_coord = center.m_y_coord + (radius * unit_dir.m_y_coord),
     };
 }
 
@@ -70,17 +71,16 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
 [[nodiscard]] auto emit_radar_spokes_and_ticks(const geometry::ScreenPoint &center,
                                                double outer_radius,
                                                std::size_t rings,
-                                               double start_rad,
-                                               double angle_step,
+                                               std::span<const geometry::ScreenPoint> unit_spokes,
                                                std::span<const RadarAxisSpec> axes,
                                                const RadarOptions &options,
                                                const ChartTheme &theme,
                                                render::FrameList &frame)
     -> std::expected<void, ChartError> {
-    std::size_t axis_idx = 0U;
-    for (const RadarAxisSpec &axis : axes) {
-        const double ANG = start_rad + (static_cast<double>(axis_idx) * angle_step);
-        const geometry::ScreenPoint SPOKE_END = radial_point(center, outer_radius, ANG);
+    for (std::size_t axis_idx = 0U; axis_idx < axes.size(); ++axis_idx) {
+        const RadarAxisSpec &axis = axes[axis_idx];
+        const geometry::ScreenPoint &UNIT_DIR = unit_spokes[axis_idx];
+        const geometry::ScreenPoint SPOKE_END = radial_unit_point(center, outer_radius, UNIT_DIR);
         if (!frame.PushLine(
                 geometry::ScreenSegment{
                     .m_start = center,
@@ -91,40 +91,59 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
         }
 
         if (options.m_show_axis_labels && !axis.m_label.empty()) {
-            const geometry::ScreenPoint LABEL_POS = radial_point(center, outer_radius + 14.0, ANG);
+            const geometry::ScreenPoint LABEL_POS =
+                radial_unit_point(center, outer_radius + 15.0, UNIT_DIR);
             if (!frame.PushText(LABEL_POS,
                                 axis.m_label,
                                 theme.m_axis_label_font_pt,
                                 theme.m_axis_title_color,
-                                select_radial_align(std::cos(ANG)),
-                                select_radial_baseline(std::sin(ANG)))) [[unlikely]] {
+                                select_radial_align(UNIT_DIR.m_x_coord),
+                                select_radial_baseline(UNIT_DIR.m_y_coord))) [[unlikely]] {
                 return std::unexpected(ChartError::RENDER_FAILURE);
             }
         }
-        ++axis_idx;
     }
 
-    if (!options.m_show_ring_values || axes.empty()) {
+    if (!options.m_show_ring_values || axes.empty() || unit_spokes.empty()) {
         return {};
     }
 
     std::array<char, 32> tick_buf{};
     const RadarAxisSpec &first_axis = axes.front();
+    const geometry::ScreenPoint &FIRST_UNIT = unit_spokes.front();
     const double AXIS_SPAN = first_axis.m_max_value - first_axis.m_min_value;
     const double STEP = AXIS_SPAN / static_cast<double>(rings);
+    const double RING_FONT_PT = std::max(7.5, theme.m_axis_label_font_pt * 0.85);
+    if (std::abs(first_axis.m_min_value) > 1e-12) {
+        const std::string_view ORIGIN_STR =
+            AxisScale::FormatTickValueTo(std::span<char>{tick_buf}, first_axis.m_min_value, STEP);
+        if (!frame.PushText(
+                geometry::ScreenPoint{
+                    .m_x_coord = center.m_x_coord + 6.0,
+                    .m_y_coord = center.m_y_coord,
+                },
+                ORIGIN_STR,
+                RING_FONT_PT,
+                theme.m_axis_label_color,
+                render::TextAlign::LEFT,
+                render::TextBaseline::MIDDLE)) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
+    }
     for (std::size_t ring_idx = 1U; ring_idx <= rings; ++ring_idx) {
         const double FRAC = static_cast<double>(ring_idx) / static_cast<double>(rings);
         const double VAL = first_axis.m_min_value + (FRAC * AXIS_SPAN);
-        const geometry::ScreenPoint TICK_POS = radial_point(center, outer_radius * FRAC, start_rad);
+        const geometry::ScreenPoint TICK_POS =
+            radial_unit_point(center, outer_radius * FRAC, FIRST_UNIT);
         const std::string_view TICK_STR =
             AxisScale::FormatTickValueTo(std::span<char>{tick_buf}, VAL, STEP);
         if (!frame.PushText(
                 geometry::ScreenPoint{
-                    .m_x_coord = TICK_POS.m_x_coord + 5.0,
+                    .m_x_coord = TICK_POS.m_x_coord + 6.0,
                     .m_y_coord = TICK_POS.m_y_coord,
                 },
                 TICK_STR,
-                std::max(7.5, theme.m_axis_label_font_pt * 0.85),
+                RING_FONT_PT,
                 theme.m_axis_label_color,
                 render::TextAlign::LEFT,
                 render::TextBaseline::MIDDLE)) [[unlikely]] {
@@ -136,6 +155,7 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
 
 [[nodiscard]] auto emit_radar_web_grid(const geometry::ScreenPoint &center,
                                        double outer_radius,
+                                       std::span<const geometry::ScreenPoint> unit_spokes,
                                        std::span<const RadarAxisSpec> axes,
                                        const RadarOptions &options,
                                        const ChartTheme &theme,
@@ -144,8 +164,6 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
     -> std::expected<void, ChartError> {
     const std::size_t AXIS_COUNT = axes.size();
     const std::size_t RINGS = std::clamp(options.m_ring_count, MIN_RINGS, MAX_RINGS);
-    const double START_RAD = options.m_start_angle_deg * DEG_TO_RAD;
-    const double ANGLE_STEP = TWO_PI / static_cast<double>(AXIS_COUNT);
 
     const render::FillStyle RING_TRANSPARENT{
         .m_color = render::ColorRgba::TRANSPARENT,
@@ -173,8 +191,7 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
             ring_scratch.clear();
             ring_scratch.reserve(AXIS_COUNT);
             for (std::size_t axis_idx = 0U; axis_idx < AXIS_COUNT; ++axis_idx) {
-                const double ANG = START_RAD + (static_cast<double>(axis_idx) * ANGLE_STEP);
-                ring_scratch.push_back(radial_point(center, RING_RAD, ANG));
+                ring_scratch.push_back(radial_unit_point(center, RING_RAD, unit_spokes[axis_idx]));
             }
             if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{ring_scratch},
                                    RING_FILL,
@@ -185,7 +202,7 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
     }
 
     return emit_radar_spokes_and_ticks(
-        center, outer_radius, RINGS, START_RAD, ANGLE_STEP, axes, options, theme, frame);
+        center, outer_radius, RINGS, unit_spokes, axes, options, theme, frame);
 }
 
 }  // namespace
@@ -194,7 +211,13 @@ ChartRadar::ChartRadar(ChartConfig config, RadarOptions options) noexcept
     : IChartBase(std::move(config)), m_options(options) {
     ChartConfig adjusted = GetConfig();
     adjusted.m_show_grid = false;
-    SetConfig(std::move(adjusted));
+    ChartBase::SetConfig(std::move(adjusted));
+}
+
+void ChartRadar::SetConfig(ChartConfig config) noexcept {
+    config.m_show_grid = false;
+    ChartBase::SetConfig(std::move(config));
+    RebuildLegendEntries();
 }
 
 auto ChartRadar::SetOptions(RadarOptions options) -> std::expected<void, ChartError> {
@@ -241,6 +264,18 @@ auto ChartRadar::AddSeries(RadarSeriesSpec series) -> std::expected<std::size_t,
     return NEW_IDX;
 }
 
+auto ChartRadar::SetSeriesVisible(std::size_t series_idx, bool visible) noexcept
+    -> std::expected<void, ChartError> {
+    if (series_idx >= m_series.size()) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    m_series.at(series_idx).m_visible = visible;
+    if (series_idx < m_legend_entries.size()) {
+        m_legend_entries.at(series_idx).m_visible = visible;
+    }
+    return {};
+}
+
 void ChartRadar::ClearSeries() noexcept {
     m_series.clear();
     m_legend_entries.clear();
@@ -281,43 +316,44 @@ auto ChartRadar::RenderPlotContent(const ChartFrameContext &ctx, render::FrameLi
     }
 
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
+    const bool IS_3D = ctx.m_projection.Is3D();
+    const double DEPTH_Y =
+        IS_3D ? std::clamp(ctx.m_projection.Config().m_depth_pixels * 0.45, 4.0, 16.0) : 0.0;
 
-    // Paint clean canvas backdrop over Cartesian axis lines
-    const render::FillStyle CANVAS_FILL{
-        .m_color = ctx.m_theme.m_background_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-    const render::StrokeStyle NO_STROKE{
-        .m_color = render::ColorRgba::TRANSPARENT,
-        .m_width = 0.0,
-        .m_dash = render::LineDashStyle::SOLID,
-    };
-    if (!frame.PushRect(PLOT_RECT, CANVAS_FILL, NO_STROKE)) [[unlikely]] {
-        return std::unexpected(ChartError::RENDER_FAILURE);
-    }
-
-    const double LABEL_PAD = m_options.m_show_axis_labels ? 52.0 : 18.0;
+    const double LABEL_PAD_X = m_options.m_show_axis_labels ? 56.0 : 18.0;
+    const double LABEL_PAD_Y = (m_options.m_show_axis_labels ? 34.0 : 18.0) + (0.5 * DEPTH_Y);
     const double OUTER_RADIUS = std::max(24.0,
-                                         std::min((PLOT_RECT.m_width * 0.5) - LABEL_PAD,
-                                                  (PLOT_RECT.m_height * 0.5) - 28.0));
+                                         std::min((PLOT_RECT.m_width * 0.5) - LABEL_PAD_X,
+                                                  (PLOT_RECT.m_height * 0.5) - LABEL_PAD_Y));
     const geometry::ScreenPoint CENTER{
         .m_x_coord = PLOT_RECT.m_left + (PLOT_RECT.m_width * 0.5),
-        .m_y_coord = PLOT_RECT.m_top + (PLOT_RECT.m_height * 0.5),
+        .m_y_coord = PLOT_RECT.m_top + (PLOT_RECT.m_height * 0.5) - (0.35 * DEPTH_Y),
     };
-
-    if (const auto GRID_RES = emit_radar_web_grid(CENTER,
-                                                  OUTER_RADIUS,
-                                                  std::span<const RadarAxisSpec>{m_axes},
-                                                  m_options,
-                                                  ctx.m_theme,
-                                                  m_ring_scratch,
-                                                  frame);
-        !GRID_RES) [[unlikely]] {
-        return std::unexpected(GRID_RES.error());
-    }
 
     const double START_RAD = m_options.m_start_angle_deg * DEG_TO_RAD;
     const double ANGLE_STEP = TWO_PI / static_cast<double>(m_axes.size());
+    m_unit_spokes_scratch.clear();
+    m_unit_spokes_scratch.reserve(m_axes.size());
+    for (std::size_t axis_idx = 0U; axis_idx < m_axes.size(); ++axis_idx) {
+        const double ANG = START_RAD + (static_cast<double>(axis_idx) * ANGLE_STEP);
+        m_unit_spokes_scratch.push_back(geometry::ScreenPoint{
+            .m_x_coord = std::cos(ANG),
+            .m_y_coord = std::sin(ANG),
+        });
+    }
+
+    if (const auto GRID_RES =
+            emit_radar_web_grid(CENTER,
+                                OUTER_RADIUS,
+                                std::span<const geometry::ScreenPoint>{m_unit_spokes_scratch},
+                                std::span<const RadarAxisSpec>{m_axes},
+                                m_options,
+                                ctx.m_theme,
+                                m_ring_scratch,
+                                frame);
+        !GRID_RES) [[unlikely]] {
+        return std::unexpected(GRID_RES.error());
+    }
 
     for (std::size_t ser_idx = 0U; ser_idx < m_series.size(); ++ser_idx) {
         const RadarSeriesSpec &ser = m_series.at(ser_idx);
@@ -334,8 +370,39 @@ auto ChartRadar::RenderPlotContent(const ChartFrameContext &ctx, render::FrameLi
                                                  (axis.m_max_value - axis.m_min_value),
                                              0.0,
                                              1.0);
-            const double ANG = START_RAD + (static_cast<double>(axis_idx) * ANGLE_STEP);
-            m_ring_scratch.push_back(radial_point(CENTER, OUTER_RADIUS * NORM_R, ANG));
+            m_ring_scratch.push_back(
+                radial_unit_point(CENTER, OUTER_RADIUS * NORM_R, m_unit_spokes_scratch[axis_idx]));
+        }
+
+        if (IS_3D && m_ring_scratch.size() >= 3U) {
+            const render::FillStyle EXTRUDE_FILL{
+                .m_color = ChartTheme::AdjustBrightness(
+                    render::ColorRgba::Rgba(COLOR.m_red, COLOR.m_green, COLOR.m_blue, 120U), 0.65),
+                .m_mode = render::FillMode::SOLID,
+            };
+            const render::StrokeStyle EXTRUDE_EDGE{
+                .m_color = ChartTheme::AdjustBrightness(COLOR, 0.55),
+                .m_width = 1.0,
+                .m_dash = render::LineDashStyle::SOLID,
+            };
+            for (std::size_t v_idx = 0U; v_idx < m_ring_scratch.size(); ++v_idx) {
+                const geometry::ScreenPoint &P0 = m_ring_scratch[v_idx];
+                const geometry::ScreenPoint &P1 =
+                    m_ring_scratch[(v_idx + 1U) % m_ring_scratch.size()];
+                const std::array<geometry::ScreenPoint, 4U> RIBBON_QUAD{
+                    P0,
+                    P1,
+                    geometry::ScreenPoint{.m_x_coord = P1.m_x_coord,
+                                          .m_y_coord = P1.m_y_coord + DEPTH_Y},
+                    geometry::ScreenPoint{.m_x_coord = P0.m_x_coord,
+                                          .m_y_coord = P0.m_y_coord + DEPTH_Y},
+                };
+                if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{RIBBON_QUAD},
+                                       EXTRUDE_FILL,
+                                       EXTRUDE_EDGE)) [[unlikely]] {
+                    return std::unexpected(ChartError::RENDER_FAILURE);
+                }
+            }
         }
 
         const render::FillStyle POLY_FILL{

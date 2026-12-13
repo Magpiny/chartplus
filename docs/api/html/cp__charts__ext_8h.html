@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.9</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;1.9.2</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -195,6 +195,7 @@ Functions</h2></td></tr>
 <tr class="memitem:a6522ad57b210b794890002a556da3bf0" id="r_a6522ad57b210b794890002a556da3bf0"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6522ad57b210b794890002a556da3bf0">CpChartFunnelAddStage</a> (CpChartHandle chart, const char *label, double value, bool has_custom_color, <a class="el" href="structCpColorRgba.html">CpColorRgba</a> custom_color)</td></tr>
 <tr class="memitem:ae380d873ab1a881544042f61afed3155" id="r_ae380d873ab1a881544042f61afed3155"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#ae380d873ab1a881544042f61afed3155">CpChartFunnelCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, bool stepped, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:ae380d873ab1a881544042f61afed3155"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a Funnel chart handle (<span class="tt">stepped=false</span> for tapered).  <br /></td></tr>
+<tr class="memitem:a9fcdb1fcdd98ac37eca1b45310110dbd" id="r_a9fcdb1fcdd98ac37eca1b45310110dbd"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a9fcdb1fcdd98ac37eca1b45310110dbd">CpChartFunnelSetStageVisible</a> (CpChartHandle chart, size_t stage_idx, bool visible)</td></tr>
 <tr class="memitem:a54ae4b38d0df3174578d7fc55526b4ca" id="r_a54ae4b38d0df3174578d7fc55526b4ca"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a54ae4b38d0df3174578d7fc55526b4ca">CpChartGanttAddTask</a> (CpChartHandle chart, const char *label, const char *group, double start_val, double end_val, double progress, bool is_milestone, bool has_custom_color, <a class="el" href="structCpColorRgba.html">CpColorRgba</a> custom_color, size_t *out_task_idx)</td></tr>
 <tr class="memitem:aca94de3448c657a3b0a07f20f043bc7b" id="r_aca94de3448c657a3b0a07f20f043bc7b"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#aca94de3448c657a3b0a07f20f043bc7b">CpChartGanttCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, bool show_progress_fill, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:aca94de3448c657a3b0a07f20f043bc7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a Gantt schedule chart handle.  <br /></td></tr>
@@ -211,20 +212,24 @@ Functions</h2></td></tr>
 <tr class="memitem:abc28e401cd09da47eca24330cf71ee3b" id="r_abc28e401cd09da47eca24330cf71ee3b"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#abc28e401cd09da47eca24330cf71ee3b">CpChartPolarAddSeries</a> (CpChartHandle chart, const char *name, const <a class="el" href="structCpPolarPoint.html">CpPolarPoint</a> *points, size_t count, bool close_loop, bool fill_area, bool has_custom_color, <a class="el" href="structCpColorRgba.html">CpColorRgba</a> custom_color, size_t *out_series_idx)</td></tr>
 <tr class="memitem:a40a0e6ef165d8764a097194a758447f2" id="r_a40a0e6ef165d8764a097194a758447f2"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a40a0e6ef165d8764a097194a758447f2">CpChartPolarCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, bool use_radians, bool clockwise, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:a40a0e6ef165d8764a097194a758447f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a Polar plot handle (<span class="tt">use_radians=false</span> for degrees).  <br /></td></tr>
+<tr class="memitem:a2cae9d44f8b345baa12d1495cdb6620c" id="r_a2cae9d44f8b345baa12d1495cdb6620c"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a2cae9d44f8b345baa12d1495cdb6620c">CpChartPolarSetSeriesVisible</a> (CpChartHandle chart, size_t series_idx, bool visible)</td></tr>
 <tr class="memitem:afc475cb6ea4271e363c73e16340bbaf4" id="r_afc475cb6ea4271e363c73e16340bbaf4"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#afc475cb6ea4271e363c73e16340bbaf4">CpChartRadarAddSeries</a> (CpChartHandle chart, const char *name, const double *values, size_t count, bool fill_area, bool has_custom_color, <a class="el" href="structCpColorRgba.html">CpColorRgba</a> custom_color, size_t *out_series_idx)</td></tr>
 <tr class="memitem:a1a9456ad757f86feb6ebecef6fd0213c" id="r_a1a9456ad757f86feb6ebecef6fd0213c"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a1a9456ad757f86feb6ebecef6fd0213c">CpChartRadarCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, bool circle_grid, size_t ring_count, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:a1a9456ad757f86feb6ebecef6fd0213c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a Radar / Spider chart (<span class="tt">circle_grid=true</span> for circular rings).  <br /></td></tr>
 <tr class="memitem:a62907ccc0a2ac8697e424322a26efc1e" id="r_a62907ccc0a2ac8697e424322a26efc1e"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a62907ccc0a2ac8697e424322a26efc1e">CpChartRadarSetAxes</a> (CpChartHandle chart, const char *const *labels, const double *min_values, const double *max_values, size_t count)</td></tr>
+<tr class="memitem:a3582434b6b0092badcc2de78547e9231" id="r_a3582434b6b0092badcc2de78547e9231"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a3582434b6b0092badcc2de78547e9231">CpChartRadarSetSeriesVisible</a> (CpChartHandle chart, size_t series_idx, bool visible)</td></tr>
 <tr class="memitem:a66022fa69e2a831700261c95a8b0efa6" id="r_a66022fa69e2a831700261c95a8b0efa6"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a66022fa69e2a831700261c95a8b0efa6">CpChartRenkoCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, double brick_size, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:a66022fa69e2a831700261c95a8b0efa6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a Renko brick chart handle (<span class="tt">brick_size &lt;= 0</span> uses default 1.0).  <br /></td></tr>
 <tr class="memitem:a3e3c31f9d1073f6ec365a096d033231a" id="r_a3e3c31f9d1073f6ec365a096d033231a"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a3e3c31f9d1073f6ec365a096d033231a">CpChartRenkoSetPrices</a> (CpChartHandle chart, const double *close_prices, size_t count)</td></tr>
 <tr class="memitem:a65c1c878155bf709b9760b8e8a956c3d" id="r_a65c1c878155bf709b9760b8e8a956c3d"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a65c1c878155bf709b9760b8e8a956c3d">CpChartSmithAddTrace</a> (CpChartHandle chart, const char *name, int32_t input_mode, const <a class="el" href="structCpSmithPoint.html">CpSmithPoint</a> *points, size_t count, bool show_markers, bool has_custom_color, <a class="el" href="structCpColorRgba.html">CpColorRgba</a> custom_color, size_t *out_trace_idx)</td></tr>
 <tr class="memitem:ad3357954d09507baed40b2d9079fa775" id="r_ad3357954d09507baed40b2d9079fa775"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad3357954d09507baed40b2d9079fa775">CpChartSmithCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:ad3357954d09507baed40b2d9079fa775"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates an RF Smith chart handle.  <br /></td></tr>
+<tr class="memitem:acf14c429e64189cdc68bdb5fe8a215a5" id="r_acf14c429e64189cdc68bdb5fe8a215a5"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#acf14c429e64189cdc68bdb5fe8a215a5">CpChartSmithSetTraceVisible</a> (CpChartHandle chart, size_t trace_idx, bool visible)</td></tr>
 <tr class="memitem:ae34aee5ea23cb33a8dd71543fd64e878" id="r_ae34aee5ea23cb33a8dd71543fd64e878"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#ae34aee5ea23cb33a8dd71543fd64e878">CpChartSunburstAddNode</a> (CpChartHandle chart, const char *node_id, const char *parent_id, const char *label, double value, bool has_custom_color, <a class="el" href="structCpColorRgba.html">CpColorRgba</a> custom_color, size_t *out_node_idx)</td></tr>
 <tr class="memdesc:ae34aee5ea23cb33a8dd71543fd64e878"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a node to a Sunburst hierarchy (<span class="tt">parent_id</span> NULL/empty for top-level roots).  <br /></td></tr>
 <tr class="memitem:a8399d0daea178ee800d8f8e21f73da43" id="r_a8399d0daea178ee800d8f8e21f73da43"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a8399d0daea178ee800d8f8e21f73da43">CpChartSunburstCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, double inner_radius_ratio, bool show_labels, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:a8399d0daea178ee800d8f8e21f73da43"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a concentric hierarchical <a class="el" href="cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9af234e77e3971e0d513e8b1c589140543" title="CP_CHART_SUNBURST">CP_CHART_SUNBURST</a> handle.  <br /></td></tr>
+<tr class="memitem:ac82a566e876410906796b9035bac4823" id="r_ac82a566e876410906796b9035bac4823"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#ac82a566e876410906796b9035bac4823">CpChartSunburstSetNodeVisible</a> (CpChartHandle chart, size_t node_idx, bool visible)</td></tr>
 <tr class="memitem:a53a324c9ec7d7b38ed1ebc682046eabf" id="r_a53a324c9ec7d7b38ed1ebc682046eabf"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a53a324c9ec7d7b38ed1ebc682046eabf">CpChartViolinAddGroup</a> (CpChartHandle chart, const char *label, const double *samples, size_t count, bool has_custom_color, <a class="el" href="structCpColorRgba.html">CpColorRgba</a> custom_color)</td></tr>
 <tr class="memitem:aa4254d805290cdbb4ca30941e4404e9f" id="r_aa4254d805290cdbb4ca30941e4404e9f"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#aa4254d805290cdbb4ca30941e4404e9f">CpChartViolinCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, bool show_inner_box, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:aa4254d805290cdbb4ca30941e4404e9f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a Violin (KDE) chart handle.  <br /></td></tr>
@@ -238,6 +243,7 @@ Functions</h2></td></tr>
 <tr class="memdesc:af23f83e659b02e63743a7beaf34c3689"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a speed/intensity band across all compass sectors of a Wind Rose chart.  <br /></td></tr>
 <tr class="memitem:a6d27abd40da2543db4a609dd0899b792" id="r_a6d27abd40da2543db4a609dd0899b792"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6d27abd40da2543db4a609dd0899b792">CpChartWindRoseCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, size_t sector_count, double calm_radius_ratio, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:a6d27abd40da2543db4a609dd0899b792"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a directional stacked-petal <a class="el" href="cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9aca80992e2c8312bb27474146fac22529" title="CP_CHART_WIND_ROSE">CP_CHART_WIND_ROSE</a> handle.  <br /></td></tr>
+<tr class="memitem:ae20a777a5ea3721b7dbccbe598753400" id="r_ae20a777a5ea3721b7dbccbe598753400"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#ae20a777a5ea3721b7dbccbe598753400">CpChartWindRoseSetBandVisible</a> (CpChartHandle chart, size_t band_idx, bool visible)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Flat C11 ABI for all 17 extended ChartPlus chart kernels plus <a class="el" href="cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9ab5ded7d81069b6fc715668225f9f9eca" title="CP_CHART_COMPOSITE">CP_CHART_COMPOSITE</a> multi-layer overlays. </p>
@@ -889,6 +895,32 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a9fcdb1fcdd98ac37eca1b45310110dbd" name="a9fcdb1fcdd98ac37eca1b45310110dbd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9fcdb1fcdd98ac37eca1b45310110dbd">&#9670;&#160;</a></span>CpChartFunnelSetStageVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartFunnelSetStageVisible </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>stage_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a54ae4b38d0df3174578d7fc55526b4ca" name="a54ae4b38d0df3174578d7fc55526b4ca"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a54ae4b38d0df3174578d7fc55526b4ca">&#9670;&#160;</a></span>CpChartGanttAddTask()</h2>
 
@@ -1265,6 +1297,32 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a2cae9d44f8b345baa12d1495cdb6620c" name="a2cae9d44f8b345baa12d1495cdb6620c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2cae9d44f8b345baa12d1495cdb6620c">&#9670;&#160;</a></span>CpChartPolarSetSeriesVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartPolarSetSeriesVisible </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>series_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="afc475cb6ea4271e363c73e16340bbaf4" name="afc475cb6ea4271e363c73e16340bbaf4"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#afc475cb6ea4271e363c73e16340bbaf4">&#9670;&#160;</a></span>CpChartRadarAddSeries()</h2>
 
@@ -1379,6 +1437,32 @@ Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>count</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a3582434b6b0092badcc2de78547e9231" name="a3582434b6b0092badcc2de78547e9231"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3582434b6b0092badcc2de78547e9231">&#9670;&#160;</a></span>CpChartRadarSetSeriesVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartRadarSetSeriesVisible </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>series_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -1518,6 +1602,32 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="acf14c429e64189cdc68bdb5fe8a215a5" name="acf14c429e64189cdc68bdb5fe8a215a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acf14c429e64189cdc68bdb5fe8a215a5">&#9670;&#160;</a></span>CpChartSmithSetTraceVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartSmithSetTraceVisible </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>trace_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="ae34aee5ea23cb33a8dd71543fd64e878" name="ae34aee5ea23cb33a8dd71543fd64e878"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae34aee5ea23cb33a8dd71543fd64e878">&#9670;&#160;</a></span>CpChartSunburstAddNode()</h2>
 
@@ -1601,6 +1711,32 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Creates a concentric hierarchical <a class="el" href="cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9af234e77e3971e0d513e8b1c589140543" title="CP_CHART_SUNBURST">CP_CHART_SUNBURST</a> handle. </p>
+
+</div>
+</div>
+<a id="ac82a566e876410906796b9035bac4823" name="ac82a566e876410906796b9035bac4823"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac82a566e876410906796b9035bac4823">&#9670;&#160;</a></span>CpChartSunburstSetNodeVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartSunburstSetNodeVisible </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>node_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
 
 </div>
 </div>
@@ -1879,6 +2015,32 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Creates a directional stacked-petal <a class="el" href="cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9aca80992e2c8312bb27474146fac22529" title="CP_CHART_WIND_ROSE">CP_CHART_WIND_ROSE</a> handle. </p>
+
+</div>
+</div>
+<a id="ae20a777a5ea3721b7dbccbe598753400" name="ae20a777a5ea3721b7dbccbe598753400"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae20a777a5ea3721b7dbccbe598753400">&#9670;&#160;</a></span>CpChartWindRoseSetBandVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartWindRoseSetBandVisible </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>band_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
 
 </div>
 </div>

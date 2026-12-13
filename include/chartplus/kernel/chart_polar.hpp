@@ -86,6 +86,8 @@ public:
     ChartPolar(ChartPolar &&) noexcept = default;
     ChartPolar &operator=(ChartPolar &&) noexcept = default;
 
+    void SetConfig(ChartConfig config) noexcept override;
+
     [[nodiscard]] auto SetOptions(PolarOptions options) -> std::expected<void, ChartError>;
     [[nodiscard]] const PolarOptions &GetOptions() const noexcept { return m_options; }
 
@@ -93,19 +95,29 @@ public:
     [[nodiscard]] auto AddSeries(PolarSeriesSpec spec, std::span<const PolarPoint> points)
         -> std::expected<std::size_t, ChartError>;
 
+    /// @brief Toggles visibility of a polar series by index.
+    [[nodiscard]] auto SetSeriesVisible(std::size_t series_idx, bool visible) noexcept
+        -> std::expected<void, ChartError>;
+
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetSeriesVisible(item_idx, visible);
+    }
+
     /// @brief Clears all polar series.
     void ClearSeries() noexcept;
 
     [[nodiscard]] std::size_t SeriesCount() const noexcept { return m_series.size(); }
 
-protected:
-    [[nodiscard]] auto ComputePrimaryBounds() const
-        -> std::expected<geometry::DataBounds, ChartError> override;
-
     [[nodiscard]] std::span<const LegendEntry> GetLegendEntries() const noexcept override {
         return std::span<const LegendEntry>{m_legend_entries};
     }
 
+protected:
+    [[nodiscard]] auto ComputePrimaryBounds() const
+        -> std::expected<geometry::DataBounds, ChartError> override;
+
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
 

@@ -685,11 +685,15 @@ auto ChartBase::ComputeSecondaryBounds() const -> std::expected<geometry::DataBo
 LegendLayout ChartBase::ComputeLegendLayout(const geometry::Viewport &base_viewport,
                                             const ChartConfig &config,
                                             const ChartTheme &scaled_theme,
-                                            std::span<const LegendEntry> entries) {
+                                            std::span<const LegendEntry> entries,
+                                            bool has_cartesian_axes) {
     const geometry::Margins BASE_MARGINS = base_viewport.GetMargins();
-    const double CONTENT_LEFT = BASE_MARGINS.m_left;
+    const double CONTENT_LEFT =
+        has_cartesian_axes ? BASE_MARGINS.m_left : std::min(BASE_MARGINS.m_left, 16.0);
+    const double CONTENT_RIGHT_PAD =
+        has_cartesian_axes ? BASE_MARGINS.m_right : std::min(BASE_MARGINS.m_right, 16.0);
     const double CONTENT_RIGHT =
-        std::max(CONTENT_LEFT + 60.0, base_viewport.TotalWidth() - BASE_MARGINS.m_right);
+        std::max(CONTENT_LEFT + 60.0, base_viewport.TotalWidth() - CONTENT_RIGHT_PAD);
     const double AVAILABLE_WIDTH = CONTENT_RIGHT - CONTENT_LEFT;
 
     LegendLayout layout{};
@@ -805,8 +809,9 @@ auto ChartBase::BuildFrame(const geometry::Viewport &base_viewport, render::Fram
     frame.Reset(base_viewport);
     frame.PushClear(SCALED_THEME.m_background_color);
 
-    const LegendLayout LEGEND_LAYOUT =
-        ComputeLegendLayout(base_viewport, m_config, SCALED_THEME, GetLegendEntries());
+    const bool HAS_CARTESIAN_AXES = ShouldRenderCartesianPlane();
+    const LegendLayout LEGEND_LAYOUT = ComputeLegendLayout(
+        base_viewport, m_config, SCALED_THEME, GetLegendEntries(), HAS_CARTESIAN_AXES);
 
     const auto EFF_VIEWPORT_RES = ComputeEffectiveViewport(base_viewport,
                                                            PROJECTION,
@@ -821,7 +826,11 @@ auto ChartBase::BuildFrame(const geometry::Viewport &base_viewport, render::Fram
         return std::unexpected(PRIMARY_BOUNDS_RES.error());
     }
 
-    const auto SECONDARY_BOUNDS_RES = ComputeSecondaryBounds();
+    const auto SECONDARY_BOUNDS_RES = HAS_CARTESIAN_AXES
+                                          ? ComputeSecondaryBounds()
+                                          : std::expected<geometry::DataBounds, ChartError>{
+                                                *PRIMARY_BOUNDS_RES,
+                                            };
     if (!SECONDARY_BOUNDS_RES) [[unlikely]] {
         return std::unexpected(SECONDARY_BOUNDS_RES.error());
     }
@@ -834,89 +843,118 @@ auto ChartBase::BuildFrame(const geometry::Viewport &base_viewport, render::Fram
         .m_min_x_label_gap_px = 6.0,
         .m_min_y_label_gap_px = 4.0,
     };
-    if (IsLiveSlidingMode()) {
-        const LiveStreamBoundsTracker TRACKER{m_config.m_live_stream_config};
-        grid_metrics = TRACKER.ComputeAdaptiveMetrics(ActiveSampleCount(),
-                                                      PRIMARY_BOUNDS_RES->SpanY(),
-                                                      SCALED_THEME.m_axis_label_font_pt,
-                                                      m_config.m_x_axis_config.m_target_tick_count,
-                                                      m_config.m_y_axis_config.m_target_tick_count);
-    }
 
-    AxisScaleConfig x_cfg = m_config.m_x_axis_config;
-    x_cfg.m_target_tick_count = grid_metrics.m_x_target_ticks;
-    if (IsLiveSlidingMode()) {
-        x_cfg.m_snap_bounds_to_ticks = false;
-    }
-
-    AxisScaleConfig y_cfg = m_config.m_y_axis_config;
-    y_cfg.m_target_tick_count = grid_metrics.m_y_target_ticks;
-
-    AxisScaleConfig sec_y_cfg = m_config.m_secondary_y_axis_config;
-    sec_y_cfg.m_target_tick_count = grid_metrics.m_y_target_ticks;
-
-    const auto X_AXIS_RES =
-        AxisScale::Compute(PRIMARY_BOUNDS_RES->MinX(), PRIMARY_BOUNDS_RES->MaxX(), x_cfg);
-    const auto Y_AXIS_RES =
-        AxisScale::Compute(PRIMARY_BOUNDS_RES->MinY(), PRIMARY_BOUNDS_RES->MaxY(), y_cfg);
-    if (!X_AXIS_RES || !Y_AXIS_RES) [[unlikely]] {
-        return std::unexpected(ChartError::GEOMETRY_FAILURE);
-    }
-
-    const auto SNAPPED_PRIMARY_RES = geometry::DataBounds::Create(X_AXIS_RES->m_axis_min,
-                                                                  X_AXIS_RES->m_axis_max,
-                                                                  Y_AXIS_RES->m_axis_min,
-                                                                  Y_AXIS_RES->m_axis_max);
-    if (!SNAPPED_PRIMARY_RES) [[unlikely]] {
-        return std::unexpected(ChartError::GEOMETRY_FAILURE);
-    }
-
+    ComputedAxis resolved_x_axis{};
+    ComputedAxis resolved_y_axis{};
     ComputedAxis resolved_sec_y_axis{};
+    geometry::DataBounds snapped_primary = *PRIMARY_BOUNDS_RES;
     geometry::DataBounds resolved_sec_bounds = *SECONDARY_BOUNDS_RES;
-    if (m_config.m_has_secondary_y_axis) {
-        const auto SEC_AXIS_RES = AxisScale::Compute(SECONDARY_BOUNDS_RES->MinY(),
-                                                     SECONDARY_BOUNDS_RES->MaxY(),
-                                                     sec_y_cfg);
-        if (!SEC_AXIS_RES) [[unlikely]] {
+    geometry::ScaleType eff_x_scale = geometry::ScaleType::LINEAR;
+    geometry::ScaleType eff_y_scale = geometry::ScaleType::LINEAR;
+    geometry::ScaleType eff_sec_y_scale = geometry::ScaleType::LINEAR;
+
+    if (HAS_CARTESIAN_AXES) {
+        if (IsLiveSlidingMode()) {
+            const LiveStreamBoundsTracker TRACKER{m_config.m_live_stream_config};
+            grid_metrics =
+                TRACKER.ComputeAdaptiveMetrics(ActiveSampleCount(),
+                                               PRIMARY_BOUNDS_RES->SpanY(),
+                                               SCALED_THEME.m_axis_label_font_pt,
+                                               m_config.m_x_axis_config.m_target_tick_count,
+                                               m_config.m_y_axis_config.m_target_tick_count);
+        }
+
+        AxisScaleConfig x_cfg = m_config.m_x_axis_config;
+        x_cfg.m_target_tick_count = grid_metrics.m_x_target_ticks;
+        if (IsLiveSlidingMode()) {
+            x_cfg.m_snap_bounds_to_ticks = false;
+        }
+
+        AxisScaleConfig y_cfg = m_config.m_y_axis_config;
+        y_cfg.m_target_tick_count = grid_metrics.m_y_target_ticks;
+
+        AxisScaleConfig sec_y_cfg = m_config.m_secondary_y_axis_config;
+        sec_y_cfg.m_target_tick_count = grid_metrics.m_y_target_ticks;
+
+        const auto X_AXIS_RES =
+            AxisScale::Compute(PRIMARY_BOUNDS_RES->MinX(), PRIMARY_BOUNDS_RES->MaxX(), x_cfg);
+        const auto Y_AXIS_RES =
+            AxisScale::Compute(PRIMARY_BOUNDS_RES->MinY(), PRIMARY_BOUNDS_RES->MaxY(), y_cfg);
+        if (!X_AXIS_RES || !Y_AXIS_RES) [[unlikely]] {
             return std::unexpected(ChartError::GEOMETRY_FAILURE);
         }
-        resolved_sec_y_axis = *SEC_AXIS_RES;
-        const auto SNAPPED_SEC_RES = geometry::DataBounds::Create(X_AXIS_RES->m_axis_min,
-                                                                  X_AXIS_RES->m_axis_max,
-                                                                  SEC_AXIS_RES->m_axis_min,
-                                                                  SEC_AXIS_RES->m_axis_max);
-        if (!SNAPPED_SEC_RES) [[unlikely]] {
+        resolved_x_axis = *X_AXIS_RES;
+        resolved_y_axis = *Y_AXIS_RES;
+
+        const auto SNAPPED_PRIMARY_RES = geometry::DataBounds::Create(resolved_x_axis.m_axis_min,
+                                                                      resolved_x_axis.m_axis_max,
+                                                                      resolved_y_axis.m_axis_min,
+                                                                      resolved_y_axis.m_axis_max);
+        if (!SNAPPED_PRIMARY_RES) [[unlikely]] {
             return std::unexpected(ChartError::GEOMETRY_FAILURE);
         }
-        resolved_sec_bounds = *SNAPPED_SEC_RES;
+        snapped_primary = *SNAPPED_PRIMARY_RES;
+
+        if (m_config.m_has_secondary_y_axis) {
+            const auto SEC_AXIS_RES = AxisScale::Compute(SECONDARY_BOUNDS_RES->MinY(),
+                                                         SECONDARY_BOUNDS_RES->MaxY(),
+                                                         sec_y_cfg);
+            if (!SEC_AXIS_RES) [[unlikely]] {
+                return std::unexpected(ChartError::GEOMETRY_FAILURE);
+            }
+            resolved_sec_y_axis = *SEC_AXIS_RES;
+            const auto SNAPPED_SEC_RES =
+                geometry::DataBounds::Create(resolved_x_axis.m_axis_min,
+                                             resolved_x_axis.m_axis_max,
+                                             resolved_sec_y_axis.m_axis_min,
+                                             resolved_sec_y_axis.m_axis_max);
+            if (!SNAPPED_SEC_RES) [[unlikely]] {
+                return std::unexpected(ChartError::GEOMETRY_FAILURE);
+            }
+            resolved_sec_bounds = *SNAPPED_SEC_RES;
+        }
+
+        eff_x_scale = x_cfg.m_scale_type;
+        eff_y_scale = y_cfg.m_scale_type;
+        eff_sec_y_scale = sec_y_cfg.m_scale_type;
     }
 
     const auto PRIMARY_TRANSFORM_RES = geometry::CoordinateTransform::Create(*EFF_VIEWPORT_RES,
-                                                                             *SNAPPED_PRIMARY_RES,
-                                                                             x_cfg.m_scale_type,
-                                                                             y_cfg.m_scale_type);
-    const auto SECONDARY_TRANSFORM_RES = geometry::CoordinateTransform::Create(
-        *EFF_VIEWPORT_RES, resolved_sec_bounds, x_cfg.m_scale_type, sec_y_cfg.m_scale_type);
-    if (!PRIMARY_TRANSFORM_RES || !SECONDARY_TRANSFORM_RES) [[unlikely]] {
+                                                                             snapped_primary,
+                                                                             eff_x_scale,
+                                                                             eff_y_scale);
+    if (!PRIMARY_TRANSFORM_RES) [[unlikely]] {
+        return std::unexpected(ChartError::GEOMETRY_FAILURE);
+    }
+    const auto SECONDARY_TRANSFORM_RES =
+        (HAS_CARTESIAN_AXES && m_config.m_has_secondary_y_axis)
+            ? geometry::CoordinateTransform::Create(*EFF_VIEWPORT_RES,
+                                                    resolved_sec_bounds,
+                                                    eff_x_scale,
+                                                    eff_sec_y_scale)
+            : PRIMARY_TRANSFORM_RES;
+    if (!SECONDARY_TRANSFORM_RES) [[unlikely]] {
         return std::unexpected(ChartError::GEOMETRY_FAILURE);
     }
 
     const ChartFrameContext CTX{
         .m_effective_viewport = *EFF_VIEWPORT_RES,
-        .m_primary_bounds = *SNAPPED_PRIMARY_RES,
+        .m_primary_bounds = snapped_primary,
         .m_secondary_bounds = resolved_sec_bounds,
         .m_primary_transform = *PRIMARY_TRANSFORM_RES,
         .m_secondary_transform = *SECONDARY_TRANSFORM_RES,
-        .m_x_axis = *X_AXIS_RES,
-        .m_y_axis = *Y_AXIS_RES,
+        .m_x_axis = std::move(resolved_x_axis),
+        .m_y_axis = std::move(resolved_y_axis),
         .m_secondary_y_axis = std::move(resolved_sec_y_axis),
         .m_grid_metrics = grid_metrics,
         .m_theme = SCALED_THEME,
         .m_projection = PROJECTION,
     };
 
-    if (const auto RES = RenderStageAndGrid(CTX, frame); !RES) [[unlikely]] {
-        return std::unexpected(RES.error());
+    if (HAS_CARTESIAN_AXES) {
+        if (const auto RES = RenderStageAndGrid(CTX, frame); !RES) [[unlikely]] {
+            return std::unexpected(RES.error());
+        }
     }
 
     frame.PushClip(CTX.m_effective_viewport.GetPlotRect());
@@ -926,8 +964,10 @@ auto ChartBase::BuildFrame(const geometry::Viewport &base_viewport, render::Fram
         return std::unexpected(PLOT_RES.error());
     }
 
-    if (const auto RES = RenderAxesAndTicks(CTX, frame); !RES) [[unlikely]] {
-        return std::unexpected(RES.error());
+    if (HAS_CARTESIAN_AXES) {
+        if (const auto RES = RenderAxesAndTicks(CTX, frame); !RES) [[unlikely]] {
+            return std::unexpected(RES.error());
+        }
     }
     if (const auto RES = RenderHeaderAndLegend(LEGEND_LAYOUT, SCALED_THEME, frame); !RES)
         [[unlikely]] {
@@ -946,26 +986,35 @@ auto ChartBase::ComputeEffectiveViewport(const geometry::Viewport &base_viewport
                                          double reserved_top_px) const noexcept
     -> std::expected<geometry::Viewport, ChartError> {
     geometry::Margins margins = base_viewport.GetMargins();
+    const bool HAS_CARTESIAN = ShouldRenderCartesianPlane();
+    if (!HAS_CARTESIAN) {
+        margins.m_left = std::min(margins.m_left, 16.0);
+        margins.m_right = std::min(margins.m_right, 16.0);
+        margins.m_bottom = std::min(margins.m_bottom, 16.0);
+    }
     margins.m_top = std::max(margins.m_top, reserved_top_px);
-    margins.m_left += std::max(0.0, ComputeAdditionalLeftMarginPx(scaled_theme));
 
-    if (!m_config.m_y_axis_title.empty()) {
-        margins.m_left += estimate_line_height_px(scaled_theme.m_axis_title_font_pt) + 6.0;
-    }
-    if (!m_config.m_x_axis_title.empty()) {
-        margins.m_bottom += estimate_line_height_px(scaled_theme.m_axis_title_font_pt) + 6.0;
-    }
-    if (m_config.m_has_secondary_y_axis) {
-        margins.m_right = std::max(margins.m_right, 54.0);
-        if (!m_config.m_secondary_y_axis_title.empty()) {
-            margins.m_right += estimate_line_height_px(scaled_theme.m_axis_title_font_pt) + 6.0;
+    if (HAS_CARTESIAN) {
+        margins.m_left += std::max(0.0, ComputeAdditionalLeftMarginPx(scaled_theme));
+
+        if (!m_config.m_y_axis_title.empty()) {
+            margins.m_left += estimate_line_height_px(scaled_theme.m_axis_title_font_pt) + 6.0;
         }
-    }
+        if (!m_config.m_x_axis_title.empty()) {
+            margins.m_bottom += estimate_line_height_px(scaled_theme.m_axis_title_font_pt) + 6.0;
+        }
+        if (m_config.m_has_secondary_y_axis) {
+            margins.m_right = std::max(margins.m_right, 54.0);
+            if (!m_config.m_secondary_y_axis_title.empty()) {
+                margins.m_right += estimate_line_height_px(scaled_theme.m_axis_title_font_pt) + 6.0;
+            }
+        }
 
-    if (projection.Is3D()) {
-        const geometry::ScreenPoint DEPTH_SHIFT = projection.TotalDepthShift();
-        margins.m_right += std::max(0.0, DEPTH_SHIFT.m_x_coord);
-        margins.m_top += std::max(0.0, DEPTH_SHIFT.m_y_coord);
+        if (projection.Is3D()) {
+            const geometry::ScreenPoint DEPTH_SHIFT = projection.TotalDepthShift();
+            margins.m_right += std::max(0.0, DEPTH_SHIFT.m_x_coord);
+            margins.m_top += std::max(0.0, DEPTH_SHIFT.m_y_coord);
+        }
     }
 
     const auto VIEWPORT_RES = geometry::Viewport::Create(base_viewport.TotalWidth(),
@@ -1126,40 +1175,42 @@ auto ChartBase::RenderHoverOverlay(const ChartFrameContext &ctx, render::FrameLi
         return {};
     }
 
-    const render::StrokeStyle CROSSHAIR_STROKE{
-        .m_color = ctx.m_theme.m_tooltip_border_stroke.m_color,
-        .m_width = 1.0,
-        .m_dash = render::LineDashStyle::DASHED,
-    };
-    const geometry::ScreenSegment V_LINE{
-        .m_start =
-            geometry::ScreenPoint{
-                .m_x_coord = m_hover.m_cursor_pos.m_x_coord,
-                .m_y_coord = PLOT_RECT.m_top,
-            },
-        .m_end =
-            geometry::ScreenPoint{
-                .m_x_coord = m_hover.m_cursor_pos.m_x_coord,
-                .m_y_coord = PLOT_RECT.Bottom(),
-            },
-    };
-    const geometry::ScreenSegment H_LINE{
-        .m_start =
-            geometry::ScreenPoint{
-                .m_x_coord = PLOT_RECT.m_left,
-                .m_y_coord = m_hover.m_cursor_pos.m_y_coord,
-            },
-        .m_end =
-            geometry::ScreenPoint{
-                .m_x_coord = PLOT_RECT.Right(),
-                .m_y_coord = m_hover.m_cursor_pos.m_y_coord,
-            },
-    };
-    if (const auto RES = frame.PushLine(V_LINE, CROSSHAIR_STROKE); !RES) [[unlikely]] {
-        return std::unexpected(ChartError::RENDER_FAILURE);
-    }
-    if (const auto RES = frame.PushLine(H_LINE, CROSSHAIR_STROKE); !RES) [[unlikely]] {
-        return std::unexpected(ChartError::RENDER_FAILURE);
+    if (ShouldRenderCartesianPlane()) {
+        const render::StrokeStyle CROSSHAIR_STROKE{
+            .m_color = ctx.m_theme.m_tooltip_border_stroke.m_color,
+            .m_width = 1.0,
+            .m_dash = render::LineDashStyle::DASHED,
+        };
+        const geometry::ScreenSegment V_LINE{
+            .m_start =
+                geometry::ScreenPoint{
+                    .m_x_coord = m_hover.m_cursor_pos.m_x_coord,
+                    .m_y_coord = PLOT_RECT.m_top,
+                },
+            .m_end =
+                geometry::ScreenPoint{
+                    .m_x_coord = m_hover.m_cursor_pos.m_x_coord,
+                    .m_y_coord = PLOT_RECT.Bottom(),
+                },
+        };
+        const geometry::ScreenSegment H_LINE{
+            .m_start =
+                geometry::ScreenPoint{
+                    .m_x_coord = PLOT_RECT.m_left,
+                    .m_y_coord = m_hover.m_cursor_pos.m_y_coord,
+                },
+            .m_end =
+                geometry::ScreenPoint{
+                    .m_x_coord = PLOT_RECT.Right(),
+                    .m_y_coord = m_hover.m_cursor_pos.m_y_coord,
+                },
+        };
+        if (const auto RES = frame.PushLine(V_LINE, CROSSHAIR_STROKE); !RES) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
+        if (const auto RES = frame.PushLine(H_LINE, CROSSHAIR_STROKE); !RES) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
+        }
     }
 
     if (m_hover.m_readout_text.empty()) {

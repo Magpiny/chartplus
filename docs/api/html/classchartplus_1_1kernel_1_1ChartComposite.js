@@ -19,6 +19,8 @@ var classchartplus_1_1kernel_1_1ChartComposite =
     [ "RefreshLayers", "classchartplus_1_1kernel_1_1ChartComposite.html#a591e9aa10b9496ef848c1223104522f6", null ],
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartComposite.html#a50e46d0b7aefb982f04a8110af23e288", null ],
     [ "SetLayerVisible", "classchartplus_1_1kernel_1_1ChartComposite.html#a30a93af51436636ac48ce1e74a58a67d", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartComposite.html#a3f5f32ff804fefeb6f596fcadbdfd8e7", null ],
+    [ "ShouldRenderCartesianPlane", "classchartplus_1_1kernel_1_1ChartComposite.html#a298334d6d9506498143f338854856b2b", null ],
     [ "ShouldRenderNumericXTicks", "classchartplus_1_1kernel_1_1ChartComposite.html#ae03b82d02671180cd1ff616536da2d89", null ],
     [ "ShouldRenderNumericYTicks", "classchartplus_1_1kernel_1_1ChartComposite.html#a1c2a4002a5ed4867140ac5c49f6de890", null ]
 ];

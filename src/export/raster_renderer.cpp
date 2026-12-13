@@ -536,6 +536,13 @@ struct ArcSectorGeometry {
                 seg(0.20F, 0.20F, 0.32F, 0.20F),
                 seg(0.68F, 0.80F, 0.80F, 0.80F),
             };
+        case U'\u00B0':
+            return {
+                seg(0.32F, 0.12F, 0.68F, 0.12F),
+                seg(0.68F, 0.12F, 0.68F, 0.36F),
+                seg(0.68F, 0.36F, 0.32F, 0.36F),
+                seg(0.32F, 0.36F, 0.32F, 0.12F),
+            };
         case U' ':
             return {};
         default:

@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.9</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;1.9.2</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -150,6 +150,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ae08ba67639cbb2b9509d47142f7698bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the number of configured column series.  <br /></td></tr>
 <tr class="memitem:a4a1b8dac4b2706d89195cbe510790bb0" id="r_a4a1b8dac4b2706d89195cbe510790bb0"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4a1b8dac4b2706d89195cbe510790bb0">SetCategories</a> (std::span&lt; const std::string &gt; categories)</td></tr>
 <tr class="memdesc:a4a1b8dac4b2706d89195cbe510790bb0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets ordered X-axis category labels corresponding to sample indices 0..N-1.  <br /></td></tr>
+<tr class="memitem:af534754a6a2cab983f2b0a137a39e131" id="r_af534754a6a2cab983f2b0a137a39e131"><td class="memItemLeft">auto&#160;</td><td class="memItemRight"><a class="el" href="#af534754a6a2cab983f2b0a137a39e131">SetLegendItemVisible</a> (std::size_t item_idx, bool visible) noexcept -&gt; std::expected&lt; void, <a class="el" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a> &gt; override</td></tr>
+<tr class="memdesc:af534754a6a2cab983f2b0a137a39e131"><td class="mdescLeft">&#160;</td><td class="mdescRight">Toggles visibility of a legend entry (series, slice, band, trace, stage, or branch).  <br /></td></tr>
 <tr class="memitem:a557edb88bbabc5071b9eebf9b0c0d0f9" id="r_a557edb88bbabc5071b9eebf9b0c0d0f9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a557edb88bbabc5071b9eebf9b0c0d0f9">SetOptions</a> (<a class="el" href="structchartplus_1_1kernel_1_1ColumnGraphOptions.html">ColumnGraphOptions</a> options) noexcept</td></tr>
 <tr class="memdesc:a557edb88bbabc5071b9eebf9b0c0d0f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replaces active column layout and label display options.  <br /></td></tr>
 <tr class="memitem:abeb4dfa85afc111bad3c106a638a119d" id="r_abeb4dfa85afc111bad3c106a638a119d"><td class="memItemLeft">auto&#160;</td><td class="memItemRight"><a class="el" href="#abeb4dfa85afc111bad3c106a638a119d">SetSeriesVisible</a> (std::size_t series_idx, bool visible) noexcept -&gt; std::expected&lt; void, <a class="el" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a> &gt;</td></tr>
@@ -169,6 +171,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aa8b77ee368ad76f1512aaad7310370bb pub_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the active chart configuration.  <br /></td></tr>
 <tr class="memitem:a235af60bbd7c86972c3e5afb234b4f4d pub_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_a235af60bbd7c86972c3e5afb234b4f4d"><td class="memItemLeft">auto&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a235af60bbd7c86972c3e5afb234b4f4d">GetPrimaryDataBounds</a> () const -&gt; std::expected&lt; <a class="el" href="classchartplus_1_1geometry_1_1DataBounds.html">geometry::DataBounds</a>, <a class="el" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a> &gt;</td></tr>
 <tr class="memdesc:a235af60bbd7c86972c3e5afb234b4f4d pub_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the tight primary data bounds across currently visible series.  <br /></td></tr>
+<tr class="memitem:aad77eda50d60a94ebf42df1e4a9ab262 pub_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_aad77eda50d60a94ebf42df1e4a9ab262"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#aad77eda50d60a94ebf42df1e4a9ab262">HasCartesianAxes</a> () const noexcept</td></tr>
+<tr class="memdesc:aad77eda50d60a94ebf42df1e4a9ab262 pub_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns true when this chart renders a Cartesian X/Y stage and axes.  <br /></td></tr>
 <tr class="memitem:a26747d699b44d7607f9de1545e0d9021 pub_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_a26747d699b44d7607f9de1545e0d9021"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a26747d699b44d7607f9de1545e0d9021">IsLiveSlidingMode</a> () const noexcept</td></tr>
 <tr class="memdesc:a26747d699b44d7607f9de1545e0d9021 pub_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns true when configured for live sliding-window scaling.  <br /></td></tr>
 <tr class="memitem:a4864ef00f7d4629137b71d12fcdef84b pub_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_a4864ef00f7d4629137b71d12fcdef84b"><td class="memItemLeft"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a1a353fcb8d4c2fa504f8c88756f32e39">ChartBase</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a4864ef00f7d4629137b71d12fcdef84b">operator=</a> (<a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a1a353fcb8d4c2fa504f8c88756f32e39">ChartBase</a> &amp;&amp;) noexcept=default</td></tr>
@@ -196,14 +200,16 @@ Protected Member Functions</h2></td></tr>
 <tr class="memdesc:ab588609a7af587a770d3b152174e6e51 pro_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns extra left margin in pixels needed for custom category Y-axis labels.  <br /></td></tr>
 <tr class="memitem:a52c90459ef5001190369b5471941dbd7 pro_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_a52c90459ef5001190369b5471941dbd7"><td class="memItemLeft">virtual auto&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a52c90459ef5001190369b5471941dbd7">ComputeSecondaryBounds</a> () const -&gt; std::expected&lt; <a class="el" href="classchartplus_1_1geometry_1_1DataBounds.html">geometry::DataBounds</a>, <a class="el" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a> &gt;</td></tr>
 <tr class="memdesc:a52c90459ef5001190369b5471941dbd7 pro_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Computes optional secondary Y-axis bounds (used by Mixed Column+Line charts).  <br /></td></tr>
+<tr class="memitem:a846223791b847127e7b2d7b8cd42482c pro_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_a846223791b847127e7b2d7b8cd42482c"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a846223791b847127e7b2d7b8cd42482c">ShouldRenderCartesianPlane</a> () const noexcept</td></tr>
+<tr class="memdesc:a846223791b847127e7b2d7b8cd42482c pro_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Controls whether <a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html" title="Base class orchestrating publication-grade layout, axes, 2D/3D stage, responsive typography,...">ChartBase</a> renders the Cartesian stage box, grid, and X/Y axes.  <br /></td></tr>
 <tr class="memitem:a5df17a4bfea87b4a7b89c1bdad83c691 pro_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_a5df17a4bfea87b4a7b89c1bdad83c691"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a5df17a4bfea87b4a7b89c1bdad83c691">ShouldRenderNumericYTicks</a> () const noexcept</td></tr>
 <tr class="memdesc:a5df17a4bfea87b4a7b89c1bdad83c691 pro_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Controls whether <a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html" title="Base class orchestrating publication-grade layout, axes, 2D/3D stage, responsive typography,...">ChartBase</a> emits numeric Y-axis tick labels.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_static_methods_classchartplus_1_1kernel_1_1ChartBase"><td colspan="2">Static Public Member Functions inherited from <a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html">chartplus::kernel::ChartBase</a></td></tr>
-<tr class="memitem:a1331ed5f1f361f07a38e6ad8e091ba5b pub_static_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_a1331ed5f1f361f07a38e6ad8e091ba5b"><td class="memItemLeft">static <a class="el" href="structchartplus_1_1kernel_1_1LegendLayout.html">LegendLayout</a>&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#a1331ed5f1f361f07a38e6ad8e091ba5b">ComputeLegendLayout</a> (const <a class="el" href="classchartplus_1_1geometry_1_1Viewport.html">geometry::Viewport</a> &amp;base_viewport, const <a class="el" href="structchartplus_1_1kernel_1_1ChartConfig.html">ChartConfig</a> &amp;config, const <a class="el" href="structchartplus_1_1kernel_1_1ChartTheme.html">ChartTheme</a> &amp;scaled_theme, std::span&lt; const <a class="el" href="structchartplus_1_1kernel_1_1LegendEntry.html">LegendEntry</a> &gt; entries)</td></tr>
-<tr class="memdesc:a1331ed5f1f361f07a38e6ad8e091ba5b pub_static_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Computes responsive multi-row wrapped legend geometry and reserved header height.  <br /></td></tr>
+<tr class="memitem:ad724282365d480125ec509a5e71779a5 pub_static_methods_classchartplus_1_1kernel_1_1ChartBase" id="r_ad724282365d480125ec509a5e71779a5"><td class="memItemLeft">static <a class="el" href="structchartplus_1_1kernel_1_1LegendLayout.html">LegendLayout</a>&#160;</td><td class="memItemRight"><a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#ad724282365d480125ec509a5e71779a5">ComputeLegendLayout</a> (const <a class="el" href="classchartplus_1_1geometry_1_1Viewport.html">geometry::Viewport</a> &amp;base_viewport, const <a class="el" href="structchartplus_1_1kernel_1_1ChartConfig.html">ChartConfig</a> &amp;config, const <a class="el" href="structchartplus_1_1kernel_1_1ChartTheme.html">ChartTheme</a> &amp;scaled_theme, std::span&lt; const <a class="el" href="structchartplus_1_1kernel_1_1LegendEntry.html">LegendEntry</a> &gt; entries, bool has_cartesian_axes=true)</td></tr>
+<tr class="memdesc:ad724282365d480125ec509a5e71779a5 pub_static_methods_classchartplus_1_1kernel_1_1ChartBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Computes responsive multi-row wrapped legend geometry and reserved header height.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Multi-series 2D and 3D Vertical Column chart kernel. </p>
@@ -638,6 +644,39 @@ Additional Inherited Members</h2></td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="af534754a6a2cab983f2b0a137a39e131" name="af534754a6a2cab983f2b0a137a39e131"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af534754a6a2cab983f2b0a137a39e131">&#9670;&#160;</a></span>SetLegendItemVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto chartplus::kernel::ChartColumnGraph::SetLegendItemVisible </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>item_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;) -&gt; std::expected&lt; void, <a class="el" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a> &gt;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Toggles visibility of a legend entry (series, slice, band, trace, stage, or branch). </p>
+
+<p>Reimplemented from <a class="el" href="classchartplus_1_1kernel_1_1ChartBase.html#aa574ab3d38cf1ccb1d631fb05be4b629">chartplus::kernel::ChartBase</a>.</p>
 
 </div>
 </div>

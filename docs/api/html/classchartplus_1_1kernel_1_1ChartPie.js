@@ -13,8 +13,13 @@ var classchartplus_1_1kernel_1_1ChartPie =
     [ "operator=", "classchartplus_1_1kernel_1_1ChartPie.html#ae0fde459e03e2eeb694e57230dbe7d64", null ],
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartPie.html#ac2a7757713fdfc0ca7ce35b5bc863780", null ],
     [ "SetCenterLabels", "classchartplus_1_1kernel_1_1ChartPie.html#a37e665ea24e46454ef5d31e55a68ec65", null ],
+    [ "SetConfig", "classchartplus_1_1kernel_1_1ChartPie.html#a44e083756d0ca40f3cd40dc563a2ff82", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartPie.html#a17a6f4efe614cd1d4ca681c27954de40", null ],
     [ "SetOptions", "classchartplus_1_1kernel_1_1ChartPie.html#a9f4a17b18f72a7c1357b11df5b474910", null ],
     [ "SetSlices", "classchartplus_1_1kernel_1_1ChartPie.html#a1e68b063c5217499f9be7dc4249d3543", null ],
     [ "SetSliceVisible", "classchartplus_1_1kernel_1_1ChartPie.html#acf33ade42ec1f4466ea4d3839052dade", null ],
+    [ "ShouldRenderCartesianPlane", "classchartplus_1_1kernel_1_1ChartPie.html#a165664c3ae9752a927241d71c704f186", null ],
+    [ "ShouldRenderNumericXTicks", "classchartplus_1_1kernel_1_1ChartPie.html#a8789f8aa0905ff204d8f58a3586a2d05", null ],
+    [ "ShouldRenderNumericYTicks", "classchartplus_1_1kernel_1_1ChartPie.html#ae660ff4986e7367ab01a0b18406ff7c4", null ],
     [ "SliceCount", "classchartplus_1_1kernel_1_1ChartPie.html#a05fba7a953a98698b418db47daa34db0", null ]
 ];

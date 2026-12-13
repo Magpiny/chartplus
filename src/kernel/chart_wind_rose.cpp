@@ -11,6 +11,8 @@
 
 #include "chartplus/kernel/chart_wind_rose.hpp"
 
+#include "chartplus/kernel/axis_scale.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -57,21 +59,33 @@ constexpr std::array<std::string_view, 8U> COMPASS_8_LABELS{
     "NW",
 };
 
-[[nodiscard]] std::string resolve_sector_label(std::size_t sector_idx,
-                                               std::size_t sector_count,
-                                               const std::vector<std::string> &custom_labels) {
+[[nodiscard]] std::string_view resolve_sector_label(std::size_t sector_idx,
+                                                    std::size_t sector_count,
+                                                    const std::vector<std::string> &custom_labels,
+                                                    std::span<char> scratch_buf) noexcept {
     if (custom_labels.size() == sector_count) {
         return custom_labels.at(sector_idx);
     }
-    if (sector_count == 16U) {
-        return std::string{COMPASS_16_LABELS.at(sector_idx)};
+    if ((sector_count % 16U) == 0U) {
+        const std::size_t STEP_16 = sector_count / 16U;
+        if ((sector_idx % STEP_16) == 0U) {
+            return COMPASS_16_LABELS.at(sector_idx / STEP_16);
+        }
     }
-    if (sector_count == 8U) {
-        return std::string{COMPASS_8_LABELS.at(sector_idx)};
+    if ((sector_count % 8U) == 0U) {
+        const std::size_t STEP_8 = sector_count / 8U;
+        if ((sector_idx % STEP_8) == 0U) {
+            return COMPASS_8_LABELS.at(sector_idx / STEP_8);
+        }
     }
     const double DEG =
         (360.0 * static_cast<double>(sector_idx)) / static_cast<double>(sector_count);
-    return std::format("{:.0f}°", DEG);
+    const bool HAS_FRAC = std::abs(DEG - std::round(DEG)) > 1e-6;
+    const auto BUF_CAP = static_cast<std::ptrdiff_t>(scratch_buf.size());
+    const auto FMT = HAS_FRAC ? std::format_to_n(scratch_buf.data(), BUF_CAP, "{:.1f}°", DEG)
+                              : std::format_to_n(scratch_buf.data(), BUF_CAP, "{:.0f}°", DEG);
+    const auto LEN = static_cast<std::size_t>(std::distance(scratch_buf.data(), FMT.out));
+    return std::string_view{scratch_buf.data(), LEN};
 }
 
 [[nodiscard]] render::ColorRgba resolve_band_color(const WindRoseBandSpec &band,
@@ -81,6 +95,46 @@ constexpr std::array<std::string_view, 8U> COMPASS_8_LABELS{
         return *band.m_custom_color;
     }
     return theme.SeriesColor(band_idx);
+}
+
+[[nodiscard]] double compute_nice_rose_ceiling(double raw_max, std::size_t ring_count) noexcept {
+    if (!std::isfinite(raw_max) || raw_max <= 1e-12 || ring_count == 0U) {
+        return 1.0;
+    }
+    const double RAW_STEP = raw_max / static_cast<double>(ring_count);
+    const double EXP_10 = std::pow(10.0, std::floor(std::log10(RAW_STEP)));
+    const double MANTISSA = RAW_STEP / EXP_10;
+    double nice_mantissa = 10.0;
+    if (MANTISSA <= (1.0 + 1e-9)) {
+        nice_mantissa = 1.0;
+    } else if (MANTISSA <= (2.0 + 1e-9)) {
+        nice_mantissa = 2.0;
+    } else if (MANTISSA <= (2.5 + 1e-9)) {
+        nice_mantissa = 2.5;
+    } else if (MANTISSA <= (5.0 + 1e-9)) {
+        nice_mantissa = 5.0;
+    }
+    return nice_mantissa * EXP_10 * static_cast<double>(ring_count);
+}
+
+[[nodiscard]] render::TextAlign select_compass_align(double cos_val) noexcept {
+    if (cos_val > 0.25) {
+        return render::TextAlign::LEFT;
+    }
+    if (cos_val < -0.25) {
+        return render::TextAlign::RIGHT;
+    }
+    return render::TextAlign::CENTER;
+}
+
+[[nodiscard]] render::TextBaseline select_compass_baseline(double sin_val) noexcept {
+    if (sin_val > 0.35) {
+        return render::TextBaseline::TOP;
+    }
+    if (sin_val < -0.35) {
+        return render::TextBaseline::BOTTOM;
+    }
+    return render::TextBaseline::MIDDLE;
 }
 
 }  // namespace
@@ -182,7 +236,7 @@ auto ChartWindRose::ComputePrimaryBounds() const
                             std::isfinite(*m_options.m_max_radius_override) &&
                             (*m_options.m_max_radius_override > 0.0))
                                ? *m_options.m_max_radius_override
-                               : std::max(max_stack, 1.0);
+                               : compute_nice_rose_ceiling(max_stack, m_options.m_ring_count);
     return geometry::DataBounds::Create(-MAX_RAD, MAX_RAD, -MAX_RAD, MAX_RAD)
         .transform_error([](geometry::GeometryError) { return ChartError::GEOMETRY_FAILURE; });
 }
@@ -194,30 +248,15 @@ auto ChartWindRose::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
     }
 
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
-
-    // Paint clean canvas backdrop over Cartesian axis lines for radial layout
-    const render::FillStyle CANVAS_FILL{
-        .m_color = ctx.m_theme.m_background_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-    const render::StrokeStyle NO_STROKE{
-        .m_color = render::ColorRgba::TRANSPARENT,
-        .m_width = 0.0,
-        .m_dash = render::LineDashStyle::SOLID,
-    };
-    if (!frame.PushRect(PLOT_RECT, CANVAS_FILL, NO_STROKE)) {
-        return std::unexpected(ChartError::RENDER_FAILURE);
-    }
     const double CENTER_X = PLOT_RECT.m_left + (PLOT_RECT.m_width * 0.5);
     const double CENTER_Y = PLOT_RECT.m_top + (PLOT_RECT.m_height * 0.5);
-    const double LABEL_PAD = m_options.m_show_compass_labels ? 28.0 : 12.0;
+    const double LABEL_PAD = m_options.m_show_compass_labels ? 34.0 : 12.0;
     const double OUTER_R =
         std::max(24.0, (std::min(PLOT_RECT.m_width, PLOT_RECT.m_height) * 0.5) - LABEL_PAD);
     const double CALM_R = OUTER_R * m_options.m_calm_radius_ratio;
     const double USABLE_R = std::max(1.0, OUTER_R - CALM_R);
 
-    // Compute per-sector stacked totals to find peak radius
-    std::vector<double> sector_totals(m_options.m_sector_count, 0.0);
+    // Compute per-sector stacked totals without heap allocation to find peak radius
     double max_stack = 0.0;
     bool any_visible = false;
     for (std::size_t sec = 0U; sec < m_options.m_sector_count; ++sec) {
@@ -229,7 +268,6 @@ auto ChartWindRose::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
             any_visible = true;
             total += band.m_sector_values.at(sec);
         }
-        sector_totals.at(sec) = total;
         max_stack = std::max(max_stack, total);
     }
     if (!any_visible) {
@@ -239,7 +277,7 @@ auto ChartWindRose::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
                               std::isfinite(*m_options.m_max_radius_override) &&
                               (*m_options.m_max_radius_override > 0.0))
                                  ? *m_options.m_max_radius_override
-                                 : std::max(max_stack, 1e-6);
+                                 : compute_nice_rose_ceiling(max_stack, m_options.m_ring_count);
 
     const geometry::ScreenPoint CENTER_PT{.m_x_coord = CENTER_X, .m_y_coord = CENTER_Y};
     const render::FillStyle NO_FILL{
@@ -276,12 +314,13 @@ auto ChartWindRose::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
         }
     }
 
-    // 2. Radial compass spokes & direction labels
+    // 2. Radial compass spokes & direction labels (stride-aligned to actual sector centers)
     const double SECTOR_STEP_DEG = 360.0 / static_cast<double>(m_options.m_sector_count);
-    const std::size_t SPOKE_COUNT = std::min<std::size_t>(m_options.m_sector_count, 16U);
-    for (std::size_t idx = 0U; idx < SPOKE_COUNT; ++idx) {
-        const double ANGLE_DEG = m_options.m_start_angle_deg + (360.0 * static_cast<double>(idx) /
-                                                                static_cast<double>(SPOKE_COUNT));
+    const std::size_t SPOKE_STRIDE = (m_options.m_sector_count + 15U) / 16U;
+    std::array<char, 32> compass_buf{};
+    for (std::size_t sec_idx = 0U; sec_idx < m_options.m_sector_count; sec_idx += SPOKE_STRIDE) {
+        const double ANGLE_DEG =
+            m_options.m_start_angle_deg + (static_cast<double>(sec_idx) * SECTOR_STEP_DEG);
         const double ANGLE_RAD = ANGLE_DEG * DEG_TO_RAD;
         const double COS_A = std::cos(ANGLE_RAD);
         const double SIN_A = std::sin(ANGLE_RAD);
@@ -299,9 +338,11 @@ auto ChartWindRose::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
         }
 
         if (m_options.m_show_compass_labels) {
-            const double LABEL_R = OUTER_R + 14.0;
-            const std::string LABEL =
-                resolve_sector_label(idx, SPOKE_COUNT, m_options.m_sector_labels);
+            const double LABEL_R = OUTER_R + 8.0;
+            const std::string_view LABEL = resolve_sector_label(sec_idx,
+                                                                m_options.m_sector_count,
+                                                                m_options.m_sector_labels,
+                                                                std::span<char>{compass_buf});
             if (!frame.PushText(
                     geometry::ScreenPoint{
                         .m_x_coord = CENTER_X + (LABEL_R * COS_A),
@@ -310,8 +351,8 @@ auto ChartWindRose::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
                     LABEL,
                     ctx.m_theme.m_axis_label_font_pt,
                     ctx.m_theme.m_axis_label_color,
-                    render::TextAlign::CENTER,
-                    render::TextBaseline::MIDDLE)) {
+                    select_compass_align(COS_A),
+                    select_compass_baseline(SIN_A))) {
                 return std::unexpected(ChartError::RENDER_FAILURE);
             }
         }
@@ -371,27 +412,34 @@ auto ChartWindRose::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
         }
     }
 
-    // 4. Ring value labels along the NNE radial line (clean & legible over petals)
+    // 4. Ring value labels along the inter-petal bisector between sector 0 and sector 1
+    //    so labels sit in the clean dark corridor between petals and clear of rim compass labels
     if (m_options.m_show_ring_labels) {
-        const double RING_LABEL_ANGLE = (m_options.m_start_angle_deg + 22.5) * DEG_TO_RAD;
+        const double RING_LABEL_ANGLE =
+            (m_options.m_start_angle_deg + (0.5 * SECTOR_STEP_DEG)) * DEG_TO_RAD;
         const double COS_L = std::cos(RING_LABEL_ANGLE);
         const double SIN_L = std::sin(RING_LABEL_ANGLE);
+        const double RING_STEP = MAX_VALUE / static_cast<double>(m_options.m_ring_count);
+        std::array<char, 32> label_buf{};
         for (std::size_t ring = 1U; ring <= m_options.m_ring_count; ++ring) {
             const double FRAC =
                 static_cast<double>(ring) / static_cast<double>(m_options.m_ring_count);
             const double RING_R = CALM_R + (USABLE_R * FRAC);
+            const double LABEL_R =
+                (ring == m_options.m_ring_count) ? std::max(CALM_R + 4.0, RING_R - 8.0) : RING_R;
             const double RING_VAL = MAX_VALUE * FRAC;
-            const std::string LABEL = std::format("{:.1f}", RING_VAL);
+            const std::string_view LABEL =
+                AxisScale::FormatTickValueTo(std::span<char>{label_buf}, RING_VAL, RING_STEP);
             if (!frame.PushText(
                     geometry::ScreenPoint{
-                        .m_x_coord = CENTER_X + (RING_R * COS_L),
-                        .m_y_coord = CENTER_Y + (RING_R * SIN_L),
+                        .m_x_coord = CENTER_X + (LABEL_R * COS_L) + 2.0,
+                        .m_y_coord = CENTER_Y + (LABEL_R * SIN_L) - 2.0,
                     },
                     LABEL,
                     std::max(7.5, ctx.m_theme.m_axis_label_font_pt - 1.0),
                     ctx.m_theme.m_axis_label_color,
                     render::TextAlign::LEFT,
-                    render::TextBaseline::MIDDLE)) {
+                    render::TextBaseline::BOTTOM)) {
                 return std::unexpected(ChartError::RENDER_FAILURE);
             }
         }

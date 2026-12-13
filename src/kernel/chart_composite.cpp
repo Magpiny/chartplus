@@ -62,6 +62,30 @@ void ChartComposite::ClearLayers() noexcept {
     m_legend_entries.clear();
 }
 
+auto ChartComposite::SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+    -> std::expected<void, ChartError> {
+    std::size_t offset = 0U;
+    for (CompositeLayer &layer : m_layers) {
+        if (layer.m_chart == nullptr) {
+            continue;
+        }
+        const std::size_t COUNT = layer.m_chart->GetLegendEntries().size();
+        if (item_idx < (offset + COUNT)) {
+            if (!layer.m_visible && visible) {
+                layer.m_visible = true;
+            }
+            const auto RES = layer.m_chart->SetLegendItemVisible(item_idx - offset, visible);
+            if (!RES) {
+                return std::unexpected{RES.error()};
+            }
+            RebuildLegendEntries();
+            return {};
+        }
+        offset += COUNT;
+    }
+    return std::unexpected{ChartError::INVALID_CONFIG};
+}
+
 auto ChartComposite::ComputePrimaryBounds() const
     -> std::expected<geometry::DataBounds, ChartError> {
     std::optional<geometry::DataBounds> merged;
@@ -138,6 +162,20 @@ std::size_t ChartComposite::ActiveSampleCount() const noexcept {
         }
     }
     return max_samples;
+}
+
+bool ChartComposite::ShouldRenderCartesianPlane() const noexcept {
+    bool any_visible = false;
+    for (const CompositeLayer &layer : m_layers) {
+        if (!layer.m_visible || (layer.m_chart == nullptr)) {
+            continue;
+        }
+        any_visible = true;
+        if (layer.m_chart->HasCartesianAxes()) {
+            return true;
+        }
+    }
+    return !any_visible;
 }
 
 bool ChartComposite::ShouldRenderNumericXTicks() const noexcept {

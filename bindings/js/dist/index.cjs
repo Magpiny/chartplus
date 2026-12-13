@@ -1733,6 +1733,23 @@ var ChartBase = class {
       return this.runtime.exports.HEAPU32[outPtr >> 2];
     });
   }
+  hasCartesianAxes() {
+    return this.runtime.withScratch((arena) => {
+      const outPtr = arena.alloc(4, 4);
+      const status = this.runtime.exports._CpChartHasCartesianAxes(this.rawHandle, outPtr);
+      this.runtime.checkStatus(status, "CpChartHasCartesianAxes");
+      return this.runtime.exports.HEAPU8[outPtr] !== 0;
+    });
+  }
+  setLegendItemVisible(itemIdx, visible) {
+    const status = this.runtime.exports._CpChartSetLegendItemVisible(
+      this.rawHandle,
+      itemIdx,
+      visible ? 1 : 0
+    );
+    this.runtime.checkStatus(status, "CpChartSetLegendItemVisible");
+    return this;
+  }
   setConfig(config) {
     this.runtime.withScratch((arena) => {
       const cfgPtr = this.runtime.writeChartConfig(arena, config);
@@ -1935,6 +1952,7 @@ var ChartBase = class {
         renderNow();
       }
     };
+    let hoverActive = false;
     const onPointerMove = (evt) => {
       if (!enableHover || disposed || this.handle === 0) {
         return;
@@ -1945,6 +1963,15 @@ var ChartBase = class {
         y: evt.clientY - rect.top
       };
       const readoutText = options.formatHoverReadout?.(cursor);
+      if (!this.hasCartesianAxes() && readoutText === void 0) {
+        if (hoverActive) {
+          hoverActive = false;
+          this.clearHoverOverlay();
+          scheduleRender();
+        }
+        return;
+      }
+      hoverActive = true;
       this.setHoverOverlay({
         active: true,
         cursorPos: cursor,
@@ -1956,11 +1983,15 @@ var ChartBase = class {
       if (!enableHover || disposed || this.handle === 0) {
         return;
       }
+      if (!hoverActive && !this.hasCartesianAxes()) {
+        return;
+      }
+      hoverActive = false;
       this.clearHoverOverlay();
       scheduleRender();
     };
     const onClick = (evt) => {
-      if (!enableLegendToggle || !options.onLegendClick || disposed || this.handle === 0) {
+      if (!enableLegendToggle || disposed || this.handle === 0) {
         return;
       }
       const rect = canvas.getBoundingClientRect();
@@ -1970,7 +2001,19 @@ var ChartBase = class {
       for (const item of items) {
         const hr = item.hitRect;
         if (px >= hr.left && px <= hr.left + hr.width && py >= hr.top && py <= hr.top + hr.height) {
-          options.onLegendClick(item.seriesIdx, !item.visible);
+          const nextVisible = !item.visible;
+          if (options.onLegendClick) {
+            options.onLegendClick(item.seriesIdx, nextVisible);
+          } else {
+            const st = this.runtime.exports._CpChartSetLegendItemVisible(
+              this.rawHandle,
+              item.seriesIdx,
+              nextVisible ? 1 : 0
+            );
+            if (st !== 0 /* OK */ && st !== 2 /* INVALID_ARGUMENT */) {
+              this.runtime.checkStatus(st, "CpChartSetLegendItemVisible");
+            }
+          }
           scheduleRender();
           break;
         }
@@ -2001,7 +2044,7 @@ var ChartBase = class {
       canvas.addEventListener("pointermove", onPointerMove, { passive: true });
       canvas.addEventListener("pointerleave", onPointerLeave, { passive: true });
     }
-    if (enableLegendToggle && options.onLegendClick) {
+    if (enableLegendToggle) {
       canvas.addEventListener("click", onClick);
     }
     renderNow();
@@ -3624,6 +3667,9 @@ var RadarChart = class extends ChartBase {
       return this.runtime.exports.HEAPU32[outIdxPtr >> 2];
     });
   }
+  setSeriesVisible(seriesIdx, visible) {
+    return this.setLegendItemVisible(seriesIdx, visible);
+  }
 };
 var GanttChart = class extends ChartBase {
   constructor(runtime, config, showProgressFill = true) {
@@ -3732,6 +3778,9 @@ var PolarChart = class extends ChartBase {
       return this.runtime.exports.HEAPU32[outIdxPtr >> 2];
     });
   }
+  setSeriesVisible(seriesIdx, visible) {
+    return this.setLegendItemVisible(seriesIdx, visible);
+  }
 };
 var SmithChart = class extends ChartBase {
   constructor(runtime, config) {
@@ -3773,6 +3822,9 @@ var SmithChart = class extends ChartBase {
       return this.runtime.exports.HEAPU32[outIdxPtr >> 2];
     });
   }
+  setTraceVisible(traceIdx, visible) {
+    return this.setLegendItemVisible(traceIdx, visible);
+  }
 };
 var FunnelChart = class extends ChartBase {
   constructor(runtime, config, stepped = false) {
@@ -3799,6 +3851,9 @@ var FunnelChart = class extends ChartBase {
       this.runtime.checkStatus(status, "CpWasmFunnelAddStage");
     });
     return this;
+  }
+  setStageVisible(stageIdx, visible) {
+    return this.setLegendItemVisible(stageIdx, visible);
   }
 };
 var CompositeChart = class extends ChartBase {
@@ -3876,6 +3931,9 @@ var WindRoseChart = class extends ChartBase {
       return this.runtime.exports.HEAPU32[outIdxPtr >> 2];
     });
   }
+  setBandVisible(bandIdx, visible) {
+    return this.setLegendItemVisible(bandIdx, visible);
+  }
 };
 var SunburstChart = class extends ChartBase {
   constructor(runtime, config, innerRadiusRatio = 0.22, showLabels = true) {
@@ -3913,6 +3971,18 @@ var SunburstChart = class extends ChartBase {
       this.runtime.checkStatus(status, "CpWasmSunburstAddNode");
       return this.runtime.exports.HEAPU32[outIdxPtr >> 2];
     });
+  }
+  setNodeVisible(nodeIdx, visible) {
+    const status = this.runtime.exports._CpChartSunburstSetNodeVisible(
+      this.rawHandle,
+      nodeIdx,
+      visible ? 1 : 0
+    );
+    this.runtime.checkStatus(status, "CpChartSunburstSetNodeVisible");
+    return this;
+  }
+  setBranchVisible(branchIdx, visible) {
+    return this.setLegendItemVisible(branchIdx, visible);
   }
 };
 // Annotate the CommonJS export names for ESM import in node:

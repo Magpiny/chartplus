@@ -322,20 +322,22 @@ interface LiveStreamConfig {
     readonly minLabelFontPt?: number;
     readonly pageAdvanceRatio?: number;
 }
-interface ChartConfig {
+interface RadialChartConfig {
     readonly title?: string;
     readonly subtitle?: string;
+    readonly showGrid?: boolean;
+    readonly showLegend?: boolean;
+    readonly themePreset?: CpThemePreset;
+    readonly projection3d?: Extrusion3DConfig;
+}
+interface ChartConfig extends RadialChartConfig {
     readonly xAxisTitle?: string;
     readonly yAxisTitle?: string;
     readonly secondaryYAxisTitle?: string;
     readonly hasSecondaryYAxis?: boolean;
-    readonly showGrid?: boolean;
-    readonly showLegend?: boolean;
     readonly highlightZeroOrigin?: boolean;
     readonly scaleMode?: CpChartScaleMode;
     readonly liveStreamConfig?: LiveStreamConfig;
-    readonly themePreset?: CpThemePreset;
-    readonly projection3d?: Extrusion3DConfig;
     readonly xAxisConfig?: AxisScaleConfig;
     readonly yAxisConfig?: AxisScaleConfig;
     readonly secondaryYAxisConfig?: AxisScaleConfig;
@@ -535,6 +537,8 @@ interface ChartplusWasmExports {
     _CpFrameListGetFrameIndex(frameList: number): bigint | number;
     _CpChartDestroy(chart: number): void;
     _CpChartGetType(chart: number, outTypePtr: number): number;
+    _CpChartHasCartesianAxes(chart: number, outHasAxesPtr: number): number;
+    _CpChartSetLegendItemVisible(chart: number, itemIdx: number, visible: number): number;
     _CpChartSetConfig(chart: number, configPtr: number): number;
     _CpChartSetHoverOverlay(chart: number, overlayPtr: number): number;
     _CpChartClearHoverOverlay(chart: number): number;
@@ -644,6 +648,7 @@ interface ChartplusWasmExports {
     _CpWasmWindRoseAddBand(chart: number, namePtr: number, sectorValuesPtr: number, count: number, hasColor: number, packedRgba: number, outBandIdxPtr: number): number;
     _CpChartSunburstCreate(configPtr: number, innerRadiusRatio: number, showLabels: number, outChartPtr: number): number;
     _CpWasmSunburstAddNode(chart: number, nodeIdPtr: number, parentIdPtr: number, labelPtr: number, value: number, hasColor: number, packedRgba: number, outNodeIdxPtr: number): number;
+    _CpChartSunburstSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
     _CpWasmGetAbiVersion(outVersionPtr: number): void;
     _CpWasmDefaultMargins(outMarginsPtr: number): void;
     _CpWasmMakeViewport(w: number, h: number, outViewportPtr: number): void;
@@ -1028,7 +1033,9 @@ declare abstract class ChartBase {
     protected constructor(runtime: ChartplusRuntime, handle: number);
     get rawHandle(): number;
     getType(): CpChartType;
-    setConfig(config: ChartConfig): this;
+    hasCartesianAxes(): boolean;
+    setLegendItemVisible(itemIdx: number, visible: boolean): this;
+    setConfig(config: ChartConfig | RadialChartConfig): this;
     setHoverOverlay(overlay: HoverOverlay): this;
     clearHoverOverlay(): this;
     getPrimaryDataBounds(): DataBounds | null;
@@ -1093,7 +1100,7 @@ declare class CandlestickChart extends ChartBase {
     updateLastSample(sample: OhlcSample): this;
 }
 declare class PieChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: PieChartOptions);
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, options?: PieChartOptions);
     setOptions(options: PieChartOptions): this;
     addSlice(slice: PieSliceSpec): number;
     setSlices(slices: readonly PieSliceSpec[]): this;
@@ -1238,12 +1245,13 @@ declare class HorizonChart extends ChartBase {
     addSeries(name: string, points: Point2DInput): number;
 }
 declare class RadarChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, circleGrid?: boolean, ringCount?: number);
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, circleGrid?: boolean, ringCount?: number);
     setAxes(axes: readonly RadarAxisSpec[]): this;
     addSeries(name: string, values: readonly number[] | Float64Array, options?: {
         readonly fillArea?: boolean;
         readonly color?: ColorRgba;
     }): number;
+    setSeriesVisible(seriesIdx: number, visible: boolean): this;
 }
 declare class GanttChart extends ChartBase {
     constructor(runtime: ChartplusRuntime, config?: ChartConfig, showProgressFill?: boolean);
@@ -1254,24 +1262,27 @@ declare class WaterfallChart extends ChartBase {
     addStep(step: WaterfallStepSpec): this;
 }
 declare class PolarChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, useRadians?: boolean, clockwise?: boolean);
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, useRadians?: boolean, clockwise?: boolean);
     addSeries(name: string, points: readonly PolarPoint[], options?: {
         readonly closeLoop?: boolean;
         readonly fillArea?: boolean;
         readonly color?: ColorRgba;
     }): number;
+    setSeriesVisible(seriesIdx: number, visible: boolean): this;
 }
 declare class SmithChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig);
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig);
     addTrace(name: string, points: readonly SmithPoint[], options?: {
         readonly inputMode?: CpSmithInputMode;
         readonly showMarkers?: boolean;
         readonly color?: ColorRgba;
     }): number;
+    setTraceVisible(traceIdx: number, visible: boolean): this;
 }
 declare class FunnelChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, stepped?: boolean);
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, stepped?: boolean);
     addStage(stage: FunnelStageSpec): this;
+    setStageVisible(stageIdx: number, visible: boolean): this;
 }
 declare class CompositeChart extends ChartBase {
     constructor(runtime: ChartplusRuntime, config?: ChartConfig);
@@ -1280,12 +1291,15 @@ declare class CompositeChart extends ChartBase {
     clearLayers(): this;
 }
 declare class WindRoseChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, sectorCount?: number, calmRadiusRatio?: number);
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, sectorCount?: number, calmRadiusRatio?: number);
     addBand(name: string, sectorValues: readonly number[] | Float64Array, color?: ColorRgba): number;
+    setBandVisible(bandIdx: number, visible: boolean): this;
 }
 declare class SunburstChart extends ChartBase {
-    constructor(runtime: ChartplusRuntime, config?: ChartConfig, innerRadiusRatio?: number, showLabels?: boolean);
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, innerRadiusRatio?: number, showLabels?: boolean);
     addNode(node: SunburstNodeSpec): number;
+    setNodeVisible(nodeIdx: number, visible: boolean): this;
+    setBranchVisible(branchIdx: number, visible: boolean): this;
 }
 
-export { type AbiVersion, type AxisScaleConfig, BarChart, type BarColumnOptions, BoxWhiskerChart, BubbleChart, type BubblePoint, CandlestickChart, type CandlestickOptions, type Canvas2DContext, Canvas2DRenderer, type CategoricalSeriesSpec, ChartBase, type ChartConfig, ChartplusError, ChartplusRuntime, type ChartplusWasmExports, type ColorRgba, ColumnChart, ComboChart, type ComboLineSeriesSpec, CompositeChart, ContourChart, CpCandleStyle, CpCategoricalStackMode, CpChartScaleMode, CpChartType, CpCompositeYAxis, CpContourRenderMode, CpDecimationAlgorithm, CpDeflateLevel, CpDrawCommandType, CpExportFormat, CpFillMode, CpHeatmapPalette, CpHistogramBinRule, CpHistogramNormalization, CpLineDashStyle, CpLineSeriesMode, CpLiveWindowMode, CpOverflowPolicy, CpPdfOrientation, CpPdfPageSize, CpRenderDimension, CpScaleType, CpSmithInputMode, CpStatus, CpSvgTextMode, CpTextAlign, CpTextBaseline, CpThemePreset, CpWaterfallStepKind, type DataBounds, type DataPoint2D, ErrorBarChart, type ErrorBarPoint, type ExportOptions, type Extrusion3DConfig, FontFace, type FrameBufferView, FrameList, FunnelChart, type FunnelStageSpec, GanttChart, type GanttTaskSpec, HeatmapChart, type HeatmapOptions, HeikinAshiChart, type HistogramBin, HistogramChart, type HistogramOptions, HorizonChart, type HoverOverlay, type InteractiveCanvasHandle, type InteractiveCanvasOptions, KagiChart, LayoutIdx, type LegendItemInfo, LineChart, type LineHitResult, type LineSeriesSpec, type LiveStreamConfig, LiveTelemetryChart, type Margins, type OhlcSample, type OhlcVolumeSample, PdfDocument, PieChart, type PieChartOptions, type PieSliceSpec, type Point2DInput, PolarChart, type PolarPoint, type RadarAxisSpec, RadarChart, type RectBounds, type RenderableCanvas, RenkoChart, RingBuffer, type SafeViewport, ScatterChart, type ScatterSeriesSpec, ScratchArena, type ScreenPoint, type SeriesSummaryStats, SmithChart, type SmithPoint, SpscTelemetryQueue, SunburstChart, type SunburstNodeSpec, RingBuffer as TelemetryRingBuffer, type Viewport, ViolinChart, VolumeProfileChart, type WasmModuleFactory, WaterfallChart, type WaterfallStepSpec, WindRoseChart, computeSeriesStats, copyChartToClipboard, decimateLttb, decimateMinMax, downloadPdf, downloadPng, downloadSvg, exportFrameToPdf, exportFrameToPng, exportFrameToSvg, hexToRgba, initChartplus, packRgba, resolveSafeViewport, rgba };
+export { type AbiVersion, type AxisScaleConfig, BarChart, type BarColumnOptions, BoxWhiskerChart, BubbleChart, type BubblePoint, CandlestickChart, type CandlestickOptions, type Canvas2DContext, Canvas2DRenderer, type CategoricalSeriesSpec, ChartBase, type ChartConfig, ChartplusError, ChartplusRuntime, type ChartplusWasmExports, type ColorRgba, ColumnChart, ComboChart, type ComboLineSeriesSpec, CompositeChart, ContourChart, CpCandleStyle, CpCategoricalStackMode, CpChartScaleMode, CpChartType, CpCompositeYAxis, CpContourRenderMode, CpDecimationAlgorithm, CpDeflateLevel, CpDrawCommandType, CpExportFormat, CpFillMode, CpHeatmapPalette, CpHistogramBinRule, CpHistogramNormalization, CpLineDashStyle, CpLineSeriesMode, CpLiveWindowMode, CpOverflowPolicy, CpPdfOrientation, CpPdfPageSize, CpRenderDimension, CpScaleType, CpSmithInputMode, CpStatus, CpSvgTextMode, CpTextAlign, CpTextBaseline, CpThemePreset, CpWaterfallStepKind, type DataBounds, type DataPoint2D, ErrorBarChart, type ErrorBarPoint, type ExportOptions, type Extrusion3DConfig, FontFace, type FrameBufferView, FrameList, FunnelChart, type FunnelStageSpec, GanttChart, type GanttTaskSpec, HeatmapChart, type HeatmapOptions, HeikinAshiChart, type HistogramBin, HistogramChart, type HistogramOptions, HorizonChart, type HoverOverlay, type InteractiveCanvasHandle, type InteractiveCanvasOptions, KagiChart, LayoutIdx, type LegendItemInfo, LineChart, type LineHitResult, type LineSeriesSpec, type LiveStreamConfig, LiveTelemetryChart, type Margins, type OhlcSample, type OhlcVolumeSample, PdfDocument, PieChart, type PieChartOptions, type PieSliceSpec, type Point2DInput, PolarChart, type PolarPoint, type RadarAxisSpec, RadarChart, type RadialChartConfig, type RectBounds, type RenderableCanvas, RenkoChart, RingBuffer, type SafeViewport, ScatterChart, type ScatterSeriesSpec, ScratchArena, type ScreenPoint, type SeriesSummaryStats, SmithChart, type SmithPoint, SpscTelemetryQueue, SunburstChart, type SunburstNodeSpec, RingBuffer as TelemetryRingBuffer, type Viewport, ViolinChart, VolumeProfileChart, type WasmModuleFactory, WaterfallChart, type WaterfallStepSpec, WindRoseChart, computeSeriesStats, copyChartToClipboard, decimateLttb, decimateMinMax, downloadPdf, downloadPng, downloadSvg, exportFrameToPdf, exportFrameToPng, exportFrameToSvg, hexToRgba, initChartplus, packRgba, resolveSafeViewport, rgba };

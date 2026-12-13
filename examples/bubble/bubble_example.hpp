@@ -41,12 +41,22 @@ private:
     void OnCopyClipboard(wxCommandEvent &evt);
     void OnPrintChart(wxCommandEvent &evt);
 
-    kernel::ThemePreset m_theme_preset{kernel::ThemePreset::MIDNIGHT_PRO};
-    kernel::RenderDimension m_dimension{kernel::RenderDimension::DIM_2D};
+    kernel::ThemePreset m_theme_preset{
+        kernel::ThemePreset::MIDNIGHT_PRO,
+    };
+    kernel::RenderDimension m_dimension{
+        kernel::RenderDimension::DIM_2D,
+    };
     std::shared_ptr<kernel::ChartBubble> m_chart;
-    ui::wx::wxChartPlusCtrl *m_chart_ctrl{nullptr};
-    wxChoice *m_theme_choice{nullptr};
-    wxToggleButton *m_dim_toggle{nullptr};
+    ui::wx::wxChartPlusCtrl *m_chart_ctrl{
+        nullptr,
+    };
+    wxChoice *m_theme_choice{
+        nullptr,
+    };
+    wxToggleButton *m_dim_toggle{
+        nullptr,
+    };
 };
 
 }  // namespace chartplus::examples

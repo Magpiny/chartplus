@@ -25,6 +25,7 @@ var classwxChartPlusCtrl =
     [ "GetUiRenderMode", "classwxChartPlusCtrl.html#a20078cbfa60ae9251dfad873e90e9608", null ],
     [ "IsAutoSystemThemeEnabled", "classwxChartPlusCtrl.html#ae3b977719df49aeb5d4529352a87ba7d", null ],
     [ "IsCartesianInteractionEnabled", "classwxChartPlusCtrl.html#ad93f80407efe6e23c5a366f5a852591f", null ],
+    [ "IsHoverOverlayActive", "classwxChartPlusCtrl.html#a0b341c4d04ba0ebdda98398d8a71d4dd", null ],
     [ "IsLiveFollowPaused", "classwxChartPlusCtrl.html#a3d82e5095cc3ab4f2baef078890aa1c1", null ],
     [ "operator=", "classwxChartPlusCtrl.html#a0ddcb86ff3e2b2d1570da63ebbb580d1", null ],
     [ "operator=", "classwxChartPlusCtrl.html#a395dbe8a6ee082f298677450a47b8773", null ],

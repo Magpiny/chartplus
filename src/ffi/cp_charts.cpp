@@ -803,6 +803,31 @@ CpStatus CpChartSetHoverOverlay(CpChartHandle chart, const CpHoverOverlay *overl
     });
 }
 
+CpStatus CpChartHasCartesianAxes(CpChartHandle chart, bool *out_has_axes) {
+    return chartplus::ffi_internal::guard_ffi_call([&]() -> CpStatus {
+        if (chart == nullptr || chart->m_chart == nullptr || out_has_axes == nullptr) {
+            return chartplus::ffi_internal::record_error(
+                CP_STATUS_NULL_POINTER, "chart and out_has_axes must not be NULL.");
+        }
+        *out_has_axes = chart->m_chart->HasCartesianAxes();
+        return CP_STATUS_OK;
+    });
+}
+
+CpStatus CpChartSetLegendItemVisible(CpChartHandle chart, size_t item_idx, bool visible) {
+    return chartplus::ffi_internal::guard_ffi_call([&]() -> CpStatus {
+        if (chart == nullptr || chart->m_chart == nullptr) {
+            return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
+                                                         "chart must not be NULL.");
+        }
+        const auto VIS_RES = chart->m_chart->SetLegendItemVisible(item_idx, visible);
+        if (!VIS_RES.has_value()) {
+            return chartplus::ffi_internal::map_chart_error(VIS_RES.error());
+        }
+        return CP_STATUS_OK;
+    });
+}
+
 CpStatus CpChartGetPrimaryDataBounds(CpChartHandle chart,
                                      bool *out_has_bounds,
                                      CpDataBounds *out_bounds) {
@@ -811,6 +836,11 @@ CpStatus CpChartGetPrimaryDataBounds(CpChartHandle chart,
             out_bounds == nullptr) {
             return chartplus::ffi_internal::record_error(
                 CP_STATUS_NULL_POINTER, "chart, out_has_bounds, and out_bounds must not be NULL.");
+        }
+        if (!chart->m_chart->HasCartesianAxes()) {
+            *out_has_bounds = false;
+            *out_bounds = CpDataBounds{};
+            return CP_STATUS_OK;
         }
         const auto BOUNDS = chart->m_chart->GetPrimaryDataBounds();
         if (BOUNDS.has_value()) {
@@ -873,9 +903,14 @@ CpStatus CpChartComputeLegendItems(CpChartHandle chart,
 
         const chartplus::kernel::ChartConfig &cfg = chart->m_chart->GetConfig();
         const chartplus::kernel::ChartTheme THEME =
-            chartplus::kernel::ChartTheme::FromPreset(cfg.m_theme_preset);
-        const auto LAYOUT = chartplus::kernel::ChartBase::ComputeLegendLayout(
-            VP_RES.value(), cfg, THEME, chart->m_chart->GetLegendEntries());
+            chartplus::kernel::ChartTheme::FromPreset(cfg.m_theme_preset)
+                .ScaledForViewport(VP_RES->TotalWidth(), VP_RES->TotalHeight());
+        const auto LAYOUT =
+            chartplus::kernel::ChartBase::ComputeLegendLayout(VP_RES.value(),
+                                                              cfg,
+                                                              THEME,
+                                                              chart->m_chart->GetLegendEntries(),
+                                                              chart->m_chart->HasCartesianAxes());
 
         const std::size_t TOTAL = LAYOUT.m_items.size();
         *out_count = TOTAL;

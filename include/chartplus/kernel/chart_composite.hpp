@@ -88,6 +88,9 @@ public:
         return std::span<const LegendEntry>{m_legend_entries};
     }
 
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override;
+
 protected:
     [[nodiscard]] auto ComputePrimaryBounds() const
         -> std::expected<geometry::DataBounds, ChartError> override;
@@ -97,6 +100,7 @@ protected:
 
     [[nodiscard]] std::size_t ActiveSampleCount() const noexcept override;
 
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override;
     [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override;
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override;
 

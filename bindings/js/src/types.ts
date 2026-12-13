@@ -200,20 +200,23 @@ export interface LiveStreamConfig {
     readonly pageAdvanceRatio?: number;
 }
 
-export interface ChartConfig {
+export interface RadialChartConfig {
     readonly title?: string;
     readonly subtitle?: string;
+    readonly showGrid?: boolean;
+    readonly showLegend?: boolean;
+    readonly themePreset?: CpThemePreset;
+    readonly projection3d?: Extrusion3DConfig;
+}
+
+export interface ChartConfig extends RadialChartConfig {
     readonly xAxisTitle?: string;
     readonly yAxisTitle?: string;
     readonly secondaryYAxisTitle?: string;
     readonly hasSecondaryYAxis?: boolean;
-    readonly showGrid?: boolean;
-    readonly showLegend?: boolean;
     readonly highlightZeroOrigin?: boolean;
     readonly scaleMode?: CpChartScaleMode;
     readonly liveStreamConfig?: LiveStreamConfig;
-    readonly themePreset?: CpThemePreset;
-    readonly projection3d?: Extrusion3DConfig;
     readonly xAxisConfig?: AxisScaleConfig;
     readonly yAxisConfig?: AxisScaleConfig;
     readonly secondaryYAxisConfig?: AxisScaleConfig;

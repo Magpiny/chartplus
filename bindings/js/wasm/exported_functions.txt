@@ -32,6 +32,8 @@ _CpFrameListGetFrameIndex
 _CpDefaultChartConfig
 _CpChartDestroy
 _CpChartGetType
+_CpChartHasCartesianAxes
+_CpChartSetLegendItemVisible
 _CpChartSetConfig
 _CpChartSetHoverOverlay
 _CpChartClearHoverOverlay
@@ -150,3 +152,4 @@ _CpChartWindRoseCreate
 _CpWasmWindRoseAddBand
 _CpChartSunburstCreate
 _CpWasmSunburstAddNode
+_CpChartSunburstSetNodeVisible

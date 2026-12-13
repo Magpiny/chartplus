@@ -800,6 +800,116 @@ TEST_P(WxChartCtrlAllChartsTest, RendersBitmapAndExportsSvgPdfPng) {
     ASSERT_TRUE(PNG.has_value()) << "ExportPng failed for " << NAME;
     EXPECT_GT(PNG->size(), 100U);
 
+    const bool IS_NON_CARTESIAN =
+        (NAME == "pie" || NAME == "doughnut" || NAME == "radar" || NAME == "polar" ||
+         NAME == "smith" || NAME == "funnel" || NAME == "wind_rose" || NAME == "sunburst");
+    EXPECT_EQ(ctrl->IsCartesianInteractionEnabled(), !IS_NON_CARTESIAN) << NAME;
+    if (IS_NON_CARTESIAN) {
+        EXPECT_FALSE(ctrl->GetActiveZoomBounds().has_value()) << NAME;
+        EXPECT_EQ(SVG->find(">-1.5</text>"), std::string::npos) << NAME;
+        EXPECT_EQ(SVG->find(">1.5</text>"), std::string::npos) << NAME;
+    }
+
+    frame->Destroy();
+    if (wxTheApp != nullptr) {
+        wxTheApp->ProcessPendingEvents();
+    }
+}
+
+TEST(WxChartCtrlTest, NonCartesianMotionAndClickOmitFakeCartesianAxesAndCrosshair) {
+    auto *frame = new wxFrame(nullptr,
+                              wxID_ANY,
+                              wxS("Non-Cartesian Interaction Host"),
+                              wxDefaultPosition,
+                              wxSize(640, 480));
+    auto *ctrl = new wxChartPlusCtrl(frame, wxID_ANY, wxDefaultPosition, wxSize(600, 400));
+    ctrl->SetSize(600, 400);
+    ctrl->SetChart(build_chart_by_name("wind_rose"));
+
+    EXPECT_FALSE(ctrl->IsCartesianInteractionEnabled());
+    EXPECT_FALSE(ctrl->GetActiveZoomBounds().has_value());
+
+    // Hover motion inside circular stage without a custom ReadoutFormatter must not
+    // synthesize fake "X: ... Y: ..." crosshair overlays.
+    wxMouseEvent motion_evt(wxEVT_MOTION);
+    motion_evt.SetPosition(wxPoint(300, 220));
+    ctrl->GetEventHandler()->ProcessEvent(motion_evt);
+    EXPECT_FALSE(ctrl->IsHoverOverlayActive());
+
+    // Custom ReadoutFormatter still works for radial charts, receiving (0.0, 0.0) data coords
+    // rather than bogus [-1, 1] Cartesian dummy bounds.
+    double captured_data_x = 999.0;
+    double captured_data_y = 999.0;
+    ctrl->SetReadoutFormatter(
+        [&](double data_x, double data_y, double /*norm_x*/, double /*norm_y*/) {
+            captured_data_x = data_x;
+            captured_data_y = data_y;
+            return std::string("Sector N");
+        });
+    ctrl->GetEventHandler()->ProcessEvent(motion_evt);
+    EXPECT_TRUE(ctrl->IsHoverOverlayActive());
+    EXPECT_DOUBLE_EQ(captured_data_x, 0.0);
+    EXPECT_DOUBLE_EQ(captured_data_y, 0.0);
+
+    // Click inside radial stage emits (0.0, 0.0) data coords rather than bogus [-1, 1] bounds.
+    double clicked_x = 999.0;
+    double clicked_y = 999.0;
+    bool got_click = false;
+    ctrl->Bind(wxEVT_CHARTPLUS_POINT_CLICKED, [&](wxChartPlusEvent &evt) {
+        clicked_x = evt.GetDataX();
+        clicked_y = evt.GetDataY();
+        got_click = true;
+    });
+    wxMouseEvent click_evt(wxEVT_LEFT_DOWN);
+    click_evt.SetPosition(wxPoint(300, 220));
+    ctrl->GetEventHandler()->ProcessEvent(click_evt);
+    EXPECT_TRUE(got_click);
+    EXPECT_DOUBLE_EQ(clicked_x, 0.0);
+    EXPECT_DOUBLE_EQ(clicked_y, 0.0);
+
+    // Synced hover from a Cartesian chart in a WxChartSyncGroup must NOT synthesize an "X: ..."
+    // crosshair overlay on the circular chart.
+    ctrl->SetReadoutFormatter({});
+    auto *line_ctrl = new wxChartPlusCtrl(frame, wxID_ANY, wxDefaultPosition, wxSize(600, 400));
+    line_ctrl->SetSize(600, 400);
+    line_ctrl->SetChart(build_chart_by_name("line"));
+    WxChartSyncGroup sync_group;
+    line_ctrl->SetSyncGroup(&sync_group);
+    ctrl->SetSyncGroup(&sync_group);
+
+    wxMouseEvent leave_evt(wxEVT_LEAVE_WINDOW);
+    ctrl->GetEventHandler()->ProcessEvent(leave_evt);
+    EXPECT_FALSE(ctrl->IsHoverOverlayActive());
+
+    wxMouseEvent line_motion(wxEVT_MOTION);
+    line_motion.SetPosition(wxPoint(300, 200));
+    line_ctrl->GetEventHandler()->ProcessEvent(line_motion);
+    EXPECT_TRUE(line_ctrl->IsHoverOverlayActive());
+    EXPECT_FALSE(ctrl->IsHoverOverlayActive());
+
+    // Default legend click on a circular chart automatically toggles band/slice visibility.
+    const auto VIEWPORT_RES = geometry::Viewport::Create(600.0, 400.0);
+    ASSERT_TRUE(VIEWPORT_RES.has_value());
+    const auto *rose_chart = ctrl->GetChart();
+    ASSERT_NE(rose_chart, nullptr);
+    const kernel::ChartTheme SCALED_THEME =
+        kernel::ChartTheme::FromPreset(rose_chart->GetConfig().m_theme_preset)
+            .ScaledForViewport(600.0, 400.0);
+    const kernel::LegendLayout LEGEND_LAYOUT =
+        kernel::ChartBase::ComputeLegendLayout(*VIEWPORT_RES,
+                                               rose_chart->GetConfig(),
+                                               SCALED_THEME,
+                                               rose_chart->GetLegendEntries(),
+                                               rose_chart->HasCartesianAxes());
+    ASSERT_FALSE(LEGEND_LAYOUT.m_items.empty());
+    EXPECT_TRUE(rose_chart->GetLegendEntries()[0].m_visible);
+    const geometry::RectBounds &HIT_0 = LEGEND_LAYOUT.m_items[0].m_hit_rect;
+    wxMouseEvent legend_click(wxEVT_LEFT_DOWN);
+    legend_click.SetPosition(wxPoint(static_cast<int>(HIT_0.m_left + (0.5 * HIT_0.m_width)),
+                                     static_cast<int>(HIT_0.m_top + (0.5 * HIT_0.m_height))));
+    ctrl->GetEventHandler()->ProcessEvent(legend_click);
+    EXPECT_FALSE(rose_chart->GetLegendEntries()[0].m_visible);
+
     frame->Destroy();
     if (wxTheApp != nullptr) {
         wxTheApp->ProcessPendingEvents();

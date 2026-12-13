@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.2)
 
 project(chartplus
-    VERSION 0.1.9
+    VERSION 1.9.2
     DESCRIPTION "High-performance deterministic chart library"
     LANGUAGES CXX
 )

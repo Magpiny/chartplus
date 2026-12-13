@@ -72,6 +72,8 @@ public:
     ChartRadar(ChartRadar &&) noexcept = default;
     ChartRadar &operator=(ChartRadar &&) noexcept = default;
 
+    void SetConfig(ChartConfig config) noexcept override;
+
     /// @brief Updates spider-web ring shape, count, and series fill styling.
     [[nodiscard]] auto SetOptions(RadarOptions options) -> std::expected<void, ChartError>;
 
@@ -84,20 +86,30 @@ public:
     /// @brief Adds a validated series whose value count matches @ref AxisCount.
     [[nodiscard]] auto AddSeries(RadarSeriesSpec series) -> std::expected<std::size_t, ChartError>;
 
+    /// @brief Toggles visibility of a radar series by index.
+    [[nodiscard]] auto SetSeriesVisible(std::size_t series_idx, bool visible) noexcept
+        -> std::expected<void, ChartError>;
+
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetSeriesVisible(item_idx, visible);
+    }
+
     /// @brief Removes all radar series while keeping axis definitions.
     void ClearSeries() noexcept;
 
     [[nodiscard]] std::size_t AxisCount() const noexcept { return m_axes.size(); }
     [[nodiscard]] std::size_t SeriesCount() const noexcept { return m_series.size(); }
 
-protected:
-    [[nodiscard]] auto ComputePrimaryBounds() const
-        -> std::expected<geometry::DataBounds, ChartError> override;
-
     [[nodiscard]] std::span<const LegendEntry> GetLegendEntries() const noexcept override {
         return std::span<const LegendEntry>{m_legend_entries};
     }
 
+protected:
+    [[nodiscard]] auto ComputePrimaryBounds() const
+        -> std::expected<geometry::DataBounds, ChartError> override;
+
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
 
@@ -113,6 +125,7 @@ private:
     std::vector<RadarSeriesSpec> m_series;
     std::vector<LegendEntry> m_legend_entries;
     mutable std::vector<geometry::ScreenPoint> m_ring_scratch;
+    mutable std::vector<geometry::ScreenPoint> m_unit_spokes_scratch;
 };
 
 }  // namespace chartplus::kernel

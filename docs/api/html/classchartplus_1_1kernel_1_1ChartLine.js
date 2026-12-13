@@ -18,6 +18,7 @@ var classchartplus_1_1kernel_1_1ChartLine =
     [ "ResetLiveSessionYBounds", "classchartplus_1_1kernel_1_1ChartLine.html#a65edc2a7613c23895d6b148adf57a081", null ],
     [ "SeriesCount", "classchartplus_1_1kernel_1_1ChartLine.html#a1628ef94577099c6726efccdd1169146", null ],
     [ "SetConfig", "classchartplus_1_1kernel_1_1ChartLine.html#a8eb8d58a7dd34c6b39aaeedc13440060", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartLine.html#a7fc32290c0a6239c5123dbd5b1c3098e", null ],
     [ "SetSeriesVisible", "classchartplus_1_1kernel_1_1ChartLine.html#a89dca296a6aacc3e1480886f84c39844", null ],
     [ "UpdateSeriesData", "classchartplus_1_1kernel_1_1ChartLine.html#a2cdd8192571251fde6848e9850de4b5f", null ]
 ];

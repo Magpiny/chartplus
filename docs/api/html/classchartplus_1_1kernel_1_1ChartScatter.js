@@ -12,6 +12,7 @@ var classchartplus_1_1kernel_1_1ChartScatter =
     [ "operator=", "classchartplus_1_1kernel_1_1ChartScatter.html#a2503d0e3ac67e8e280b5e1ff3e74ad90", null ],
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartScatter.html#ab0d399c16b5c400cefbf097a4e357dfa", null ],
     [ "SeriesCount", "classchartplus_1_1kernel_1_1ChartScatter.html#a555019a8d349b64894ea5e0e8bd597dc", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartScatter.html#a7a597448cdecac84c6b3ae6a2de56e17", null ],
     [ "SetSeriesVisible", "classchartplus_1_1kernel_1_1ChartScatter.html#a933fd5286a961d4e83abc9859fc1aec2", null ],
     [ "UpdateSeriesData", "classchartplus_1_1kernel_1_1ChartScatter.html#af32a77bf77b93cf343a4cdde78548749", null ]
 ];

@@ -216,6 +216,9 @@ CP_API CpStatus CP_CALL CpChartRadarAddSeries(CpChartHandle chart,
                                               bool has_custom_color,
                                               CpColorRgba custom_color,
                                               size_t *out_series_idx);
+CP_API CpStatus CP_CALL CpChartRadarSetSeriesVisible(CpChartHandle chart,
+                                                     size_t series_idx,
+                                                     bool visible);
 
 /** @brief Creates a Gantt schedule chart handle. */
 CP_API CpStatus CP_CALL CpChartGanttCreate(const CpChartConfig *config,
@@ -257,6 +260,9 @@ CP_API CpStatus CP_CALL CpChartPolarAddSeries(CpChartHandle chart,
                                               bool has_custom_color,
                                               CpColorRgba custom_color,
                                               size_t *out_series_idx);
+CP_API CpStatus CP_CALL CpChartPolarSetSeriesVisible(CpChartHandle chart,
+                                                     size_t series_idx,
+                                                     bool visible);
 
 /** @brief Creates an RF Smith chart handle. */
 CP_API CpStatus CP_CALL CpChartSmithCreate(const CpChartConfig *config, CpChartHandle *out_chart);
@@ -269,6 +275,9 @@ CP_API CpStatus CP_CALL CpChartSmithAddTrace(CpChartHandle chart,
                                              bool has_custom_color,
                                              CpColorRgba custom_color,
                                              size_t *out_trace_idx);
+CP_API CpStatus CP_CALL CpChartSmithSetTraceVisible(CpChartHandle chart,
+                                                    size_t trace_idx,
+                                                    bool visible);
 
 /** @brief Creates a Funnel chart handle (`stepped=false` for tapered). */
 CP_API CpStatus CP_CALL CpChartFunnelCreate(const CpChartConfig *config,
@@ -279,6 +288,9 @@ CP_API CpStatus CP_CALL CpChartFunnelAddStage(CpChartHandle chart,
                                               double value,
                                               bool has_custom_color,
                                               CpColorRgba custom_color);
+CP_API CpStatus CP_CALL CpChartFunnelSetStageVisible(CpChartHandle chart,
+                                                     size_t stage_idx,
+                                                     bool visible);
 
 /* ========================================================================= */
 /* 4. Multi-Layer Composite Overlay Chart                                    */
@@ -333,6 +345,9 @@ CP_API CpStatus CP_CALL CpChartWindRoseAddBand(CpChartHandle chart,
                                                bool has_custom_color,
                                                CpColorRgba custom_color,
                                                size_t *out_band_idx);
+CP_API CpStatus CP_CALL CpChartWindRoseSetBandVisible(CpChartHandle chart,
+                                                      size_t band_idx,
+                                                      bool visible);
 
 /** @brief Creates a concentric hierarchical @ref CP_CHART_SUNBURST handle. */
 CP_API CpStatus CP_CALL CpChartSunburstCreate(const CpChartConfig *config,
@@ -349,6 +364,9 @@ CP_API CpStatus CP_CALL CpChartSunburstAddNode(CpChartHandle chart,
                                                bool has_custom_color,
                                                CpColorRgba custom_color,
                                                size_t *out_node_idx);
+CP_API CpStatus CP_CALL CpChartSunburstSetNodeVisible(CpChartHandle chart,
+                                                      size_t node_idx,
+                                                      bool visible);
 
 CP_EXTERN_C_END
 

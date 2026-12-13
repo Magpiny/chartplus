@@ -130,7 +130,25 @@ CP_API CpStatus CP_CALL CpChartSetConfig(CpChartHandle chart, const CpChartConfi
 CP_API CpStatus CP_CALL CpChartSetHoverOverlay(CpChartHandle chart, const CpHoverOverlay *overlay);
 
 /**
- * @brief Queries the primary data bounds computed by a chart (if available).
+ * @brief Queries whether a chart handle uses Cartesian X and Y axes.
+ *
+ * @details Returns `false` for circular and non-Cartesian stage charts
+ * (`CP_CHART_PIE`, `CP_CHART_RADAR`, `CP_CHART_POLAR`, `CP_CHART_SMITH`,
+ * `CP_CHART_FUNNEL`, `CP_CHART_WIND_ROSE`, and `CP_CHART_SUNBURST`).
+ */
+CP_API CpStatus CP_CALL CpChartHasCartesianAxes(CpChartHandle chart, bool *out_has_axes);
+
+/**
+ * @brief Toggles visibility of a legend entry (series, slice, band, trace, stage, or branch)
+ *        by its zero-based legend index on any chart handle.
+ */
+CP_API CpStatus CP_CALL CpChartSetLegendItemVisible(CpChartHandle chart,
+                                                    size_t item_idx,
+                                                    bool visible);
+
+/**
+ * @brief Queries the primary Cartesian data bounds computed by a chart (if available).
+ *        Always sets @p out_has_bounds to `false` on non-Cartesian circular/stage charts.
  */
 CP_API CpStatus CP_CALL CpChartGetPrimaryDataBounds(CpChartHandle chart,
                                                     bool *out_has_bounds,

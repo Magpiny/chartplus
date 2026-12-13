@@ -17,11 +17,15 @@
 #include "chartplus/geometry/viewport.hpp"
 #include "chartplus/kernel/chart_candlestick.hpp"
 #include "chartplus/kernel/chart_composite.hpp"
+#include "chartplus/kernel/chart_funnel.hpp"
 #include "chartplus/kernel/chart_heatmap.hpp"
 #include "chartplus/kernel/chart_histogram.hpp"
 #include "chartplus/kernel/chart_line.hpp"
 #include "chartplus/kernel/chart_pie.hpp"
+#include "chartplus/kernel/chart_polar.hpp"
+#include "chartplus/kernel/chart_radar.hpp"
 #include "chartplus/kernel/chart_scatter.hpp"
+#include "chartplus/kernel/chart_smith.hpp"
 #include "chartplus/kernel/chart_sunburst.hpp"
 #include "chartplus/kernel/chart_wind_rose.hpp"
 #include "chartplus/kernel/live_stream_bounds.hpp"
@@ -674,6 +678,265 @@ TEST(SunburstTest, BuildsHierarchyAndRejectsMalformedTrees) {
     const auto PDF = exporter::ExportToPdf(frame);
     ASSERT_TRUE(PDF.has_value());
     EXPECT_GT(PDF->size(), 150U);
+}
+
+TEST(NonCartesianAxisOmissionTest, CircularAndStageChartsOmitCartesianAxesAndFakeBounds) {
+    const geometry::Viewport VIEWPORT = make_hd_viewport();
+
+    kernel::ChartConfig noisy_cfg;
+    noisy_cfg.m_title = "Non-Cartesian Check";
+    noisy_cfg.m_subtitle = "No X/Y axes allowed";
+    noisy_cfg.m_x_axis_title = "FORBIDDEN_X_TITLE";
+    noisy_cfg.m_y_axis_title = "FORBIDDEN_Y_TITLE";
+    noisy_cfg.m_secondary_y_axis_title = "FORBIDDEN_SEC_Y_TITLE";
+    noisy_cfg.m_has_secondary_y_axis = true;
+    // Dummy [-1, 1] circular bounds would fail LOGARITHMIC AxisScale::Compute if evaluated.
+    noisy_cfg.m_x_axis_config.m_scale_type = geometry::ScaleType::LOGARITHMIC;
+    noisy_cfg.m_y_axis_config.m_scale_type = geometry::ScaleType::LOGARITHMIC;
+    noisy_cfg.m_secondary_y_axis_config.m_scale_type = geometry::ScaleType::LOGARITHMIC;
+
+    const auto VERIFY_NO_AXES = [&VIEWPORT](const kernel::ChartBase &chart,
+                                            std::string_view label) {
+        EXPECT_FALSE(chart.HasCartesianAxes()) << label;
+        render::FrameList frame(VIEWPORT);
+        ASSERT_TRUE(chart.BuildFrame(VIEWPORT, frame).has_value()) << label;
+        const auto SVG = exporter::ExportToSvg(frame, exporter::ExportOptions{});
+        ASSERT_TRUE(SVG.has_value()) << label;
+        EXPECT_EQ(SVG->find("FORBIDDEN_X_TITLE"), std::string::npos) << label;
+        EXPECT_EQ(SVG->find("FORBIDDEN_Y_TITLE"), std::string::npos) << label;
+        EXPECT_EQ(SVG->find("FORBIDDEN_SEC_Y_TITLE"), std::string::npos) << label;
+        EXPECT_EQ(SVG->find(">-1.5</text>"), std::string::npos) << label;
+        EXPECT_EQ(SVG->find(">1.5</text>"), std::string::npos) << label;
+    };
+
+    // 1. Pie / Doughnut
+    auto pie = std::make_shared<kernel::ChartPie>(noisy_cfg);
+    kernel::PieSliceSpec slice_a{};
+    slice_a.m_label = "Alpha";
+    slice_a.m_value = 60.0;
+    kernel::PieSliceSpec slice_b{};
+    slice_b.m_label = "Beta";
+    slice_b.m_value = 40.0;
+    const std::array<kernel::PieSliceSpec, 2U> PIE_SLICES{slice_a, slice_b};
+    ASSERT_TRUE(pie->SetSlices(PIE_SLICES).has_value());
+    VERIFY_NO_AXES(*pie, "ChartPie");
+
+    // 2. Radar
+    auto radar = std::make_shared<kernel::ChartRadar>(noisy_cfg);
+    const std::array<kernel::RadarAxisSpec, 3U> RADAR_AXES{
+        kernel::RadarAxisSpec{.m_label = "Latency", .m_min_value = 0.0, .m_max_value = 100.0},
+        kernel::RadarAxisSpec{.m_label = "Safety", .m_min_value = 0.0, .m_max_value = 100.0},
+        kernel::RadarAxisSpec{.m_label = "Memory", .m_min_value = 0.0, .m_max_value = 100.0},
+    };
+    ASSERT_TRUE(radar->SetAxes(RADAR_AXES).has_value());
+    kernel::RadarSeriesSpec radar_series{};
+    radar_series.m_name = "S1";
+    radar_series.m_values = {85.0, 92.0, 78.0};
+    ASSERT_TRUE(radar->AddSeries(std::move(radar_series)).has_value());
+    VERIFY_NO_AXES(*radar, "ChartRadar");
+
+    // 3. Polar
+    auto polar = std::make_shared<kernel::ChartPolar>(noisy_cfg);
+    const std::array<kernel::PolarPoint, 3U> POLAR_PTS{
+        kernel::PolarPoint{.m_angle = 0.0, .m_radius = 10.0},
+        kernel::PolarPoint{.m_angle = 120.0, .m_radius = 7.0},
+        kernel::PolarPoint{.m_angle = 240.0, .m_radius = 9.0},
+    };
+    kernel::PolarSeriesSpec polar_spec{};
+    polar_spec.m_name = "Gain";
+    ASSERT_TRUE(polar->AddSeries(polar_spec, POLAR_PTS).has_value());
+    VERIFY_NO_AXES(*polar, "ChartPolar");
+
+    // 4. Smith
+    auto smith = std::make_shared<kernel::ChartSmith>(noisy_cfg);
+    const std::array<kernel::SmithPoint, 2U> SMITH_PTS{
+        kernel::SmithPoint{.m_real_part = 0.5, .m_imag_part = -0.5, .m_freq_label = "1G"},
+        kernel::SmithPoint{.m_real_part = 1.0, .m_imag_part = 0.2, .m_freq_label = "2G"},
+    };
+    kernel::SmithTraceSpec smith_spec{};
+    smith_spec.m_name = "S11";
+    ASSERT_TRUE(smith->AddTrace(smith_spec, SMITH_PTS).has_value());
+    VERIFY_NO_AXES(*smith, "ChartSmith");
+
+    // 5. Funnel
+    auto funnel = std::make_shared<kernel::ChartFunnel>(noisy_cfg);
+    kernel::FunnelStageSpec stage_leads{};
+    stage_leads.m_label = "Leads";
+    stage_leads.m_value = 100.0;
+    kernel::FunnelStageSpec stage_wins{};
+    stage_wins.m_label = "Wins";
+    stage_wins.m_value = 25.0;
+    const std::array<kernel::FunnelStageSpec, 2U> FUNNEL_STAGES{stage_leads, stage_wins};
+    ASSERT_TRUE(funnel->SetStages(FUNNEL_STAGES).has_value());
+    VERIFY_NO_AXES(*funnel, "ChartFunnel");
+
+    // 6. WindRose
+    kernel::WindRoseOptions rose_opts{};
+    rose_opts.m_sector_count = 8U;
+    auto rose = std::make_shared<kernel::ChartWindRose>(noisy_cfg, rose_opts);
+    kernel::WindRoseBandSpec rose_band{};
+    rose_band.m_name = "Calm";
+    rose_band.m_sector_values = {3.0, 2.0, 1.5, 2.5, 4.0, 5.0, 3.5, 2.0};
+    ASSERT_TRUE(rose->AddBand(std::move(rose_band)).has_value());
+    VERIFY_NO_AXES(*rose, "ChartWindRose");
+
+    // 7. Sunburst
+    auto sunburst = std::make_shared<kernel::ChartSunburst>(noisy_cfg);
+    kernel::SunburstNodeSpec sun_root{};
+    sun_root.m_id = "r1";
+    sun_root.m_label = "Root";
+    sun_root.m_value = 100.0;
+    ASSERT_TRUE(sunburst->AddNode(std::move(sun_root)).has_value());
+    VERIFY_NO_AXES(*sunburst, "ChartSunburst");
+
+    // 8. ChartComposite follows visible layer axis semantics
+    auto composite = std::make_shared<kernel::ChartComposite>(noisy_cfg);
+    EXPECT_TRUE(composite->HasCartesianAxes());
+    ASSERT_TRUE(composite->AddLayer(pie).has_value());
+    ASSERT_TRUE(composite->AddLayer(rose).has_value());
+    VERIFY_NO_AXES(*composite, "ChartComposite Radial-Only");
+
+    kernel::ChartConfig cartesian_cfg;
+    cartesian_cfg.m_x_axis_config.m_scale_type = geometry::ScaleType::LOGARITHMIC;
+    cartesian_cfg.m_y_axis_config.m_scale_type = geometry::ScaleType::LOGARITHMIC;
+    auto line = std::make_shared<kernel::ChartLine>(cartesian_cfg);
+    const std::array<ds::DataPoint2D, 2U> LINE_PTS{
+        ds::DataPoint2D{.m_x = 1.0, .m_y = 10.0},
+        ds::DataPoint2D{.m_x = 10.0, .m_y = 100.0},
+    };
+    kernel::LineSeriesSpec line_spec{};
+    line_spec.m_name = "Trend";
+    ASSERT_TRUE(line->AddSeries(line_spec, LINE_PTS).has_value());
+    EXPECT_TRUE(line->HasCartesianAxes());
+
+    const auto LINE_LAYER = composite->AddLayer(line, kernel::CompositeYAxis::PRIMARY);
+    ASSERT_TRUE(LINE_LAYER.has_value());
+    EXPECT_TRUE(composite->HasCartesianAxes());
+    EXPECT_TRUE(composite->SetLayerVisible(*LINE_LAYER, false).has_value());
+    EXPECT_FALSE(composite->HasCartesianAxes());
+}
+
+TEST(CircularMathAndLegendSyncTest, VerifiedMathLegendVisibilityAndThemeSyncAcrossCircularCharts) {
+    const geometry::Viewport VIEWPORT = make_hd_viewport();
+
+    // 1. WindRose 24-sector spoke alignment & custom 24-label support (>16 sectors)
+    kernel::WindRoseOptions rose24_opts{};
+    rose24_opts.m_sector_count = 24U;
+    for (std::size_t idx = 0U; idx < 24U; ++idx) {
+        rose24_opts.m_sector_labels.push_back("AZ_" + std::to_string(idx * 15U));
+    }
+    kernel::ChartWindRose rose24(kernel::ChartConfig{}, rose24_opts);
+    kernel::WindRoseBandSpec band24{};
+    band24.m_name = "B1";
+    band24.m_sector_values.assign(24U, 4.0);
+    ASSERT_TRUE(rose24.AddBand(std::move(band24)).has_value());
+    render::FrameList frame(VIEWPORT);
+    ASSERT_TRUE(rose24.BuildFrame(VIEWPORT, frame).has_value());
+    const auto ROSE_SVG = exporter::ExportToSvg(frame, exporter::ExportOptions{});
+    ASSERT_TRUE(ROSE_SVG.has_value());
+    EXPECT_NE(ROSE_SVG->find("AZ_0"), std::string::npos);
+    EXPECT_NE(ROSE_SVG->find("AZ_30"), std::string::npos);
+
+    // 2. Polar 16-sector fractional degree angle labels (22.5° not rounded to 22°) & legend toggle
+    kernel::PolarOptions polar16_opts{};
+    polar16_opts.m_angular_sectors = 16U;
+    kernel::ChartPolar polar16(kernel::ChartConfig{}, polar16_opts);
+    const std::array<kernel::PolarPoint, 3U> P_PTS{
+        kernel::PolarPoint{.m_angle = 0.0, .m_radius = 4.0},
+        kernel::PolarPoint{.m_angle = 90.0, .m_radius = 6.0},
+        kernel::PolarPoint{.m_angle = 180.0, .m_radius = 5.0},
+    };
+    kernel::PolarSeriesSpec p_s0{};
+    p_s0.m_name = "Lobe A";
+    kernel::PolarSeriesSpec p_s1{};
+    p_s1.m_name = "Lobe B";
+    ASSERT_TRUE(polar16.AddSeries(p_s0, P_PTS).has_value());
+    ASSERT_TRUE(polar16.AddSeries(p_s1, P_PTS).has_value());
+    ASSERT_TRUE(polar16.BuildFrame(VIEWPORT, frame).has_value());
+    const auto POLAR_SVG = exporter::ExportToSvg(frame, exporter::ExportOptions{});
+    ASSERT_TRUE(POLAR_SVG.has_value());
+    EXPECT_NE(POLAR_SVG->find("22.5°"), std::string::npos);
+    EXPECT_TRUE(polar16.SetLegendItemVisible(0U, false).has_value());
+    EXPECT_FALSE(polar16.GetLegendEntries()[0].m_visible);
+
+    // 3. Sunburst interleaved root/child SetLegendItemVisible & fractional value formatting
+    kernel::SunburstOptions sun_opts{};
+    sun_opts.m_show_labels = true;
+    sun_opts.m_show_values = true;
+    kernel::ChartSunburst sun(kernel::ChartConfig{}, sun_opts);
+    kernel::SunburstNodeSpec n_r0{};
+    n_r0.m_id = "r0";
+    n_r0.m_label = "Compute";
+    n_r0.m_value = 0.0;
+    kernel::SunburstNodeSpec n_c0{};
+    n_c0.m_id = "c0";
+    n_c0.m_parent_id = "r0";
+    n_c0.m_label = "K8s";
+    n_c0.m_value = 0.45;
+    kernel::SunburstNodeSpec n_r1{};
+    n_r1.m_id = "r1";
+    n_r1.m_label = "Storage";
+    n_r1.m_value = 0.35;
+    ASSERT_TRUE(sun.AddNode(std::move(n_r0)).has_value());
+    ASSERT_TRUE(sun.AddNode(std::move(n_c0)).has_value());
+    ASSERT_TRUE(sun.AddNode(std::move(n_r1)).has_value());
+    ASSERT_TRUE(sun.BuildFrame(VIEWPORT, frame).has_value());
+    const auto SUN_SVG = exporter::ExportToSvg(frame, exporter::ExportOptions{});
+    ASSERT_TRUE(SUN_SVG.has_value());
+    EXPECT_NE(SUN_SVG->find("0.35"), std::string::npos);
+    // Legend index 1 must toggle root "r1" (node_idx 2), not child "c0" (node_idx 1)
+    ASSERT_TRUE(sun.SetLegendItemVisible(1U, false).has_value());
+    EXPECT_TRUE(sun.GetLegendEntries()[0].m_visible);
+    EXPECT_FALSE(sun.GetLegendEntries()[1].m_visible);
+    ASSERT_TRUE(sun.BuildFrame(VIEWPORT, frame).has_value());
+
+    // 4. Theme preset SetConfig updates legend colors across Pie, Radar, Smith, and Funnel
+    kernel::ChartConfig dark_cfg{};
+    dark_cfg.m_theme_preset = kernel::ThemePreset::MIDNIGHT_PRO;
+    kernel::ChartConfig amber_cfg{};
+    amber_cfg.m_theme_preset = kernel::ThemePreset::TERMINAL_AMBER;
+    amber_cfg.m_projection_3d.m_dimension = kernel::RenderDimension::DIM_3D;
+
+    kernel::ChartRadar radar(dark_cfg);
+    const std::array<kernel::RadarAxisSpec, 3U> AXES{
+        kernel::RadarAxisSpec{.m_label = "A", .m_min_value = 0.0, .m_max_value = 10.0},
+        kernel::RadarAxisSpec{.m_label = "B", .m_min_value = 0.0, .m_max_value = 10.0},
+        kernel::RadarAxisSpec{.m_label = "C", .m_min_value = 0.0, .m_max_value = 10.0},
+    };
+    ASSERT_TRUE(radar.SetAxes(AXES).has_value());
+    kernel::RadarSeriesSpec r_s0{};
+    r_s0.m_name = "R0";
+    r_s0.m_values = {8.0, 7.0, 9.0};
+    kernel::RadarSeriesSpec r_s1{};
+    r_s1.m_name = "R1";
+    r_s1.m_values = {5.0, 6.0, 4.0};
+    ASSERT_TRUE(radar.AddSeries(std::move(r_s0)).has_value());
+    ASSERT_TRUE(radar.AddSeries(std::move(r_s1)).has_value());
+    const render::ColorRgba RADAR_C0 = radar.GetLegendEntries()[0].m_color;
+    radar.SetConfig(amber_cfg);
+    EXPECT_NE(radar.GetLegendEntries()[0].m_color.m_red, RADAR_C0.m_red);
+    EXPECT_TRUE(radar.SetLegendItemVisible(1U, false).has_value());
+    ASSERT_TRUE(radar.BuildFrame(VIEWPORT, frame).has_value());
+
+    kernel::ChartFunnel funnel(dark_cfg);
+    kernel::FunnelStageSpec st_top{};
+    st_top.m_label = "Top";
+    st_top.m_value = 100.0;
+    kernel::FunnelStageSpec st_mid{};
+    st_mid.m_label = "Mid";
+    st_mid.m_value = 50.0;
+    kernel::FunnelStageSpec st_bot{};
+    st_bot.m_label = "Bot";
+    st_bot.m_value = 10.0;
+    ASSERT_TRUE(funnel.AddStage(std::move(st_top)).has_value());
+    ASSERT_TRUE(funnel.AddStage(std::move(st_mid)).has_value());
+    ASSERT_TRUE(funnel.AddStage(std::move(st_bot)).has_value());
+    const render::ColorRgba FUNNEL_C0 = funnel.GetLegendEntries()[0].m_color;
+    funnel.SetConfig(amber_cfg);
+    EXPECT_NE(funnel.GetLegendEntries()[0].m_color.m_red, FUNNEL_C0.m_red);
+    EXPECT_TRUE(funnel.SetLegendItemVisible(1U, false).has_value());
+    EXPECT_FALSE(funnel.GetLegendEntries()[1].m_visible);
+    ASSERT_TRUE(funnel.BuildFrame(VIEWPORT, frame).has_value());
 }
 
 }  // namespace

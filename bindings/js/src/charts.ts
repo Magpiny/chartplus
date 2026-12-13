@@ -30,6 +30,7 @@ import type {
     PieChartOptions,
     PieSliceSpec,
     Point2DInput,
+    RadialChartConfig,
     ScatterSeriesSpec,
     ScreenPoint,
     Viewport,
@@ -794,7 +795,11 @@ export class CandlestickChart extends ChartBase {
 // ============================================================================
 
 export class PieChart extends ChartBase {
-    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, options?: PieChartOptions) {
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        options?: PieChartOptions,
+    ) {
         const handle = allocHandle(
             runtime,
             (arena, outPtr) => {

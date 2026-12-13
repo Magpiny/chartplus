@@ -76,9 +76,9 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
     it("initializes runtime natively in Node and reads ABI version + 220-slot layout table", async () => {
         const rt = await initChartplus();
         const abi = rt.getAbiVersion();
-        expect(abi.major).toBe(0);
-        expect(abi.minor).toBe(1);
-        expect(abi.patch).toBe(9);
+        expect(abi.major).toBe(1);
+        expect(abi.minor).toBe(9);
+        expect(abi.patch).toBe(2);
         expect(abi.structAbi).toBeGreaterThanOrEqual(1);
         expect(rt.layout.length).toBe(220);
     });
@@ -125,6 +125,8 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
         const hit = chart.findNearestPoint({ width: 800, height: 450 }, { x: 400, y: 225 }, 500);
         expect(hit).not.toBeNull();
         expect(hit!.seriesIdx).toBe(0);
+        expect(chart.hasCartesianAxes()).toBe(true);
+        expect(chart.getPrimaryDataBounds()).not.toBeNull();
 
         chart.clearHoverOverlay();
         frame.destroy();
@@ -185,6 +187,8 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
 
         const scatter = new ScatterChart(rt);
         scatter.addSeries({ name: "S1", pointRadius: 4 }, new Float64Array([1, 2, 3, 4, 5, 6]));
+        expect(scatter.hasCartesianAxes()).toBe(true);
+        expect(scatter.getPrimaryDataBounds()).not.toBeNull();
         expect(scatter.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
         scatter.destroy();
 
@@ -222,7 +226,12 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
             { label: "A", value: 60, exploded: true },
             { label: "B", value: 40 },
         ]);
+        expect(pie.hasCartesianAxes()).toBe(false);
+        expect(pie.getPrimaryDataBounds()).toBeNull();
         expect(pie.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(3);
+        const pieSvg = pie.exportSvg(vp);
+        expect(pieSvg).not.toContain(">-1.5</text>");
+        expect(pieSvg).not.toContain(">1.5</text>");
         pie.destroy();
 
         const cLow = HeatmapChart.samplePalette(rt, CpHeatmapPalette.VIRIDIS, 0);
@@ -350,6 +359,8 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
             { label: "UX", minValue: 0, maxValue: 100 },
         ]);
         radar.addSeries("ChartPlus", [96, 94, 98, 92]);
+        expect(radar.hasCartesianAxes()).toBe(false);
+        expect(radar.getPrimaryDataBounds()).toBeNull();
         expect(radar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
         radar.destroy();
 
@@ -378,6 +389,8 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
             ],
             { closeLoop: true, fillArea: true },
         );
+        expect(polar.hasCartesianAxes()).toBe(false);
+        expect(polar.getPrimaryDataBounds()).toBeNull();
         expect(polar.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
         polar.destroy();
 
@@ -391,6 +404,8 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
             ],
             { inputMode: CpSmithInputMode.NORMALIZED_IMPEDANCE },
         );
+        expect(smith.hasCartesianAxes()).toBe(false);
+        expect(smith.getPrimaryDataBounds()).toBeNull();
         expect(smith.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
         smith.destroy();
 
@@ -399,25 +414,40 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
             .addStage({ label: "Visits", value: 1000 })
             .addStage({ label: "Signups", value: 320 })
             .addStage({ label: "Paid", value: 85 });
+        expect(funnel.hasCartesianAxes()).toBe(false);
+        expect(funnel.getPrimaryDataBounds()).toBeNull();
         expect(funnel.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        funnel.setStageVisible(1, false);
+        expect(funnel.computeLegendItems(vp)[1]!.visible).toBe(false);
         funnel.destroy();
 
         const windRose = new WindRoseChart(rt, { title: "Wind Rose" }, 8, 0.08);
         windRose.addBand("0-10 kt", [4, 3, 2, 1.5, 3.5, 5, 6, 4.5], rgba(56, 189, 248));
         windRose.addBand("10-20 kt", [2, 1, 0.5, 0.5, 1.5, 3, 4, 2]);
         expect(windRose.getType()).toBe(CpChartType.WIND_ROSE);
+        expect(windRose.hasCartesianAxes()).toBe(false);
+        expect(windRose.getPrimaryDataBounds()).toBeNull();
         expect(windRose.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(15);
+        windRose.setBandVisible(1, false);
+        expect(windRose.computeLegendItems(vp)[1]!.visible).toBe(false);
+        windRose.setBandVisible(1, true);
         expect(windRose.exportSvg(vp)).toContain("<svg");
         expect(() => windRose.addBand("Bad", [1, -2, 3, 4, 5, 6, 7, 8])).toThrow();
         windRose.destroy();
 
         const sunburst = new SunburstChart(rt, { title: "Sunburst" }, 0.22, true);
         sunburst.addNode({ id: "compute", label: "Compute", color: rgba(14, 165, 233) });
-        sunburst.addNode({ id: "storage", label: "Storage", value: 35 });
         sunburst.addNode({ id: "k8s", parentId: "compute", label: "K8s", value: 45 });
         sunburst.addNode({ id: "gpu", parentId: "compute", label: "GPU", value: 30 });
+        sunburst.addNode({ id: "storage", label: "Storage", value: 35 });
         expect(sunburst.getType()).toBe(CpChartType.SUNBURST);
+        expect(sunburst.hasCartesianAxes()).toBe(false);
+        expect(sunburst.getPrimaryDataBounds()).toBeNull();
         expect(sunburst.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(6);
+        sunburst.setBranchVisible(1, false);
+        expect(sunburst.computeLegendItems(vp)[1]!.visible).toBe(false);
+        sunburst.setNodeVisible(3, true);
+        expect(sunburst.computeLegendItems(vp)[1]!.visible).toBe(true);
         expect(sunburst.exportSvg(vp)).toContain("<svg");
         expect(() => sunburst.addNode({ id: "k8s", value: 10 })).toThrow();
         sunburst.destroy();
@@ -435,6 +465,7 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
         const l1 = composite.addLayer(overlayLayer, CpCompositeYAxis.SECONDARY);
         expect(l0).toBe(0);
         expect(l1).toBe(1);
+        expect(composite.hasCartesianAxes()).toBe(true);
         expect(composite.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(10);
         composite.setLayerVisible(l1, false);
         expect(composite.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(8);

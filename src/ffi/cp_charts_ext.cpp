@@ -800,6 +800,17 @@ CpStatus CpChartRadarAddSeries(CpChartHandle chart,
     });
 }
 
+CpStatus CpChartRadarSetSeriesVisible(CpChartHandle chart, size_t series_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartRadar>(chart, CP_CHART_RADAR);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetSeriesVisible(series_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
 CpStatus CpChartGanttCreate(const CpChartConfig *config,
                             bool show_progress_fill,
                             CpChartHandle *out_chart) {
@@ -972,6 +983,17 @@ CpStatus CpChartPolarAddSeries(CpChartHandle chart,
     });
 }
 
+CpStatus CpChartPolarSetSeriesVisible(CpChartHandle chart, size_t series_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartPolar>(chart, CP_CHART_POLAR);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetSeriesVisible(series_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
 CpStatus CpChartSmithCreate(const CpChartConfig *config, CpChartHandle *out_chart) {
     return guard_ffi_call([&]() -> CpStatus {
         const auto CFG = resolve_config(config);
@@ -1038,6 +1060,17 @@ CpStatus CpChartSmithAddTrace(CpChartHandle chart,
     });
 }
 
+CpStatus CpChartSmithSetTraceVisible(CpChartHandle chart, size_t trace_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartSmith>(chart, CP_CHART_SMITH);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetTraceVisible(trace_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
 CpStatus CpChartFunnelCreate(const CpChartConfig *config, bool stepped, CpChartHandle *out_chart) {
     return guard_ffi_call([&]() -> CpStatus {
         const auto CFG = resolve_config(config);
@@ -1071,6 +1104,17 @@ CpStatus CpChartFunnelAddStage(CpChartHandle chart,
         stage.m_value = value;
         stage.m_custom_color = optional_color(has_custom_color, custom_color);
         const auto RES = (*TARGET)->AddStage(std::move(stage));
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
+CpStatus CpChartFunnelSetStageVisible(CpChartHandle chart, size_t stage_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartFunnel>(chart, CP_CHART_FUNNEL);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetStageVisible(stage_idx, visible);
         return RES ? CP_STATUS_OK : map_chart_error(RES.error());
     });
 }
@@ -1204,6 +1248,17 @@ CpStatus CpChartWindRoseAddBand(CpChartHandle chart,
     });
 }
 
+CpStatus CpChartWindRoseSetBandVisible(CpChartHandle chart, size_t band_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartWindRose>(chart, CP_CHART_WIND_ROSE);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetBandVisible(band_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
 CpStatus CpChartSunburstCreate(const CpChartConfig *config,
                                double inner_radius_ratio,
                                bool show_labels,
@@ -1263,6 +1318,17 @@ CpStatus CpChartSunburstAddNode(CpChartHandle chart,
             *out_node_idx = *RES;
         }
         return CP_STATUS_OK;
+    });
+}
+
+CpStatus CpChartSunburstSetNodeVisible(CpChartHandle chart, size_t node_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartSunburst>(chart, CP_CHART_SUNBURST);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetNodeVisible(node_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
     });
 }
 

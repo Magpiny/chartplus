@@ -70,6 +70,11 @@ public:
     [[nodiscard]] auto SetBandVisible(std::size_t band_idx, bool visible) noexcept
         -> std::expected<void, ChartError>;
 
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetBandVisible(item_idx, visible);
+    }
+
     void ClearBands() noexcept;
 
     [[nodiscard]] std::size_t BandCount() const noexcept { return m_bands.size(); }
@@ -86,6 +91,7 @@ protected:
                                          render::FrameList &frame) const
         -> std::expected<void, ChartError> override;
 
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
 

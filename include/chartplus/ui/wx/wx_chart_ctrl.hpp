@@ -30,9 +30,9 @@
 ///   in a HiDPI `wxBitmap` while drawing crosshairs, floating tooltips, and zoom rubber-bands
 ///   in an `O(1)` overlay pass on every mouse move.
 /// - **Domain-Aware Interactions:** Automatically detects radial/stage charts (`ChartPie`,
-///   `ChartRadar`, `ChartPolar`, `ChartSmith`, `ChartFunnel`) vs. Cartesian 2D charts, with
-///   `Ctrl+Wheel` X-axis zoom, `Alt+Wheel` Y-axis zoom, keyboard navigation, and multi-pane
-///   `WxChartSyncGroup` linking.
+///   `ChartRadar`, `ChartPolar`, `ChartSmith`, `ChartFunnel`, `ChartWindRose`, `ChartSunburst`) vs.
+///   Cartesian 2D charts via `HasCartesianAxes()`, with `Ctrl+Wheel` X-axis zoom, `Alt+Wheel`
+///   Y-axis zoom, keyboard navigation, and multi-pane `WxChartSyncGroup` linking.
 /// - **One-Call Export, Clipboard & Printing:** Built-in `ExportSvg()`, `ExportPdf()`,
 ///   `ExportPng()`, `ExportToFile()`, `ShowExportDialog()`, `CopyToClipboard()`, and
 ///   `CreatePrintout()` / `PrintChart()` with automatic full-Unicode `.ttf` font resolution.
@@ -91,7 +91,8 @@ enum WxChartPlusStyle : unsigned long {
 enum class InteractionDomainMode : std::uint8_t {
     AUTO = 0,          ///< Auto-detects radial/stage kernels vs. Cartesian 2D charts.
     CARTESIAN_2D = 1,  ///< Full 2D X/Y zoom, pan, and Cartesian crosshair projection.
-    RADIAL_STAGE = 2,  ///< Locks axis zoom/pan for Pie/Doughnut/Radar/Polar/Smith/Funnel.
+    RADIAL_STAGE =
+        2,  ///< Locks axis zoom/pan for Pie/Doughnut/Radar/Polar/Smith/Funnel/WindRose/Sunburst.
 };
 
 /// @ingroup ui_wx
@@ -270,6 +271,9 @@ public:
 
     /// @brief Resolves whether Cartesian 2D zoom/pan is active for the currently bound chart.
     [[nodiscard]] bool IsCartesianInteractionEnabled() const noexcept;
+
+    /// @brief Indicates whether the interactive hover readout overlay is currently visible.
+    [[nodiscard]] bool IsHoverOverlayActive() const noexcept { return m_hover_overlay.m_active; }
 
     // -------------------------------------------------------------------------
     // Export (SVG / PDF / PNG), Clipboard & Printing

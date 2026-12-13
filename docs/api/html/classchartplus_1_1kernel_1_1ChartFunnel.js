@@ -12,8 +12,12 @@ var classchartplus_1_1kernel_1_1ChartFunnel =
     [ "operator=", "classchartplus_1_1kernel_1_1ChartFunnel.html#adce7be3bcb4d6ffcb301e7ec33f782fb", null ],
     [ "operator=", "classchartplus_1_1kernel_1_1ChartFunnel.html#ad5a7517b6a803a97ad9783660b0fb277", null ],
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartFunnel.html#a98386957dcfbfea127d963d5cfbce213", null ],
+    [ "SetConfig", "classchartplus_1_1kernel_1_1ChartFunnel.html#ad118afcbe55041eba99c525072a75850", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartFunnel.html#a52ede8bd401c2fdc5c4a5796ba6974c0", null ],
     [ "SetOptions", "classchartplus_1_1kernel_1_1ChartFunnel.html#ae159d8730c7882b1d39c86f32630f18f", null ],
     [ "SetStages", "classchartplus_1_1kernel_1_1ChartFunnel.html#af9323229be665ca92b43e1cb02dba059", null ],
+    [ "SetStageVisible", "classchartplus_1_1kernel_1_1ChartFunnel.html#af9050589bf13e4cb95aad6b0e1a86ef7", null ],
+    [ "ShouldRenderCartesianPlane", "classchartplus_1_1kernel_1_1ChartFunnel.html#aa36dea337a52a337a8c5800f59f5f26f", null ],
     [ "ShouldRenderNumericXTicks", "classchartplus_1_1kernel_1_1ChartFunnel.html#a5456d8648661ff964a88fa0fd88cb277", null ],
     [ "ShouldRenderNumericYTicks", "classchartplus_1_1kernel_1_1ChartFunnel.html#a9f55e4f2c3568e52b706fe3ebcc035ce", null ],
     [ "StageCount", "classchartplus_1_1kernel_1_1ChartFunnel.html#a525499cc65916be3da33a5d659c5dd95", null ]

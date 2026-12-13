@@ -69,6 +69,36 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
     return render::TextAlign::CENTER;
 }
 
+[[nodiscard]] render::TextBaseline select_polar_baseline(double sin_val) noexcept {
+    if (sin_val > 0.35) {
+        return render::TextBaseline::TOP;
+    }
+    if (sin_val < -0.35) {
+        return render::TextBaseline::BOTTOM;
+    }
+    return render::TextBaseline::MIDDLE;
+}
+
+[[nodiscard]] double compute_nice_polar_ceiling(double raw_max, std::size_t ring_count) noexcept {
+    if (!std::isfinite(raw_max) || raw_max <= 1e-12 || ring_count == 0U) {
+        return 1.0;
+    }
+    const double RAW_STEP = raw_max / static_cast<double>(ring_count);
+    const double EXP_10 = std::pow(10.0, std::floor(std::log10(RAW_STEP)));
+    const double MANTISSA = RAW_STEP / EXP_10;
+    double nice_mantissa = 10.0;
+    if (MANTISSA <= (1.0 + 1e-9)) {
+        nice_mantissa = 1.0;
+    } else if (MANTISSA <= (2.0 + 1e-9)) {
+        nice_mantissa = 2.0;
+    } else if (MANTISSA <= (2.5 + 1e-9)) {
+        nice_mantissa = 2.5;
+    } else if (MANTISSA <= (5.0 + 1e-9)) {
+        nice_mantissa = 5.0;
+    }
+    return nice_mantissa * EXP_10 * static_cast<double>(ring_count);
+}
+
 [[nodiscard]] auto emit_polar_spokes(const geometry::ScreenPoint &center,
                                      double outer_radius,
                                      std::size_t sectors,
@@ -95,13 +125,16 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
         if (!options.m_show_angle_labels) {
             continue;
         }
-        const geometry::ScreenPoint TEXT_PT = polar_to_screen(center, outer_radius + 14.0, SCR_RAD);
+        const geometry::ScreenPoint TEXT_PT = polar_to_screen(center, outer_radius + 8.0, SCR_RAD);
+        const bool HAS_FRAC_DEG = std::abs(ANG_DEG - std::round(ANG_DEG)) > 1e-6;
         const auto FMT =
             (options.m_angle_unit == PolarAngleUnit::DEGREES)
-                ? std::format_to_n(label_buf.data(), label_buf.size(), "{:.0f} deg", ANG_DEG)
+                ? (HAS_FRAC_DEG
+                       ? std::format_to_n(label_buf.data(), label_buf.size(), "{:.1f}°", ANG_DEG)
+                       : std::format_to_n(label_buf.data(), label_buf.size(), "{:.0f}°", ANG_DEG))
                 : std::format_to_n(label_buf.data(),
                                    label_buf.size(),
-                                   "{:.2f}",
+                                   "{:.2f} rad",
                                    ANG_DEG * DEG_TO_RAD);
         const auto LEN = static_cast<std::size_t>(std::distance(label_buf.data(), FMT.out));
         if (!frame.PushText(TEXT_PT,
@@ -109,7 +142,7 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
                             std::max(7.5, theme.m_axis_label_font_pt * 0.90),
                             theme.m_axis_label_color,
                             select_polar_align(std::cos(SCR_RAD)),
-                            render::TextBaseline::MIDDLE)) [[unlikely]] {
+                            select_polar_baseline(std::sin(SCR_RAD)))) [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
     }
@@ -140,6 +173,15 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
 
     std::array<char, 32> label_buf{};
     const double RING_STEP = max_r_data / static_cast<double>(RINGS);
+    // Place radial tick labels along an upper-right inter-spoke bisector so they never collide
+    // with any spoke line or rim angle label (including the outer ring!).
+    const double SECTOR_RAD = (2.0 * std::numbers::pi) / static_cast<double>(SECTORS);
+    const double TARGET_BISECTOR_RAD = -0.30 * std::numbers::pi;
+    const double ZERO_SCR_RAD = to_screen_angle_rad(0.0, options);
+    const double K_SPOKE = std::round((TARGET_BISECTOR_RAD - ZERO_SCR_RAD) / SECTOR_RAD);
+    const double RING_LABEL_RAD = ZERO_SCR_RAD + ((K_SPOKE + 0.5) * SECTOR_RAD);
+    const double COS_RL = std::cos(RING_LABEL_RAD);
+    const double SIN_RL = std::sin(RING_LABEL_RAD);
 
     for (std::size_t rev = RINGS; rev > 0U; --rev) {
         const double FRAC = static_cast<double>(rev) / static_cast<double>(RINGS);
@@ -155,16 +197,17 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
             const double VAL = max_r_data * FRAC;
             const std::string_view VAL_STR =
                 AxisScale::FormatTickValueTo(std::span<char>{label_buf}, VAL, RING_STEP);
+            const double LABEL_R = (rev == RINGS) ? std::max(8.0, RAD_PX - 12.0) : (RAD_PX + 3.0);
             if (!frame.PushText(
                     geometry::ScreenPoint{
-                        .m_x_coord = center.m_x_coord + RAD_PX + 3.0,
-                        .m_y_coord = center.m_y_coord - 3.0,
+                        .m_x_coord = center.m_x_coord + (LABEL_R * COS_RL),
+                        .m_y_coord = center.m_y_coord + (LABEL_R * SIN_RL),
                     },
                     VAL_STR,
                     std::max(7.5, theme.m_axis_label_font_pt * 0.85),
                     theme.m_axis_label_color,
-                    render::TextAlign::LEFT,
-                    render::TextBaseline::BOTTOM)) [[unlikely]] {
+                    (COS_RL >= 0.0) ? render::TextAlign::LEFT : render::TextAlign::RIGHT,
+                    render::TextBaseline::MIDDLE)) [[unlikely]] {
                 return std::unexpected(ChartError::RENDER_FAILURE);
             }
         }
@@ -179,7 +222,13 @@ ChartPolar::ChartPolar(ChartConfig config, PolarOptions options) noexcept
     : IChartBase(std::move(config)), m_options(options) {
     ChartConfig adjusted = GetConfig();
     adjusted.m_show_grid = false;
-    SetConfig(std::move(adjusted));
+    ChartBase::SetConfig(std::move(adjusted));
+}
+
+void ChartPolar::SetConfig(ChartConfig config) noexcept {
+    config.m_show_grid = false;
+    ChartBase::SetConfig(std::move(config));
+    RebuildLegendEntries();
 }
 
 auto ChartPolar::SetOptions(PolarOptions options) -> std::expected<void, ChartError> {
@@ -210,6 +259,18 @@ auto ChartPolar::AddSeries(PolarSeriesSpec spec, std::span<const PolarPoint> poi
     });
     RebuildLegendEntries();
     return NEW_IDX;
+}
+
+auto ChartPolar::SetSeriesVisible(std::size_t series_idx, bool visible) noexcept
+    -> std::expected<void, ChartError> {
+    if (series_idx >= m_series.size()) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    m_series.at(series_idx).m_spec.m_visible = visible;
+    if (series_idx < m_legend_entries.size()) {
+        m_legend_entries.at(series_idx).m_visible = visible;
+    }
+    return {};
 }
 
 void ChartPolar::ClearSeries() noexcept {
@@ -277,6 +338,7 @@ auto ChartPolar::ComputePrimaryBounds() const -> std::expected<geometry::DataBou
         .m_dash = render::LineDashStyle::SOLID,
     };
 
+    const std::size_t MARKER_COUNT = screen_scratch.size();
     if (spec.m_fill_area && screen_scratch.size() >= 3U) {
         const render::FillStyle AREA_FILL{
             .m_color = render::ColorRgba::Rgba(
@@ -308,8 +370,8 @@ auto ChartPolar::ComputePrimaryBounds() const -> std::expected<geometry::DataBou
             .m_width = 1.5,
             .m_dash = render::LineDashStyle::SOLID,
         };
-        for (const geometry::ScreenPoint &vtx_pt : screen_scratch) {
-            if (!frame.PushCircle(vtx_pt, 3.0, DOT_FILL, DOT_STROKE)) [[unlikely]] {
+        for (std::size_t idx = 0U; idx < MARKER_COUNT; ++idx) {
+            if (!frame.PushCircle(screen_scratch.at(idx), 3.0, DOT_FILL, DOT_STROKE)) [[unlikely]] {
                 return std::unexpected(ChartError::RENDER_FAILURE);
             }
         }
@@ -333,32 +395,24 @@ auto ChartPolar::RenderPlotContent(const ChartFrameContext &ctx, render::FrameLi
     if (!has_any) [[unlikely]] {
         return std::unexpected(ChartError::EMPTY_SERIES);
     }
+    const std::size_t RINGS =
+        std::clamp(m_options.m_radial_rings, MIN_POLAR_RINGS, MAX_POLAR_RINGS);
     if (m_options.m_max_radius_override.has_value()) {
         max_r_data = *m_options.m_max_radius_override;
-    } else if (max_r_data <= 1e-12) {
-        max_r_data = 1.0;
     } else {
-        max_r_data *= 1.08;
+        max_r_data = compute_nice_polar_ceiling(max_r_data, RINGS);
     }
 
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
-    const render::FillStyle CANVAS_FILL{
-        .m_color = ctx.m_theme.m_background_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-    const render::StrokeStyle NO_STROKE{
-        .m_color = render::ColorRgba::TRANSPARENT,
-        .m_width = 0.0,
-        .m_dash = render::LineDashStyle::SOLID,
-    };
-    if (!frame.PushRect(PLOT_RECT, CANVAS_FILL, NO_STROKE)) [[unlikely]] {
-        return std::unexpected(ChartError::RENDER_FAILURE);
-    }
 
-    const double LABEL_PAD = m_options.m_show_angle_labels ? 44.0 : 16.0;
+    const double LABEL_PAD_X =
+        m_options.m_show_angle_labels
+            ? ((m_options.m_angle_unit == PolarAngleUnit::RADIANS) ? 68.0 : 46.0)
+            : 16.0;
+    const double LABEL_PAD_Y = m_options.m_show_angle_labels ? 32.0 : 16.0;
     const double OUTER_RADIUS = std::max(24.0,
-                                         std::min((PLOT_RECT.m_width * 0.5) - LABEL_PAD,
-                                                  (PLOT_RECT.m_height * 0.5) - 28.0));
+                                         std::min((PLOT_RECT.m_width * 0.5) - LABEL_PAD_X,
+                                                  (PLOT_RECT.m_height * 0.5) - LABEL_PAD_Y));
     const geometry::ScreenPoint CENTER{
         .m_x_coord = PLOT_RECT.m_left + (PLOT_RECT.m_width * 0.5),
         .m_y_coord = PLOT_RECT.m_top + (PLOT_RECT.m_height * 0.5),

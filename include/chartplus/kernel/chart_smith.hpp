@@ -79,6 +79,8 @@ public:
     ChartSmith(ChartSmith &&) noexcept = default;
     ChartSmith &operator=(ChartSmith &&) noexcept = default;
 
+    void SetConfig(ChartConfig config) noexcept override;
+
     [[nodiscard]] auto SetOptions(SmithOptions options) -> std::expected<void, ChartError>;
     [[nodiscard]] const SmithOptions &GetOptions() const noexcept { return m_options; }
 
@@ -86,19 +88,29 @@ public:
     [[nodiscard]] auto AddTrace(SmithTraceSpec spec, std::span<const SmithPoint> points)
         -> std::expected<std::size_t, ChartError>;
 
+    /// @brief Toggles visibility of an RF trace by index.
+    [[nodiscard]] auto SetTraceVisible(std::size_t trace_idx, bool visible) noexcept
+        -> std::expected<void, ChartError>;
+
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetTraceVisible(item_idx, visible);
+    }
+
     /// @brief Clears all RF traces.
     void ClearTraces() noexcept;
 
     [[nodiscard]] std::size_t TraceCount() const noexcept { return m_traces.size(); }
 
-protected:
-    [[nodiscard]] auto ComputePrimaryBounds() const
-        -> std::expected<geometry::DataBounds, ChartError> override;
-
     [[nodiscard]] std::span<const LegendEntry> GetLegendEntries() const noexcept override {
         return std::span<const LegendEntry>{m_legend_entries};
     }
 
+protected:
+    [[nodiscard]] auto ComputePrimaryBounds() const
+        -> std::expected<geometry::DataBounds, ChartError> override;
+
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
 

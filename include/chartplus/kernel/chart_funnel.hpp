@@ -66,6 +66,8 @@ public:
     ChartFunnel(ChartFunnel &&) noexcept = default;
     ChartFunnel &operator=(ChartFunnel &&) noexcept = default;
 
+    void SetConfig(ChartConfig config) noexcept override;
+
     [[nodiscard]] auto SetOptions(FunnelOptions options) -> std::expected<void, ChartError>;
     [[nodiscard]] const FunnelOptions &GetOptions() const noexcept { return m_options; }
 
@@ -76,19 +78,29 @@ public:
     /// @brief Appends a single validated funnel stage.
     [[nodiscard]] auto AddStage(FunnelStageSpec stage) -> std::expected<std::size_t, ChartError>;
 
+    /// @brief Toggles visibility of a funnel stage by index.
+    [[nodiscard]] auto SetStageVisible(std::size_t stage_idx, bool visible) noexcept
+        -> std::expected<void, ChartError>;
+
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetStageVisible(item_idx, visible);
+    }
+
     /// @brief Removes all funnel stages.
     void ClearStages() noexcept;
 
     [[nodiscard]] std::size_t StageCount() const noexcept { return m_stages.size(); }
 
-protected:
-    [[nodiscard]] auto ComputePrimaryBounds() const
-        -> std::expected<geometry::DataBounds, ChartError> override;
-
     [[nodiscard]] std::span<const LegendEntry> GetLegendEntries() const noexcept override {
         return std::span<const LegendEntry>{m_legend_entries};
     }
 
+protected:
+    [[nodiscard]] auto ComputePrimaryBounds() const
+        -> std::expected<geometry::DataBounds, ChartError> override;
+
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
 
@@ -101,6 +113,7 @@ private:
 
     FunnelOptions m_options;
     std::vector<FunnelStageSpec> m_stages;
+    std::vector<std::uint8_t> m_stage_visible;
     std::vector<LegendEntry> m_legend_entries;
 };
 

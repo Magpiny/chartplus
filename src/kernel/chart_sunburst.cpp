@@ -11,10 +11,16 @@
 
 #include "chartplus/kernel/chart_sunburst.hpp"
 
+#include "chartplus/kernel/axis_scale.hpp"
+#include "chartplus/utilities/color_ramp.hpp"
+
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <numbers>
+#include <string_view>
 #include <unordered_map>
 
 namespace chartplus::kernel {
@@ -25,17 +31,9 @@ constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
 constexpr double TWO_PI = 2.0 * std::numbers::pi;
 constexpr std::size_t MAX_SUNBURST_DEPTH = 16U;
 
-struct ResolvedTree {
-    std::vector<std::size_t> m_roots;
-    std::vector<std::vector<std::size_t>> m_children;
-    std::vector<double> m_totals;
-    std::vector<std::size_t> m_depths;
-    std::size_t m_max_depth = 0U;
-    double m_grand_total = 0.0;
-};
-
+template<typename TreeT>
 [[nodiscard]] auto build_resolved_tree(std::span<const SunburstNodeSpec> nodes)
-    -> std::expected<ResolvedTree, ChartError> {
+    -> std::expected<TreeT, ChartError> {
     if (nodes.empty()) {
         return std::unexpected(ChartError::EMPTY_SERIES);
     }
@@ -57,7 +55,7 @@ struct ResolvedTree {
         }
     }
 
-    ResolvedTree tree;
+    TreeT tree;
     tree.m_children.resize(COUNT);
     tree.m_totals.assign(COUNT, 0.0);
     tree.m_depths.assign(COUNT, 0U);
@@ -196,17 +194,19 @@ auto ChartSunburst::AddNode(SunburstNodeSpec node) -> std::expected<std::size_t,
     }
     const std::size_t NODE_IDX = m_nodes.size();
     m_nodes.push_back(std::move(node));
+    m_cached_tree.reset();
     RebuildLegendEntries();
     return NODE_IDX;
 }
 
 auto ChartSunburst::SetNodes(std::span<const SunburstNodeSpec> nodes)
     -> std::expected<void, ChartError> {
-    const auto TREE_RES = build_resolved_tree(nodes);
-    if (!TREE_RES) {
-        return std::unexpected(TREE_RES.error());
+    auto tree_res = build_resolved_tree<CachedTree>(nodes);
+    if (!tree_res) {
+        return std::unexpected(tree_res.error());
     }
     m_nodes.assign(nodes.begin(), nodes.end());
+    m_cached_tree = std::move(tree_res);
     RebuildLegendEntries();
     return {};
 }
@@ -217,6 +217,7 @@ auto ChartSunburst::SetNodeVisible(std::size_t node_idx, bool visible) noexcept
         return std::unexpected(ChartError::INVALID_CONFIG);
     }
     m_nodes.at(node_idx).m_visible = visible;
+    m_cached_tree.reset();
     if (m_nodes.at(node_idx).m_parent_id.empty()) {
         std::size_t branch_idx = 0U;
         for (std::size_t idx = 0U; idx < m_nodes.size(); ++idx) {
@@ -233,9 +234,25 @@ auto ChartSunburst::SetNodeVisible(std::size_t node_idx, bool visible) noexcept
     return {};
 }
 
+auto ChartSunburst::SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+    -> std::expected<void, ChartError> {
+    std::size_t branch_idx = 0U;
+    for (std::size_t idx = 0U; idx < m_nodes.size(); ++idx) {
+        if (!m_nodes.at(idx).m_parent_id.empty()) {
+            continue;
+        }
+        if (branch_idx == item_idx) {
+            return SetNodeVisible(idx, visible);
+        }
+        ++branch_idx;
+    }
+    return std::unexpected(ChartError::INVALID_CONFIG);
+}
+
 void ChartSunburst::ClearNodes() noexcept {
     m_nodes.clear();
     m_legend_entries.clear();
+    m_cached_tree.reset();
 }
 
 void ChartSunburst::RebuildLegendEntries() {
@@ -256,9 +273,19 @@ void ChartSunburst::RebuildLegendEntries() {
     }
 }
 
+auto ChartSunburst::EnsureResolvedTree() const -> std::expected<const CachedTree *, ChartError> {
+    if (!m_cached_tree.has_value()) {
+        m_cached_tree = build_resolved_tree<CachedTree>(std::span<const SunburstNodeSpec>{m_nodes});
+    }
+    if (!*m_cached_tree) {
+        return std::unexpected(m_cached_tree->error());
+    }
+    return &(**m_cached_tree);
+}
+
 auto ChartSunburst::ComputePrimaryBounds() const
     -> std::expected<geometry::DataBounds, ChartError> {
-    const auto TREE_RES = build_resolved_tree(std::span<const SunburstNodeSpec>{m_nodes});
+    const auto TREE_RES = EnsureResolvedTree();
     if (!TREE_RES) {
         return std::unexpected(TREE_RES.error());
     }
@@ -268,27 +295,13 @@ auto ChartSunburst::ComputePrimaryBounds() const
 
 auto ChartSunburst::RenderPlotContent(const ChartFrameContext &ctx, render::FrameList &frame) const
     -> std::expected<void, ChartError> {
-    const auto TREE_RES = build_resolved_tree(std::span<const SunburstNodeSpec>{m_nodes});
+    const auto TREE_RES = EnsureResolvedTree();
     if (!TREE_RES) {
         return std::unexpected(TREE_RES.error());
     }
-    const ResolvedTree &tree = *TREE_RES;
+    const CachedTree &tree = **TREE_RES;
 
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
-
-    // Paint clean canvas backdrop over Cartesian axis lines for radial layout
-    const render::FillStyle CANVAS_FILL{
-        .m_color = ctx.m_theme.m_background_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-    const render::StrokeStyle NO_STROKE{
-        .m_color = render::ColorRgba::TRANSPARENT,
-        .m_width = 0.0,
-        .m_dash = render::LineDashStyle::SOLID,
-    };
-    if (!frame.PushRect(PLOT_RECT, CANVAS_FILL, NO_STROKE)) {
-        return std::unexpected(ChartError::RENDER_FAILURE);
-    }
     const double CENTER_X = PLOT_RECT.m_left + (PLOT_RECT.m_width * 0.5);
     const double CENTER_Y = PLOT_RECT.m_top + (PLOT_RECT.m_height * 0.5);
     const double OUTER_R =
@@ -328,7 +341,8 @@ auto ChartSunburst::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
         const render::ColorRgba ARC_COLOR =
             node.m_custom_color.value_or(ChartTheme::AdjustBrightness(branch_color, DEPTH_SHADE));
 
-        const double EFF_PAD = std::min(PAD_RAD, sweep_rad * 0.2);
+        const bool IS_FULL_CIRCLE = sweep_rad >= (TWO_PI - 1e-6);
+        const double EFF_PAD = IS_FULL_CIRCLE ? 0.0 : std::min(PAD_RAD, sweep_rad * 0.2);
         const double DRAW_START = start_rad + (EFF_PAD * 0.5);
         const double DRAW_SWEEP = std::max(0.0, sweep_rad - EFF_PAD);
 
@@ -337,6 +351,11 @@ auto ChartSunburst::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
                 .m_color = ARC_COLOR,
                 .m_mode = render::FillMode::SOLID,
             };
+            const render::StrokeStyle EFF_STROKE =
+                IS_FULL_CIRCLE ? render::StrokeStyle{.m_color = render::ColorRgba::TRANSPARENT,
+                                                     .m_width = 0.0,
+                                                     .m_dash = render::LineDashStyle::SOLID}
+                               : ARC_STROKE;
             const render::DrawArcSectorCmd ARC_CMD{
                 .m_center = CENTER_PT,
                 .m_inner_radius = R_IN,
@@ -344,7 +363,7 @@ auto ChartSunburst::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
                 .m_start_angle_rad = DRAW_START,
                 .m_sweep_angle_rad = DRAW_SWEEP,
                 .m_fill = ARC_FILL,
-                .m_stroke = ARC_STROKE,
+                .m_stroke = EFF_STROKE,
             };
             if (!frame.PushArcSector(ARC_CMD)) {
                 return std::unexpected(ChartError::RENDER_FAILURE);
@@ -355,23 +374,47 @@ auto ChartSunburst::RenderPlotContent(const ChartFrameContext &ctx, render::Fram
             const double ARC_LEN_PX = MID_R * DRAW_SWEEP;
             if (m_options.m_show_labels && (ARC_LEN_PX >= 34.0) && (RING_THICKNESS >= 16.0)) {
                 const double MID_ANGLE = DRAW_START + (DRAW_SWEEP * 0.5);
-                const std::string BASE_LABEL = node.m_label.empty() ? node.m_id : node.m_label;
-                const std::string TEXT = m_options.m_show_values
-                                             ? std::format("{} ({:.0f})", BASE_LABEL, NODE_TOTAL)
-                                             : BASE_LABEL;
-                // Choose crisp high-contrast label color based on perceived luminance
-                const double LUMA = (0.299 * static_cast<double>(ARC_COLOR.m_red)) +
-                                    (0.587 * static_cast<double>(ARC_COLOR.m_green)) +
-                                    (0.114 * static_cast<double>(ARC_COLOR.m_blue));
-                const render::ColorRgba LABEL_COLOR =
-                    (LUMA > 145.0) ? render::ColorRgba::Rgb(15U, 23U, 42U)
-                                   : render::ColorRgba::Rgb(248U, 250U, 252U);
+                const std::string_view BASE_LABEL = node.m_label.empty()
+                                                        ? std::string_view{node.m_id}
+                                                        : std::string_view{node.m_label};
+                std::array<char, 128> stack_label{};
+                std::array<char, 32> val_buf{};
+                std::string heap_label{};
+                std::string_view text_view = BASE_LABEL;
+                if (m_options.m_show_values) {
+                    const std::string_view VAL_STR =
+                        AxisScale::FormatTickValueTo(std::span<char>{val_buf},
+                                                     NODE_TOTAL,
+                                                     tree.m_grand_total * 0.05);
+                    if ((BASE_LABEL.size() + VAL_STR.size() + 4U) < stack_label.size()) {
+                        const auto FMT = std::format_to_n(
+                            stack_label.data(), stack_label.size(), "{} ({})", BASE_LABEL, VAL_STR);
+                        const auto LEN =
+                            static_cast<std::size_t>(std::distance(stack_label.data(), FMT.out));
+                        text_view = std::string_view{stack_label.data(), LEN};
+                    } else {
+                        heap_label = std::format("{} ({})", BASE_LABEL, VAL_STR);
+                        text_view = heap_label;
+                    }
+                }
+                // WCAG 2.1 linearized relative-luminance contrast selection
+                const utilities::RgbaColor CONTRAST =
+                    utilities::contrasting_text_color(utilities::RgbaColor{
+                        .m_red = ARC_COLOR.m_red,
+                        .m_green = ARC_COLOR.m_green,
+                        .m_blue = ARC_COLOR.m_blue,
+                        .m_alpha = 255U,
+                    });
+                const render::ColorRgba LABEL_COLOR = render::ColorRgba::Rgba(CONTRAST.m_red,
+                                                                              CONTRAST.m_green,
+                                                                              CONTRAST.m_blue,
+                                                                              CONTRAST.m_alpha);
                 if (!frame.PushText(
                         geometry::ScreenPoint{
                             .m_x_coord = CENTER_X + (MID_R * std::cos(MID_ANGLE)),
                             .m_y_coord = CENTER_Y + (MID_R * std::sin(MID_ANGLE)),
                         },
-                        TEXT,
+                        text_view,
                         std::max(7.5, ctx.m_theme.m_axis_label_font_pt - 1.0),
                         LABEL_COLOR,
                         render::TextAlign::CENTER,

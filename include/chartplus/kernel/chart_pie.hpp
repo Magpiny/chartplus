@@ -58,6 +58,8 @@ public:
     ChartPie(ChartPie &&) noexcept = default;
     ChartPie &operator=(ChartPie &&) noexcept = default;
 
+    void SetConfig(ChartConfig config) noexcept override;
+
     /// @brief Updates inner radius ratio, start angle, explosion offset, and label options.
     void SetOptions(PieChartOptions options) noexcept { m_options = options; }
 
@@ -81,24 +83,42 @@ public:
     [[nodiscard]] auto SetSliceVisible(std::size_t slice_idx, bool visible) noexcept
         -> std::expected<void, ChartError>;
 
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetSliceVisible(item_idx, visible);
+    }
+
     /// @brief Removes all slices.
     void ClearSlices() noexcept;
 
     [[nodiscard]] std::size_t SliceCount() const noexcept { return m_slices.size(); }
 
-protected:
-    [[nodiscard]] auto ComputePrimaryBounds() const
-        -> std::expected<geometry::DataBounds, ChartError> override;
-
     [[nodiscard]] std::span<const LegendEntry> GetLegendEntries() const noexcept override {
         return std::span<const LegendEntry>{m_legend_entries};
     }
+
+protected:
+    [[nodiscard]] auto ComputePrimaryBounds() const
+        -> std::expected<geometry::DataBounds, ChartError> override;
 
     [[nodiscard]] auto RenderPlotContent(const ChartFrameContext &ctx,
                                          render::FrameList &frame) const
         -> std::expected<void, ChartError> override;
 
+    [[nodiscard]] bool ShouldRenderCartesianPlane() const noexcept override { return false; }
+    [[nodiscard]] bool ShouldRenderNumericXTicks() const noexcept override { return false; }
+    [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
+
 private:
+    struct ResolvedSliceScratch {
+        std::string_view m_label;
+        double m_fraction = 0.0;
+        double m_start_rad = 0.0;
+        double m_sweep_rad = 0.0;
+        geometry::ScreenPoint m_center;
+        render::ColorRgba m_color;
+    };
+
     void RebuildLegendEntries();
 
     PieChartOptions m_options;
@@ -106,6 +126,8 @@ private:
     std::string m_center_sublabel;
     std::vector<PieSliceSpec> m_slices;
     std::vector<LegendEntry> m_legend_entries;
+    mutable std::vector<ResolvedSliceScratch> m_resolved_scratch;
+    mutable std::vector<std::size_t> m_depth_order_scratch;
 };
 
 }  // namespace chartplus::kernel

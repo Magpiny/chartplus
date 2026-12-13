@@ -16,6 +16,7 @@ var classchartplus_1_1kernel_1_1ChartBarGraph =
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartBarGraph.html#a0f9043e29881b04829f7f426eae66b81", null ],
     [ "SeriesCount", "classchartplus_1_1kernel_1_1ChartBarGraph.html#a8ff9bf00739429f9032adccd35329ce5", null ],
     [ "SetCategories", "classchartplus_1_1kernel_1_1ChartBarGraph.html#ad47a11d84770a68696d41ebe460da0c1", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartBarGraph.html#a98304cc405e22ae43537e69abdd1e7a9", null ],
     [ "SetOptions", "classchartplus_1_1kernel_1_1ChartBarGraph.html#aba831f23fa87686d256493352e323cf9", null ],
     [ "SetSeriesVisible", "classchartplus_1_1kernel_1_1ChartBarGraph.html#a0bfd5bc4789661cf75119c69d4a2c08a", null ],
     [ "ShouldRenderNumericYTicks", "classchartplus_1_1kernel_1_1ChartBarGraph.html#a6c6eef8d9123429d55c4a78055979a02", null ],

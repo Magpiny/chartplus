@@ -15,6 +15,7 @@ var classchartplus_1_1kernel_1_1ChartColumnGraph =
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartColumnGraph.html#a593db0fdcd75316fec128053a6864996", null ],
     [ "SeriesCount", "classchartplus_1_1kernel_1_1ChartColumnGraph.html#ae08ba67639cbb2b9509d47142f7698bf", null ],
     [ "SetCategories", "classchartplus_1_1kernel_1_1ChartColumnGraph.html#a4a1b8dac4b2706d89195cbe510790bb0", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartColumnGraph.html#af534754a6a2cab983f2b0a137a39e131", null ],
     [ "SetOptions", "classchartplus_1_1kernel_1_1ChartColumnGraph.html#a557edb88bbabc5071b9eebf9b0c0d0f9", null ],
     [ "SetSeriesVisible", "classchartplus_1_1kernel_1_1ChartColumnGraph.html#abeb4dfa85afc111bad3c106a638a119d", null ],
     [ "ShouldRenderNumericXTicks", "classchartplus_1_1kernel_1_1ChartColumnGraph.html#a5e481247c4a142d407d846f2339799ce", null ],

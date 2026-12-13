@@ -61,6 +61,8 @@ export interface ChartplusWasmExports {
 
     _CpChartDestroy(chart: number): void;
     _CpChartGetType(chart: number, outTypePtr: number): number;
+    _CpChartHasCartesianAxes(chart: number, outHasAxesPtr: number): number;
+    _CpChartSetLegendItemVisible(chart: number, itemIdx: number, visible: number): number;
     _CpChartSetConfig(chart: number, configPtr: number): number;
     _CpChartSetHoverOverlay(chart: number, overlayPtr: number): number;
     _CpChartClearHoverOverlay(chart: number): number;
@@ -368,6 +370,7 @@ export interface ChartplusWasmExports {
         packedRgba: number,
         outNodeIdxPtr: number,
     ): number;
+    _CpChartSunburstSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
 
     // WASM struct-return wrappers
     _CpWasmGetAbiVersion(outVersionPtr: number): void;

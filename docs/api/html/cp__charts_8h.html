@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.1.9</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;1.9.2</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -342,9 +342,11 @@ Functions</h2></td></tr>
 <tr class="memitem:a5802945ba30bb5c0530f54d7adb158fc" id="r_a5802945ba30bb5c0530f54d7adb158fc"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> void <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a5802945ba30bb5c0530f54d7adb158fc">CpChartDestroy</a> (CpChartHandle chart)</td></tr>
 <tr class="memdesc:a5802945ba30bb5c0530f54d7adb158fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroys any CpChartHandle instance and releases its resources.  <br /></td></tr>
 <tr class="memitem:a6f0d640abc2b69ba72df2f7b33754a96" id="r_a6f0d640abc2b69ba72df2f7b33754a96"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6f0d640abc2b69ba72df2f7b33754a96">CpChartGetPrimaryDataBounds</a> (CpChartHandle chart, bool *out_has_bounds, <a class="el" href="structCpDataBounds.html">CpDataBounds</a> *out_bounds)</td></tr>
-<tr class="memdesc:a6f0d640abc2b69ba72df2f7b33754a96"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries the primary data bounds computed by a chart (if available).  <br /></td></tr>
+<tr class="memdesc:a6f0d640abc2b69ba72df2f7b33754a96"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries the primary Cartesian data bounds computed by a chart (if available). Always sets <code class="param">out_has_bounds</code> to <span class="tt">false</span> on non-Cartesian circular/stage charts.  <br /></td></tr>
 <tr class="memitem:a4436bb09df8f43d1b6cb9638ac769e5b" id="r_a4436bb09df8f43d1b6cb9638ac769e5b"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a4436bb09df8f43d1b6cb9638ac769e5b">CpChartGetType</a> (CpChartHandle chart, <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9">CpChartType</a> *out_type)</td></tr>
 <tr class="memdesc:a4436bb09df8f43d1b6cb9638ac769e5b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries the concrete <a class="el" href="#a46ab7da01f08529d2e077b0f323173a9" title="CpChartType">CpChartType</a> discriminator of a chart handle.  <br /></td></tr>
+<tr class="memitem:a867976a629b39eedb6467c94de8d87ea" id="r_a867976a629b39eedb6467c94de8d87ea"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a867976a629b39eedb6467c94de8d87ea">CpChartHasCartesianAxes</a> (CpChartHandle chart, bool *out_has_axes)</td></tr>
+<tr class="memdesc:a867976a629b39eedb6467c94de8d87ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries whether a chart handle uses Cartesian X and Y axes.  <br /></td></tr>
 <tr class="memitem:a8716e775fc1945795e1bab277212d93f" id="r_a8716e775fc1945795e1bab277212d93f"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a8716e775fc1945795e1bab277212d93f">CpChartHeatmapCreate</a> (const <a class="el" href="structCpChartConfig.html">CpChartConfig</a> *config, const <a class="el" href="structCpHeatmapOptions.html">CpHeatmapOptions</a> *options, CpChartHandle *out_chart)</td></tr>
 <tr class="memdesc:a8716e775fc1945795e1bab277212d93f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a new 2D Matrix Heatmap &amp; 3D Extruded Prism Surface chart.  <br /></td></tr>
 <tr class="memitem:a92659c283392f5ff37c082461d4aa2a2" id="r_a92659c283392f5ff37c082461d4aa2a2"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a92659c283392f5ff37c082461d4aa2a2">CpChartHeatmapSetCellValue</a> (CpChartHandle chart, size_t row, size_t col, double value)</td></tr>
@@ -411,6 +413,8 @@ Functions</h2></td></tr>
 <tr class="memdesc:a0baf88eeb2291296b7db7375308dfc2b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replaces the shared visual, axis, theme, and 2D/3D configuration of any chart.  <br /></td></tr>
 <tr class="memitem:ab96edbbe9335958a8c717da9135f821f" id="r_ab96edbbe9335958a8c717da9135f821f"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#ab96edbbe9335958a8c717da9135f821f">CpChartSetHoverOverlay</a> (CpChartHandle chart, const <a class="el" href="structCpHoverOverlay.html">CpHoverOverlay</a> *overlay)</td></tr>
 <tr class="memdesc:ab96edbbe9335958a8c717da9135f821f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Updates the interactive hover crosshair and tooltip overlay state.  <br /></td></tr>
+<tr class="memitem:a3abe6b53d33b2ac8bf396b9c8066943b" id="r_a3abe6b53d33b2ac8bf396b9c8066943b"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a3abe6b53d33b2ac8bf396b9c8066943b">CpChartSetLegendItemVisible</a> (CpChartHandle chart, size_t item_idx, bool visible)</td></tr>
+<tr class="memdesc:a3abe6b53d33b2ac8bf396b9c8066943b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Toggles visibility of a legend entry (series, slice, band, trace, stage, or branch) by its zero-based legend index on any chart handle.  <br /></td></tr>
 <tr class="memitem:ac8480f225ec7e4f8f0ed73d30c0ffe14" id="r_ac8480f225ec7e4f8f0ed73d30c0ffe14"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#ac8480f225ec7e4f8f0ed73d30c0ffe14">CpComputeSeriesStats</a> (const <a class="el" href="structCpDataPoint2D.html">CpDataPoint2D</a> *source, size_t source_count, <a class="el" href="structCpSeriesSummaryStats.html">CpSeriesSummaryStats</a> *out_stats)</td></tr>
 <tr class="memdesc:ac8480f225ec7e4f8f0ed73d30c0ffe14"><td class="mdescLeft">&#160;</td><td class="mdescRight">Computes count, min, max, mean, variance, and standard deviation in a single O(N) pass.  <br /></td></tr>
 <tr class="memitem:a542397fea151dd10e876d4cf6b699119" id="r_a542397fea151dd10e876d4cf6b699119"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a542397fea151dd10e876d4cf6b699119">CpDecimateLttb</a> (const <a class="el" href="structCpDataPoint2D.html">CpDataPoint2D</a> *source, size_t source_count, <a class="el" href="structCpDataPoint2D.html">CpDataPoint2D</a> *dest, size_t dest_cap, size_t target_count, size_t *out_written)</td></tr>
@@ -1631,7 +1635,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Queries the primary data bounds computed by a chart (if available). </p>
+<p>Queries the primary Cartesian data bounds computed by a chart (if available). Always sets <code class="param">out_has_bounds</code> to <span class="tt">false</span> on non-Cartesian circular/stage charts. </p>
 
 </div>
 </div>
@@ -1663,6 +1667,30 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617ca1e128b8e8722ddb57f1b95c78a379cc2" title="CP_STATUS_OK">CP_STATUS_OK</a> on success, or <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617cae9d3796064dd19b23606ec2d83ffdc1b" title="CP_STATUS_NULL_POINTER">CP_STATUS_NULL_POINTER</a>. </dd></dl>
+
+</div>
+</div>
+<a id="a867976a629b39eedb6467c94de8d87ea" name="a867976a629b39eedb6467c94de8d87ea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a867976a629b39eedb6467c94de8d87ea">&#9670;&#160;</a></span>CpChartHasCartesianAxes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartHasCartesianAxes </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool *</td>          <td class="paramname"><span class="paramname"><em>out_has_axes</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Queries whether a chart handle uses Cartesian X and Y axes. </p>
+<p>Returns <span class="tt">false</span> for circular and non-Cartesian stage charts (<span class="tt"><a class="el" href="#a46ab7da01f08529d2e077b0f323173a9a9ae9292e170159640ee10256c4f442a3">CP_CHART_PIE</a></span>, <span class="tt"><a class="el" href="#a46ab7da01f08529d2e077b0f323173a9ae6a4b860fb0d9d00cb493dfd912737a7">CP_CHART_RADAR</a></span>, <span class="tt"><a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aaa17edf07513f68e99cca1d010254f74">CP_CHART_POLAR</a></span>, <span class="tt"><a class="el" href="#a46ab7da01f08529d2e077b0f323173a9afb5334ae3fbaaddcdd17c88f86fe073d">CP_CHART_SMITH</a></span>, <span class="tt"><a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aa0dd240fa135dc31fbb7b2aecef23bdb">CP_CHART_FUNNEL</a></span>, <span class="tt"><a class="el" href="#a46ab7da01f08529d2e077b0f323173a9aca80992e2c8312bb27474146fac22529">CP_CHART_WIND_ROSE</a></span>, and <span class="tt"><a class="el" href="#a46ab7da01f08529d2e077b0f323173a9af234e77e3971e0d513e8b1c589140543">CP_CHART_SUNBURST</a></span>). </p>
 
 </div>
 </div>
@@ -2626,6 +2654,34 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617ca1e128b8e8722ddb57f1b95c78a379cc2" title="CP_STATUS_OK">CP_STATUS_OK</a> on success, or <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617cae9d3796064dd19b23606ec2d83ffdc1b" title="CP_STATUS_NULL_POINTER">CP_STATUS_NULL_POINTER</a>. </dd></dl>
+
+</div>
+</div>
+<a id="a3abe6b53d33b2ac8bf396b9c8066943b" name="a3abe6b53d33b2ac8bf396b9c8066943b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3abe6b53d33b2ac8bf396b9c8066943b">&#9670;&#160;</a></span>CpChartSetLegendItemVisible()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpChartSetLegendItemVisible </td>
+          <td>(</td>
+          <td class="paramtype">CpChartHandle</td>          <td class="paramname"><span class="paramname"><em>chart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>item_idx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Toggles visibility of a legend entry (series, slice, band, trace, stage, or branch) by its zero-based legend index on any chart handle. </p>
 
 </div>
 </div>

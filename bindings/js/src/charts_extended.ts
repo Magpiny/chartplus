@@ -19,6 +19,7 @@ import type {
     Point2DInput,
     PolarPoint,
     RadarAxisSpec,
+    RadialChartConfig,
     SmithPoint,
     SunburstNodeSpec,
     WaterfallStepSpec,
@@ -27,7 +28,7 @@ import { type ChartplusRuntime, LayoutIdx, packRgba } from "./wasm_loader.js";
 
 function createExtChartHandle(
     runtime: ChartplusRuntime,
-    config: ChartConfig | undefined,
+    config: ChartConfig | RadialChartConfig | undefined,
     createFn: (cfgPtr: number, outPtr: number) => number,
     context: string,
 ): number {
@@ -485,7 +486,7 @@ export class HorizonChart extends ChartBase {
 export class RadarChart extends ChartBase {
     public constructor(
         runtime: ChartplusRuntime,
-        config?: ChartConfig,
+        config?: RadialChartConfig,
         circleGrid = false,
         ringCount = 5,
     ) {
@@ -545,6 +546,10 @@ export class RadarChart extends ChartBase {
             this.runtime.checkStatus(status, "CpWasmRadarAddSeries");
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
+    }
+
+    public setSeriesVisible(seriesIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(seriesIdx, visible);
     }
 }
 
@@ -619,7 +624,7 @@ export class WaterfallChart extends ChartBase {
 export class PolarChart extends ChartBase {
     public constructor(
         runtime: ChartplusRuntime,
-        config?: ChartConfig,
+        config?: RadialChartConfig,
         useRadians = false,
         clockwise = false,
     ) {
@@ -676,10 +681,14 @@ export class PolarChart extends ChartBase {
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
     }
+
+    public setSeriesVisible(seriesIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(seriesIdx, visible);
+    }
 }
 
 export class SmithChart extends ChartBase {
-    public constructor(runtime: ChartplusRuntime, config?: ChartConfig) {
+    public constructor(runtime: ChartplusRuntime, config?: RadialChartConfig) {
         super(
             runtime,
             createExtChartHandle(
@@ -727,10 +736,18 @@ export class SmithChart extends ChartBase {
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
     }
+
+    public setTraceVisible(traceIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(traceIdx, visible);
+    }
 }
 
 export class FunnelChart extends ChartBase {
-    public constructor(runtime: ChartplusRuntime, config?: ChartConfig, stepped = false) {
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        stepped = false,
+    ) {
         super(
             runtime,
             createExtChartHandle(
@@ -756,6 +773,10 @@ export class FunnelChart extends ChartBase {
             this.runtime.checkStatus(status, "CpWasmFunnelAddStage");
         });
         return this;
+    }
+
+    public setStageVisible(stageIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(stageIdx, visible);
     }
 }
 
@@ -817,7 +838,7 @@ export class CompositeChart extends ChartBase {
 export class WindRoseChart extends ChartBase {
     public constructor(
         runtime: ChartplusRuntime,
-        config?: ChartConfig,
+        config?: RadialChartConfig,
         sectorCount = 16,
         calmRadiusRatio = 0.08,
     ) {
@@ -860,12 +881,16 @@ export class WindRoseChart extends ChartBase {
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
     }
+
+    public setBandVisible(bandIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(bandIdx, visible);
+    }
 }
 
 export class SunburstChart extends ChartBase {
     public constructor(
         runtime: ChartplusRuntime,
-        config?: ChartConfig,
+        config?: RadialChartConfig,
         innerRadiusRatio = 0.22,
         showLabels = true,
     ) {
@@ -905,5 +930,19 @@ export class SunburstChart extends ChartBase {
             this.runtime.checkStatus(status, "CpWasmSunburstAddNode");
             return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
         });
+    }
+
+    public setNodeVisible(nodeIdx: number, visible: boolean): this {
+        const status = this.runtime.exports._CpChartSunburstSetNodeVisible(
+            this.rawHandle,
+            nodeIdx,
+            visible ? 1 : 0,
+        );
+        this.runtime.checkStatus(status, "CpChartSunburstSetNodeVisible");
+        return this;
+    }
+
+    public setBranchVisible(branchIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(branchIdx, visible);
     }
 }

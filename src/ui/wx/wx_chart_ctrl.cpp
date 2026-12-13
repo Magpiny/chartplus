@@ -14,13 +14,6 @@
 #include "chartplus/export/pdf_exporter.hpp"
 #include "chartplus/export/png_exporter.hpp"
 #include "chartplus/export/svg_exporter.hpp"
-#include "chartplus/kernel/chart_funnel.hpp"
-#include "chartplus/kernel/chart_pie.hpp"
-#include "chartplus/kernel/chart_polar.hpp"
-#include "chartplus/kernel/chart_radar.hpp"
-#include "chartplus/kernel/chart_smith.hpp"
-#include "chartplus/kernel/chart_sunburst.hpp"
-#include "chartplus/kernel/chart_wind_rose.hpp"
 #include "chartplus/ui/wx/wx_chart_sync.hpp"
 #include "chartplus/ui/wx/wx_font_resolver.hpp"
 #include <wx/brush.h>
@@ -105,16 +98,7 @@ constexpr double KEYBOARD_PAN_FRACTION = 0.12;
 }
 
 [[nodiscard]] bool is_radial_stage_kernel(const kernel::IChartBase *chart) noexcept {
-    if (chart == nullptr) {
-        return false;
-    }
-    return (dynamic_cast<const kernel::ChartPie *>(chart) != nullptr) ||
-           (dynamic_cast<const kernel::ChartRadar *>(chart) != nullptr) ||
-           (dynamic_cast<const kernel::ChartPolar *>(chart) != nullptr) ||
-           (dynamic_cast<const kernel::ChartSmith *>(chart) != nullptr) ||
-           (dynamic_cast<const kernel::ChartFunnel *>(chart) != nullptr) ||
-           (dynamic_cast<const kernel::ChartWindRose *>(chart) != nullptr) ||
-           (dynamic_cast<const kernel::ChartSunburst *>(chart) != nullptr);
+    return (chart != nullptr) && !chart->HasCartesianAxes();
 }
 
 struct ResolvedExportTarget {
@@ -353,7 +337,7 @@ void wxChartPlusCtrl::SetChart(kernel::IChartBase *chart) {
     m_hover_overlay.m_active = false;
     m_initial_bounds.reset();
     m_active_bounds.reset();
-    if (m_chart != nullptr) {
+    if ((m_chart != nullptr) && m_chart->HasCartesianAxes()) {
         if (const auto BOUNDS = m_chart->GetPrimaryDataBounds(); BOUNDS.has_value()) {
             const ZoomDomainBounds AUTO_BOUNDS{
                 .m_min_x = BOUNDS->MinX(),
@@ -381,7 +365,7 @@ void wxChartPlusCtrl::SetChart(std::shared_ptr<kernel::IChartBase> chart) {
     m_hover_overlay.m_active = false;
     m_initial_bounds.reset();
     m_active_bounds.reset();
-    if (m_chart != nullptr) {
+    if ((m_chart != nullptr) && m_chart->HasCartesianAxes()) {
         if (const auto BOUNDS = m_chart->GetPrimaryDataBounds(); BOUNDS.has_value()) {
             const ZoomDomainBounds AUTO_BOUNDS{
                 .m_min_x = BOUNDS->MinX(),
@@ -589,13 +573,19 @@ geometry::RectBounds wxChartPlusCtrl::ComputeEffectivePlotRect(
     }
 
     const kernel::ChartConfig &cfg = m_chart->GetConfig();
+    const bool HAS_CARTESIAN = m_chart->HasCartesianAxes();
     const kernel::ChartTheme SCALED_THEME =
         kernel::ChartTheme::FromPreset(cfg.m_theme_preset)
             .ScaledForViewport(base_viewport.TotalWidth(), base_viewport.TotalHeight());
     const kernel::LegendLayout LEGEND_LAYOUT = kernel::ChartBase::ComputeLegendLayout(
-        base_viewport, cfg, SCALED_THEME, m_chart->GetLegendEntries());
+        base_viewport, cfg, SCALED_THEME, m_chart->GetLegendEntries(), HAS_CARTESIAN);
 
     geometry::Margins margins = base_viewport.GetMargins();
+    if (!HAS_CARTESIAN) {
+        margins.m_left = std::min(margins.m_left, 16.0);
+        margins.m_right = std::min(margins.m_right, 16.0);
+        margins.m_bottom = std::min(margins.m_bottom, 16.0);
+    }
     margins.m_top = std::max(margins.m_top, LEGEND_LAYOUT.m_reserved_top_px);
     if (const auto EFFECTIVE_VP = geometry::Viewport::Create(base_viewport.TotalWidth(),
                                                              base_viewport.TotalHeight(),
@@ -624,7 +614,7 @@ bool wxChartPlusCtrl::RebuildFrameIfNeeded(const geometry::Viewport &viewport) {
         return false;
     }
 
-    if (!m_has_saved_axis_config) {
+    if (m_chart->HasCartesianAxes() && !m_has_saved_axis_config) {
         if (const auto BOUNDS = m_chart->GetPrimaryDataBounds(); BOUNDS.has_value()) {
             const ZoomDomainBounds AUTO_BOUNDS{
                 .m_min_x = BOUNDS->MinX(),
@@ -998,15 +988,17 @@ void wxChartPlusCtrl::DrawHoverOverlay(wxGraphicsContext &graphics_ctx,
     const double CUR_X = CURSOR.m_x_coord * SCALE;
     const double CUR_Y = CURSOR.m_y_coord * SCALE;
 
-    wxGraphicsPenInfo guide_pen(wxColour(THEME.m_tooltip_border_stroke.m_color.m_red,
-                                         THEME.m_tooltip_border_stroke.m_color.m_green,
-                                         THEME.m_tooltip_border_stroke.m_color.m_blue,
-                                         190U),
-                                std::max(1.0, SCALE));
-    guide_pen.Style(wxPENSTYLE_SHORT_DASH);
-    graphics_ctx.SetPen(graphics_ctx.CreatePen(guide_pen));
-    graphics_ctx.StrokeLine(CUR_X, PLOT_RECT.m_top * SCALE, CUR_X, PLOT_RECT.Bottom() * SCALE);
-    graphics_ctx.StrokeLine(PLOT_RECT.m_left * SCALE, CUR_Y, PLOT_RECT.Right() * SCALE, CUR_Y);
+    if (IsCartesianInteractionEnabled()) {
+        wxGraphicsPenInfo guide_pen(wxColour(THEME.m_tooltip_border_stroke.m_color.m_red,
+                                             THEME.m_tooltip_border_stroke.m_color.m_green,
+                                             THEME.m_tooltip_border_stroke.m_color.m_blue,
+                                             190U),
+                                    std::max(1.0, SCALE));
+        guide_pen.Style(wxPENSTYLE_SHORT_DASH);
+        graphics_ctx.SetPen(graphics_ctx.CreatePen(guide_pen));
+        graphics_ctx.StrokeLine(CUR_X, PLOT_RECT.m_top * SCALE, CUR_X, PLOT_RECT.Bottom() * SCALE);
+        graphics_ctx.StrokeLine(PLOT_RECT.m_left * SCALE, CUR_Y, PLOT_RECT.Right() * SCALE, CUR_Y);
+    }
 
     if (m_hover_overlay.m_readout_text.empty()) {
         return;
@@ -1426,12 +1418,29 @@ void wxChartPlusCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt
                                      0.0,
                                      1.0);
 
+    if (!IsCartesianInteractionEnabled() && !m_readout_formatter) {
+        if (m_hover_overlay.m_active) {
+            m_hover_overlay.m_active = false;
+            Refresh(false);
+            if (m_sync_group != nullptr) {
+                m_sync_group->BroadcastHoverClear(this);
+            }
+        }
+        return;
+    }
+
     const ZoomDomainBounds ACTIVE_DOMAIN =
-        m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
+        IsCartesianInteractionEnabled()
+            ? m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}))
+            : ZoomDomainBounds{};
     const double DATA_X =
-        ACTIVE_DOMAIN.m_min_x + (NORM_X * (ACTIVE_DOMAIN.m_max_x - ACTIVE_DOMAIN.m_min_x));
+        IsCartesianInteractionEnabled()
+            ? (ACTIVE_DOMAIN.m_min_x + (NORM_X * (ACTIVE_DOMAIN.m_max_x - ACTIVE_DOMAIN.m_min_x)))
+            : 0.0;
     const double DATA_Y =
-        ACTIVE_DOMAIN.m_min_y + (NORM_Y * (ACTIVE_DOMAIN.m_max_y - ACTIVE_DOMAIN.m_min_y));
+        IsCartesianInteractionEnabled()
+            ? (ACTIVE_DOMAIN.m_min_y + (NORM_Y * (ACTIVE_DOMAIN.m_max_y - ACTIVE_DOMAIN.m_min_y)))
+            : 0.0;
 
     const std::string READOUT = m_readout_formatter
                                     ? m_readout_formatter(DATA_X, DATA_Y, NORM_X, NORM_Y)
@@ -1450,7 +1459,7 @@ void wxChartPlusCtrl::UpdateHoverAtCursor(const geometry::ScreenPoint &cursor_pt
     hover_evt.SetNormalizedPoint(NORM_X, NORM_Y);
     ProcessWindowEvent(hover_evt);
 
-    if (m_sync_group != nullptr) {
+    if ((m_sync_group != nullptr) && IsCartesianInteractionEnabled()) {
         m_sync_group->BroadcastHoverX(this, NORM_X, DATA_X);
     }
 }
@@ -1470,11 +1479,17 @@ void wxChartPlusCtrl::EmitPointClickEvent(const geometry::ScreenPoint &click_pt)
                                      0.0,
                                      1.0);
     const ZoomDomainBounds ACTIVE_DOMAIN =
-        m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}));
+        IsCartesianInteractionEnabled()
+            ? m_active_bounds.value_or(m_initial_bounds.value_or(ZoomDomainBounds{}))
+            : ZoomDomainBounds{};
     const double DATA_X =
-        ACTIVE_DOMAIN.m_min_x + (NORM_X * (ACTIVE_DOMAIN.m_max_x - ACTIVE_DOMAIN.m_min_x));
+        IsCartesianInteractionEnabled()
+            ? (ACTIVE_DOMAIN.m_min_x + (NORM_X * (ACTIVE_DOMAIN.m_max_x - ACTIVE_DOMAIN.m_min_x)))
+            : 0.0;
     const double DATA_Y =
-        ACTIVE_DOMAIN.m_min_y + (NORM_Y * (ACTIVE_DOMAIN.m_max_y - ACTIVE_DOMAIN.m_min_y));
+        IsCartesianInteractionEnabled()
+            ? (ACTIVE_DOMAIN.m_min_y + (NORM_Y * (ACTIVE_DOMAIN.m_max_y - ACTIVE_DOMAIN.m_min_y)))
+            : 0.0;
 
     wxChartPlusEvent click_evt(wxEVT_CHARTPLUS_POINT_CLICKED, GetId());
     click_evt.SetEventObject(this);
@@ -1494,7 +1509,7 @@ void wxChartPlusCtrl::HandleLegendClick(const geometry::ScreenPoint &click_pt) {
         kernel::ChartTheme::FromPreset(cfg.m_theme_preset)
             .ScaledForViewport(VIEWPORT.TotalWidth(), VIEWPORT.TotalHeight());
     const kernel::LegendLayout LEGEND_LAYOUT = kernel::ChartBase::ComputeLegendLayout(
-        VIEWPORT, cfg, SCALED_THEME, m_chart->GetLegendEntries());
+        VIEWPORT, cfg, SCALED_THEME, m_chart->GetLegendEntries(), m_chart->HasCartesianAxes());
 
     for (const kernel::LegendItemLayout &item : LEGEND_LAYOUT.m_items) {
         if (item.m_hit_rect.Contains(click_pt)) {
@@ -1508,6 +1523,21 @@ void wxChartPlusCtrl::HandleLegendClick(const geometry::ScreenPoint &click_pt) {
 
             if (m_legend_toggle_callback) {
                 m_legend_toggle_callback(item.m_series_idx);
+            } else {
+                static_cast<void>(
+                    m_chart->SetLegendItemVisible(item.m_series_idx, !item.m_visible));
+                if (m_chart->HasCartesianAxes() && !m_is_live_paused) {
+                    if (const auto BOUNDS = m_chart->GetPrimaryDataBounds(); BOUNDS.has_value()) {
+                        const ZoomDomainBounds AUTO_BOUNDS{
+                            .m_min_x = BOUNDS->MinX(),
+                            .m_max_x = BOUNDS->MaxX(),
+                            .m_min_y = BOUNDS->MinY(),
+                            .m_max_y = BOUNDS->MaxY(),
+                        };
+                        m_initial_bounds = AUTO_BOUNDS;
+                        m_active_bounds = AUTO_BOUNDS;
+                    }
+                }
             }
 
             wxCommandEvent toggle_evt(EVT_CHARTPLUS_LEGEND_TOGGLED, GetId());
@@ -1667,7 +1697,7 @@ void wxChartPlusCtrl::SyncZoomBoundsToChartConfig() {
     }
 
     kernel::ChartConfig cfg = m_chart->GetConfig();
-    if (!m_has_saved_axis_config) {
+    if (m_chart->HasCartesianAxes() && !m_has_saved_axis_config) {
         m_saved_x_axis_config = cfg.m_x_axis_config;
         m_saved_y_axis_config = cfg.m_y_axis_config;
         m_has_saved_axis_config = true;
@@ -1700,7 +1730,8 @@ void wxChartPlusCtrl::ReleaseMouseCaptureIfHeld() noexcept {
 }
 
 void wxChartPlusCtrl::ApplySyncedHoverX(double norm_x, double data_x) {
-    if ((m_chart == nullptr) || !m_interaction_config.m_enable_crosshair) {
+    if ((m_chart == nullptr) || !m_interaction_config.m_enable_crosshair ||
+        !IsCartesianInteractionEnabled()) {
         return;
     }
     const geometry::Viewport VIEWPORT = BuildLogicalViewport();
@@ -1742,6 +1773,9 @@ void wxChartPlusCtrl::ApplySyncedZoomX(double min_x, double max_x) {
 }
 
 void wxChartPlusCtrl::ApplySyncedResetZoom() {
+    if (!IsCartesianInteractionEnabled()) {
+        return;
+    }
     m_is_live_paused = false;
     if (m_initial_bounds.has_value()) {
         m_active_bounds = m_initial_bounds;

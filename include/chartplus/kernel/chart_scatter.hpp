@@ -77,6 +77,11 @@ public:
     [[nodiscard]] auto SetSeriesVisible(std::size_t series_idx, bool visible) noexcept
         -> std::expected<void, ChartError>;
 
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetSeriesVisible(item_idx, visible);
+    }
+
     void ClearSeries() noexcept;
 
     [[nodiscard]] std::size_t SeriesCount() const noexcept { return m_series.size(); }

@@ -90,6 +90,11 @@ public:
     [[nodiscard]] auto SetSeriesVisible(std::size_t series_idx, bool visible) noexcept
         -> std::expected<void, ChartError>;
 
+    [[nodiscard]] auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> override {
+        return SetSeriesVisible(item_idx, visible);
+    }
+
     /// @brief Removes all registered series, categories, and legend entries.
     void ClearAll() noexcept;
 

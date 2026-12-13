@@ -15,7 +15,11 @@ var classchartplus_1_1kernel_1_1ChartRadar =
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartRadar.html#a1ac2d0a960f5b359cd7ed6b720d8fd4e", null ],
     [ "SeriesCount", "classchartplus_1_1kernel_1_1ChartRadar.html#aebb251d65e604d6b1fec307d0bb96dc5", null ],
     [ "SetAxes", "classchartplus_1_1kernel_1_1ChartRadar.html#ab3c84b581105286a16f6e76ce3dbe780", null ],
+    [ "SetConfig", "classchartplus_1_1kernel_1_1ChartRadar.html#aa712d1adf197ba80bdc33ef7f2675226", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartRadar.html#a2cd456dcd7f4e1d00eccee39b4ad1fcb", null ],
     [ "SetOptions", "classchartplus_1_1kernel_1_1ChartRadar.html#af25260c029753dcf689112e8cceced8b", null ],
+    [ "SetSeriesVisible", "classchartplus_1_1kernel_1_1ChartRadar.html#aa46d449199031c8f09cf5c2337aad10b", null ],
+    [ "ShouldRenderCartesianPlane", "classchartplus_1_1kernel_1_1ChartRadar.html#a40cd30376f6144d8f31c7e1ed87bd134", null ],
     [ "ShouldRenderNumericXTicks", "classchartplus_1_1kernel_1_1ChartRadar.html#a7621845d44a73da3d3064cc5d5b991e0", null ],
     [ "ShouldRenderNumericYTicks", "classchartplus_1_1kernel_1_1ChartRadar.html#a16d12950f8bf0408965548484bf46b8f", null ]
 ];

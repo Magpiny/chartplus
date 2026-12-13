@@ -1258,6 +1258,195 @@ void test_ffi_wind_rose_and_sunburst(TestRunner &runner) {
     CpFrameListDestroy(frame);
 }
 
+void test_ffi_cartesian_axis_queries(TestRunner &runner) {
+    const CpViewport VIEWPORT = CpMakeViewport(640.0, 400.0);
+    CpChartConfig cfg = CpDefaultChartConfig();
+    cfg.m_title = "Axis Query Check";
+    cfg.m_x_axis_title = "SHOULD_NOT_APPEAR_X";
+    cfg.m_y_axis_title = "SHOULD_NOT_APPEAR_Y";
+    cfg.m_x_axis_config.m_scale_type = CP_SCALE_LOGARITHMIC;
+    cfg.m_y_axis_config.m_scale_type = CP_SCALE_LOGARITHMIC;
+
+    // Null guard checks
+    bool has_axes = true;
+    runner.CheckEqual(CpChartHasCartesianAxes(nullptr, &has_axes),
+                      CP_STATUS_NULL_POINTER,
+                      "CpChartHasCartesianAxes rejects null handle");
+
+    // Cartesian Line chart reports true
+    CpChartHandle line = nullptr;
+    runner.CheckEqual(CpChartLineCreate(&cfg, &line), CP_STATUS_OK, "LineCreate axis query");
+    runner.CheckEqual(CpChartHasCartesianAxes(line, nullptr),
+                      CP_STATUS_NULL_POINTER,
+                      "CpChartHasCartesianAxes rejects null out pointer");
+    runner.CheckEqual(CpChartHasCartesianAxes(line, &has_axes),
+                      CP_STATUS_OK,
+                      "Line HasCartesianAxes");
+    runner.Check(has_axes, "Line reports has_cartesian_axes == true");
+    CpChartDestroy(line);
+
+    auto verify_non_cartesian = [&runner, VIEWPORT](CpChartHandle handle, const char *label) {
+        bool axes_flag = true;
+        runner.CheckEqual(CpChartHasCartesianAxes(handle, &axes_flag), CP_STATUS_OK, label);
+        runner.Check(!axes_flag, label);
+
+        bool has_bounds = true;
+        CpDataBounds bounds{1.0, 2.0, 3.0, 4.0};
+        runner.CheckEqual(CpChartGetPrimaryDataBounds(handle, &has_bounds, &bounds),
+                          CP_STATUS_OK,
+                          label);
+        runner.Check(!has_bounds, label);
+
+        CpFrameListHandle frame = nullptr;
+        runner.CheckEqual(CpFrameListCreate(VIEWPORT, &frame), CP_STATUS_OK, label);
+        runner.CheckEqual(CpChartBuildFrame(handle, VIEWPORT, frame), CP_STATUS_OK, label);
+        CpExportOptions exp_opts = CpDefaultExportOptions();
+        CpExportBufferHandle svg = nullptr;
+        runner.CheckEqual(CpExportFrameToSvg(frame, &exp_opts, &svg), CP_STATUS_OK, label);
+        const std::string SVG_STR(reinterpret_cast<const char *>(CpExportBufferGetData(svg)),
+                                  CpExportBufferGetSize(svg));
+        runner.Check(SVG_STR.find("SHOULD_NOT_APPEAR_X") == std::string::npos, label);
+        runner.Check(SVG_STR.find("SHOULD_NOT_APPEAR_Y") == std::string::npos, label);
+        CpExportBufferDestroy(svg);
+        CpFrameListDestroy(frame);
+    };
+
+    // 1. Pie
+    CpChartHandle pie = nullptr;
+    runner.CheckEqual(CpChartPieCreate(&cfg, nullptr, &pie), CP_STATUS_OK, "FFI Pie axis check");
+    const CpPieSliceSpec SLICE{
+        .m_label = "A",
+        .m_value = 60.0,
+        .m_has_custom_color = false,
+        .m_custom_color = CpColorRgba{.m_red = 0U, .m_green = 0U, .m_blue = 0U, .m_alpha = 255U},
+        .m_exploded = false,
+        .m_visible = true,
+    };
+    runner.CheckEqual(CpChartPieSetSlices(pie, &SLICE, 1U), CP_STATUS_OK, "FFI Pie SetSlices");
+    verify_non_cartesian(pie, "FFI Pie omits Cartesian axes & bounds");
+    CpChartDestroy(pie);
+
+    // 2. Radar
+    CpChartHandle radar = nullptr;
+    runner.CheckEqual(CpChartRadarCreate(&cfg, false, 4U, &radar), CP_STATUS_OK, "FFI Radar");
+    const char *const AX_LABELS[] = {"A", "B", "C"};
+    const double AX_MIN[] = {0.0, 0.0, 0.0};
+    const double AX_MAX[] = {100.0, 100.0, 100.0};
+    const double RADAR_VALS[] = {80.0, 60.0, 90.0};
+    runner.CheckEqual(CpChartRadarSetAxes(radar, AX_LABELS, AX_MIN, AX_MAX, 3U),
+                      CP_STATUS_OK,
+                      "FFI Radar SetAxes");
+    runner.CheckEqual(
+        CpChartRadarAddSeries(radar, "S1", RADAR_VALS, 3U, true, false, CpColorRgba{}, nullptr),
+        CP_STATUS_OK,
+        "FFI Radar AddSeries");
+    verify_non_cartesian(radar, "FFI Radar omits Cartesian axes & bounds");
+    CpChartDestroy(radar);
+
+    // 3. Polar
+    CpChartHandle polar = nullptr;
+    runner.CheckEqual(CpChartPolarCreate(&cfg, false, false, &polar), CP_STATUS_OK, "FFI Polar");
+    const std::array<CpPolarPoint, 2U> POLAR_PTS{
+        CpPolarPoint{.m_angle = 0.0, .m_radius = 5.0},
+        CpPolarPoint{.m_angle = 90.0, .m_radius = 8.0},
+    };
+    runner.CheckEqual(CpChartPolarAddSeries(polar,
+                                            "Gain",
+                                            POLAR_PTS.data(),
+                                            POLAR_PTS.size(),
+                                            false,
+                                            false,
+                                            false,
+                                            CpColorRgba{},
+                                            nullptr),
+                      CP_STATUS_OK,
+                      "FFI Polar AddSeries");
+    verify_non_cartesian(polar, "FFI Polar omits Cartesian axes & bounds");
+    CpChartDestroy(polar);
+
+    // 4. Smith
+    CpChartHandle smith = nullptr;
+    runner.CheckEqual(CpChartSmithCreate(&cfg, &smith), CP_STATUS_OK, "FFI Smith");
+    const std::array<CpSmithPoint, 2U> SMITH_PTS{
+        CpSmithPoint{.m_real_part = 0.5, .m_imag_part = -0.5},
+        CpSmithPoint{.m_real_part = 1.0, .m_imag_part = 0.2},
+    };
+    runner.CheckEqual(CpChartSmithAddTrace(smith,
+                                           "S11",
+                                           0,
+                                           SMITH_PTS.data(),
+                                           SMITH_PTS.size(),
+                                           true,
+                                           false,
+                                           CpColorRgba{},
+                                           nullptr),
+                      CP_STATUS_OK,
+                      "FFI Smith AddTrace");
+    verify_non_cartesian(smith, "FFI Smith omits Cartesian axes & bounds");
+    CpChartDestroy(smith);
+
+    // 5. Funnel
+    CpChartHandle funnel = nullptr;
+    runner.CheckEqual(CpChartFunnelCreate(&cfg, false, &funnel), CP_STATUS_OK, "FFI Funnel");
+    runner.CheckEqual(CpChartFunnelAddStage(funnel, "Visit", 100.0, false, CpColorRgba{}),
+                      CP_STATUS_OK,
+                      "FFI Funnel AddStage");
+    runner.CheckEqual(CpChartFunnelAddStage(funnel, "Paid", 25.0, false, CpColorRgba{}),
+                      CP_STATUS_OK,
+                      "FFI Funnel AddStage 2");
+    verify_non_cartesian(funnel, "FFI Funnel omits Cartesian axes & bounds");
+    runner.CheckEqual(CpChartFunnelSetStageVisible(funnel, 1U, false),
+                      CP_STATUS_OK,
+                      "FFI Funnel SetStageVisible");
+    runner.CheckEqual(CpChartSetLegendItemVisible(funnel, 1U, true),
+                      CP_STATUS_OK,
+                      "FFI Funnel SetLegendItemVisible");
+    CpChartDestroy(funnel);
+
+    // 6. WindRose
+    CpChartHandle rose = nullptr;
+    runner.CheckEqual(CpChartWindRoseCreate(&cfg, 8U, 0.1, &rose), CP_STATUS_OK, "FFI Rose");
+    const std::array<double, 8U> ROSE_VALS{2.0, 3.0, 4.0, 1.5, 2.5, 5.0, 3.5, 2.0};
+    runner.CheckEqual(
+        CpChartWindRoseAddBand(
+            rose, "Band 1", ROSE_VALS.data(), ROSE_VALS.size(), false, CpColorRgba{}, nullptr),
+        CP_STATUS_OK,
+        "FFI Rose AddBand 1");
+    runner.CheckEqual(
+        CpChartWindRoseAddBand(
+            rose, "Band 2", ROSE_VALS.data(), ROSE_VALS.size(), false, CpColorRgba{}, nullptr),
+        CP_STATUS_OK,
+        "FFI Rose AddBand 2");
+    verify_non_cartesian(rose, "FFI WindRose omits Cartesian axes & bounds");
+    runner.CheckEqual(CpChartWindRoseSetBandVisible(rose, 1U, false),
+                      CP_STATUS_OK,
+                      "FFI WindRose SetBandVisible");
+    runner.CheckEqual(CpChartSetLegendItemVisible(rose, 1U, true),
+                      CP_STATUS_OK,
+                      "FFI WindRose SetLegendItemVisible");
+    CpChartDestroy(rose);
+
+    // 7. Sunburst
+    CpChartHandle sun = nullptr;
+    runner.CheckEqual(CpChartSunburstCreate(&cfg, 0.2, true, &sun), CP_STATUS_OK, "FFI Sunburst");
+    runner.CheckEqual(
+        CpChartSunburstAddNode(sun, "root", "", "Root", 50.0, false, CpColorRgba{}, nullptr),
+        CP_STATUS_OK,
+        "FFI Sunburst AddNode");
+    runner.CheckEqual(
+        CpChartSunburstAddNode(sun, "root2", "", "Root2", 30.0, false, CpColorRgba{}, nullptr),
+        CP_STATUS_OK,
+        "FFI Sunburst AddNode 2");
+    verify_non_cartesian(sun, "FFI Sunburst omits Cartesian axes & bounds");
+    runner.CheckEqual(CpChartSunburstSetNodeVisible(sun, 1U, false),
+                      CP_STATUS_OK,
+                      "FFI Sunburst SetNodeVisible");
+    runner.CheckEqual(CpChartSetLegendItemVisible(sun, 1U, true),
+                      CP_STATUS_OK,
+                      "FFI Sunburst SetLegendItemVisible");
+    CpChartDestroy(sun);
+}
+
 }  // namespace
 
 int main() {
@@ -1269,5 +1458,6 @@ int main() {
     test_ffi_security_and_caching_guards(runner);
     test_ffi_svg_pdf_png_export(runner);
     test_ffi_wind_rose_and_sunburst(runner);
+    test_ffi_cartesian_axis_queries(runner);
     return runner.Report("chartplus_ffi_tests");
 }

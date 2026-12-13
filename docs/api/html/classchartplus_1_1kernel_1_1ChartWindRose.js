@@ -10,7 +10,9 @@ var classchartplus_1_1kernel_1_1ChartWindRose =
     [ "RenderPlotContent", "classchartplus_1_1kernel_1_1ChartWindRose.html#a81087536853dc6a33c286329d4490eab", null ],
     [ "SetBandVisible", "classchartplus_1_1kernel_1_1ChartWindRose.html#a2e83152809bd100f3b3e6a157dfeee33", null ],
     [ "SetConfig", "classchartplus_1_1kernel_1_1ChartWindRose.html#a56f678a1a9918b8bebbb769cce09f8cd", null ],
+    [ "SetLegendItemVisible", "classchartplus_1_1kernel_1_1ChartWindRose.html#a2d11ffa18ccbe5c45b43bd06a061267a", null ],
     [ "SetOptions", "classchartplus_1_1kernel_1_1ChartWindRose.html#a61cd002285e45a65b16c7823975d5466", null ],
+    [ "ShouldRenderCartesianPlane", "classchartplus_1_1kernel_1_1ChartWindRose.html#ad834f9f48df959f659088d85a66098b1", null ],
     [ "ShouldRenderNumericXTicks", "classchartplus_1_1kernel_1_1ChartWindRose.html#afaece8fe265ceddbcfb364138635ba81", null ],
     [ "ShouldRenderNumericYTicks", "classchartplus_1_1kernel_1_1ChartWindRose.html#a5cef0a0cf1a25fc76eb15da4b8b3df97", null ]
 ];

@@ -41,7 +41,27 @@ constexpr std::array<double, 5U> REACTANCE_ARCS{
     2.0,
     5.0,
 };
-constexpr std::size_t REACTANCE_ARC_SAMPLES = 36U;
+constexpr std::size_t REACTANCE_ARC_SAMPLES = 48U;
+
+[[nodiscard]] render::TextAlign select_smith_rim_align(double cos_val) noexcept {
+    if (cos_val > 0.22) {
+        return render::TextAlign::LEFT;
+    }
+    if (cos_val < -0.22) {
+        return render::TextAlign::RIGHT;
+    }
+    return render::TextAlign::CENTER;
+}
+
+[[nodiscard]] render::TextBaseline select_smith_rim_baseline(double screen_sin_val) noexcept {
+    if (screen_sin_val > 0.30) {
+        return render::TextBaseline::TOP;
+    }
+    if (screen_sin_val < -0.30) {
+        return render::TextBaseline::BOTTOM;
+    }
+    return render::TextBaseline::MIDDLE;
+}
 
 [[nodiscard]] render::ColorRgba resolve_trace_color(const SmithTraceSpec &spec,
                                                     const ChartTheme &theme,
@@ -59,45 +79,62 @@ constexpr std::size_t REACTANCE_ARC_SAMPLES = 36U;
     };
 }
 
-[[nodiscard]] auto emit_constant_reactance_arc(const geometry::ScreenPoint &center,
-                                               double disk_radius,
-                                               double reactance_val,
-                                               bool invert_admittance,
-                                               const render::StrokeStyle &stroke,
-                                               std::vector<geometry::ScreenPoint> &arc_scratch,
-                                               render::FrameList &frame)
-    -> std::expected<void, ChartError> {
+struct CanonicalReactanceTable {
+    std::array<std::array<utilities::ReflectionGamma, REACTANCE_ARC_SAMPLES + 1U>,
+               REACTANCE_ARCS.size()>
+        m_arcs{};
+};
+
+[[nodiscard]] const CanonicalReactanceTable &canonical_reactance_table() noexcept {
+    static const CanonicalReactanceTable TABLE = []() noexcept {
+        CanonicalReactanceTable tbl{};
+        for (std::size_t arc_idx = 0U; arc_idx < REACTANCE_ARCS.size(); ++arc_idx) {
+            const double ABS_X = REACTANCE_ARCS[arc_idx];
+            const double RADIUS_X = 1.0 / ABS_X;
+            const double X_SQ_PLUS_ONE = (ABS_X * ABS_X) + 1.0;
+            const double DELTA_U0 = -2.0 / X_SQ_PLUS_ONE;
+            const double DELTA_V0 = ((ABS_X * ABS_X) - 1.0) / (ABS_X * X_SQ_PLUS_ONE);
+            double phi_start = std::atan2(DELTA_V0, DELTA_U0);
+            if (phi_start > 0.0) {
+                phi_start -= 2.0 * std::numbers::pi;
+            }
+            const double PHI_END = -0.5 * std::numbers::pi;
+            for (std::size_t step_idx = 0U; step_idx <= REACTANCE_ARC_SAMPLES; ++step_idx) {
+                const double FRAC =
+                    static_cast<double>(step_idx) / static_cast<double>(REACTANCE_ARC_SAMPLES);
+                const double PHI = phi_start + (FRAC * (PHI_END - phi_start));
+                tbl.m_arcs[arc_idx][step_idx] = utilities::ReflectionGamma{
+                    .m_real = 1.0 + (RADIUS_X * std::cos(PHI)),
+                    .m_imag = RADIUS_X + (RADIUS_X * std::sin(PHI)),
+                };
+            }
+        }
+        return tbl;
+    }();
+    return TABLE;
+}
+
+[[nodiscard]] auto emit_precomputed_reactance_arc(
+    const geometry::ScreenPoint &center,
+    double disk_radius,
+    std::span<const utilities::ReflectionGamma> canonical_arc,
+    double sign_x,
+    bool invert_admittance,
+    const render::StrokeStyle &stroke,
+    std::vector<geometry::ScreenPoint> &arc_scratch,
+    render::FrameList &frame) -> std::expected<void, ChartError> {
     arc_scratch.clear();
-    arc_scratch.reserve(REACTANCE_ARC_SAMPLES + 1U);
-
-    const double ABS_X = std::abs(reactance_val);
-    for (std::size_t step_idx = 0U; step_idx < REACTANCE_ARC_SAMPLES; ++step_idx) {
-        const double PARAM =
-            static_cast<double>(step_idx) / static_cast<double>(REACTANCE_ARC_SAMPLES);
-        const double TAN_ARG = 0.5 * std::numbers::pi * (PARAM * 0.992);
-        const double TANGENT = std::tan(TAN_ARG);
-        const double RES_R = ABS_X * TANGENT * TANGENT;
-
-        const auto GAMMA_RES = utilities::impedance_to_gamma(RES_R, reactance_val);
-        if (!GAMMA_RES) {
-            continue;
-        }
-        utilities::ReflectionGamma gamma = *GAMMA_RES;
-        if (invert_admittance) {
-            gamma.m_real = -gamma.m_real;
-            gamma.m_imag = -gamma.m_imag;
-        }
-        arc_scratch.push_back(gamma_to_screen(center, disk_radius, gamma));
+    arc_scratch.reserve(canonical_arc.size());
+    const double U_SIGN = invert_admittance ? -1.0 : 1.0;
+    const double V_SIGN = (invert_admittance ? -1.0 : 1.0) * sign_x;
+    for (const utilities::ReflectionGamma &pt : canonical_arc) {
+        arc_scratch.push_back(gamma_to_screen(center,
+                                              disk_radius,
+                                              utilities::ReflectionGamma{
+                                                  .m_real = U_SIGN * pt.m_real,
+                                                  .m_imag = V_SIGN * pt.m_imag,
+                                              }));
     }
-
-    // Exact endpoint at open-circuit (+1, 0) or short-circuit (-1, 0) for admittance
-    arc_scratch.push_back(gamma_to_screen(center,
-                                          disk_radius,
-                                          utilities::ReflectionGamma{
-                                              .m_real = invert_admittance ? -1.0 : 1.0,
-                                              .m_imag = 0.0,
-                                          }));
-
     if (arc_scratch.size() >= 2U) {
         if (!frame.PushPolyline(std::span<const geometry::ScreenPoint>{arc_scratch}, stroke))
             [[unlikely]] {
@@ -137,11 +174,14 @@ constexpr std::size_t REACTANCE_ARC_SAMPLES = 36U;
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
     }
-    for (const double SUSC_B : REACTANCE_ARCS) {
-        if (!emit_constant_reactance_arc(
-                center, disk_radius, SUSC_B, true, ADM_STROKE, arc_scratch, frame) ||
-            !emit_constant_reactance_arc(
-                center, disk_radius, -SUSC_B, true, ADM_STROKE, arc_scratch, frame)) [[unlikely]] {
+    const auto &ARC_TBL = canonical_reactance_table();
+    for (std::size_t arc_idx = 0U; arc_idx < REACTANCE_ARCS.size(); ++arc_idx) {
+        const std::span<const utilities::ReflectionGamma> CANONICAL{ARC_TBL.m_arcs[arc_idx]};
+        if (!emit_precomputed_reactance_arc(
+                center, disk_radius, CANONICAL, 1.0, true, ADM_STROKE, arc_scratch, frame) ||
+            !emit_precomputed_reactance_arc(
+                center, disk_radius, CANONICAL, -1.0, true, ADM_STROKE, arc_scratch, frame))
+            [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
     }
@@ -156,21 +196,26 @@ constexpr std::size_t REACTANCE_ARC_SAMPLES = 36U;
                                                   render::FrameList &frame)
     -> std::expected<void, ChartError> {
     std::array<char, 24> label_buf{};
-    for (const double REACT_X : REACTANCE_ARCS) {
-        if (!emit_constant_reactance_arc(center,
-                                         disk_radius,
-                                         REACT_X,
-                                         false,
-                                         theme.m_major_grid_stroke,
-                                         arc_scratch,
-                                         frame) ||
-            !emit_constant_reactance_arc(center,
-                                         disk_radius,
-                                         -REACT_X,
-                                         false,
-                                         theme.m_major_grid_stroke,
-                                         arc_scratch,
-                                         frame)) [[unlikely]] {
+    const auto &ARC_TBL = canonical_reactance_table();
+    for (std::size_t arc_idx = 0U; arc_idx < REACTANCE_ARCS.size(); ++arc_idx) {
+        const double REACT_X = REACTANCE_ARCS[arc_idx];
+        const std::span<const utilities::ReflectionGamma> CANONICAL{ARC_TBL.m_arcs[arc_idx]};
+        if (!emit_precomputed_reactance_arc(center,
+                                            disk_radius,
+                                            CANONICAL,
+                                            1.0,
+                                            false,
+                                            theme.m_major_grid_stroke,
+                                            arc_scratch,
+                                            frame) ||
+            !emit_precomputed_reactance_arc(center,
+                                            disk_radius,
+                                            CANONICAL,
+                                            -1.0,
+                                            false,
+                                            theme.m_major_grid_stroke,
+                                            arc_scratch,
+                                            frame)) [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
         if (!show_labels) {
@@ -184,8 +229,7 @@ constexpr std::size_t REACTANCE_ARC_SAMPLES = 36U;
             if (!RIM_G) {
                 continue;
             }
-            const geometry::ScreenPoint RIM_PT =
-                gamma_to_screen(center, disk_radius + 12.0, *RIM_G);
+            const geometry::ScreenPoint RIM_PT = gamma_to_screen(center, disk_radius + 6.0, *RIM_G);
             const auto FMT =
                 (SIGNED_X > 0.0)
                     ? std::format_to_n(label_buf.data(), label_buf.size(), "+j{:.1f}", SIGNED_X)
@@ -198,8 +242,8 @@ constexpr std::size_t REACTANCE_ARC_SAMPLES = 36U;
                                 std::string_view{label_buf.data(), LEN},
                                 std::max(7.0, theme.m_axis_label_font_pt * 0.82),
                                 theme.m_axis_label_color,
-                                render::TextAlign::CENTER,
-                                render::TextBaseline::MIDDLE)) [[unlikely]] {
+                                select_smith_rim_align(RIM_G->m_real),
+                                select_smith_rim_baseline(-RIM_G->m_imag))) [[unlikely]] {
                 return std::unexpected(ChartError::RENDER_FAILURE);
             }
         }
@@ -250,6 +294,21 @@ constexpr std::size_t REACTANCE_ARC_SAMPLES = 36U;
                 emit_admittance_overlay(center, disk_radius, theme, arc_scratch, frame);
             !ADM_RES) [[unlikely]] {
             return std::unexpected(ADM_RES.error());
+        }
+    }
+
+    if (options.m_show_grid_labels) {
+        if (!frame.PushText(
+                geometry::ScreenPoint{
+                    .m_x_coord = center.m_x_coord - disk_radius - 5.0,
+                    .m_y_coord = center.m_y_coord,
+                },
+                "0.0",
+                std::max(7.0, theme.m_axis_label_font_pt * 0.82),
+                theme.m_axis_label_color,
+                render::TextAlign::RIGHT,
+                render::TextBaseline::MIDDLE)) [[unlikely]] {
+            return std::unexpected(ChartError::RENDER_FAILURE);
         }
     }
 
@@ -320,7 +379,13 @@ ChartSmith::ChartSmith(ChartConfig config, SmithOptions options) noexcept
     : IChartBase(std::move(config)), m_options(std::move(options)) {
     ChartConfig adjusted = GetConfig();
     adjusted.m_show_grid = false;
-    SetConfig(std::move(adjusted));
+    ChartBase::SetConfig(std::move(adjusted));
+}
+
+void ChartSmith::SetConfig(ChartConfig config) noexcept {
+    config.m_show_grid = false;
+    ChartBase::SetConfig(std::move(config));
+    RebuildLegendEntries();
 }
 
 auto ChartSmith::SetOptions(SmithOptions options) -> std::expected<void, ChartError> {
@@ -385,6 +450,18 @@ auto ChartSmith::AddTrace(SmithTraceSpec spec, std::span<const SmithPoint> point
     return NEW_IDX;
 }
 
+auto ChartSmith::SetTraceVisible(std::size_t trace_idx, bool visible) noexcept
+    -> std::expected<void, ChartError> {
+    if (trace_idx >= m_traces.size()) [[unlikely]] {
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+    m_traces.at(trace_idx).m_spec.m_visible = visible;
+    if (trace_idx < m_legend_entries.size()) {
+        m_legend_entries.at(trace_idx).m_visible = visible;
+    }
+    return {};
+}
+
 void ChartSmith::ClearTraces() noexcept {
     m_traces.clear();
     m_legend_entries.clear();
@@ -433,28 +510,50 @@ auto ChartSmith::ComputePrimaryBounds() const -> std::expected<geometry::DataBou
         .m_width = 1.6,
         .m_dash = render::LineDashStyle::SOLID,
     };
-    std::size_t idx = 0U;
-    for (const geometry::ScreenPoint &vtx_pt : screen_pts) {
+    for (std::size_t idx = 0U; idx < screen_pts.size(); ++idx) {
+        const geometry::ScreenPoint &vtx_pt = screen_pts[idx];
         if (!frame.PushCircle(vtx_pt, 3.2, DOT_FILL, DOT_STROKE)) [[unlikely]] {
             return std::unexpected(ChartError::RENDER_FAILURE);
         }
         if (idx < labels.size()) {
-            const std::string &freq_lbl =
-                *std::next(labels.begin(), static_cast<std::ptrdiff_t>(idx));
-            if (!freq_lbl.empty() && !frame.PushText(
-                                         geometry::ScreenPoint{
-                                             .m_x_coord = vtx_pt.m_x_coord + 6.0,
-                                             .m_y_coord = vtx_pt.m_y_coord - 5.0,
-                                         },
-                                         freq_lbl,
-                                         std::max(7.5, theme.m_axis_label_font_pt * 0.85),
-                                         color,
-                                         render::TextAlign::LEFT,
-                                         render::TextBaseline::BOTTOM)) [[unlikely]] {
-                return std::unexpected(ChartError::RENDER_FAILURE);
+            const std::string &freq_lbl = labels[idx];
+            if (!freq_lbl.empty()) {
+                double offset_x = 6.0;
+                double offset_y = -5.0;
+                render::TextAlign align = render::TextAlign::LEFT;
+                render::TextBaseline baseline = render::TextBaseline::BOTTOM;
+                if ((idx + 1U) < screen_pts.size()) {
+                    const geometry::ScreenPoint &next_pt = screen_pts[idx + 1U];
+                    const double DX = next_pt.m_x_coord - vtx_pt.m_x_coord;
+                    const double DY = next_pt.m_y_coord - vtx_pt.m_y_coord;
+                    if (DX > 0.0 && std::abs(DY) < 28.0) {
+                        // Next marker lies directly to the right — place label above-left
+                        offset_x = -5.0;
+                        offset_y = -6.0;
+                        align = render::TextAlign::RIGHT;
+                        baseline = render::TextBaseline::BOTTOM;
+                    } else if (DX > 0.0 && DY < 0.0) {
+                        // Trace moves up-right — place label below-right clear of the chord
+                        offset_x = 7.0;
+                        offset_y = 3.0;
+                        align = render::TextAlign::LEFT;
+                        baseline = render::TextBaseline::TOP;
+                    }
+                }
+                if (!frame.PushText(
+                        geometry::ScreenPoint{
+                            .m_x_coord = vtx_pt.m_x_coord + offset_x,
+                            .m_y_coord = vtx_pt.m_y_coord + offset_y,
+                        },
+                        freq_lbl,
+                        std::max(7.5, theme.m_axis_label_font_pt * 0.85),
+                        color,
+                        align,
+                        baseline)) [[unlikely]] {
+                    return std::unexpected(ChartError::RENDER_FAILURE);
+                }
             }
         }
-        ++idx;
     }
     return {};
 }
@@ -466,23 +565,11 @@ auto ChartSmith::RenderPlotContent(const ChartFrameContext &ctx, render::FrameLi
     }
 
     const geometry::RectBounds PLOT_RECT = ctx.m_effective_viewport.GetPlotRect();
-    const render::FillStyle CANVAS_FILL{
-        .m_color = ctx.m_theme.m_background_color,
-        .m_mode = render::FillMode::SOLID,
-    };
-    const render::StrokeStyle NO_STROKE{
-        .m_color = render::ColorRgba::TRANSPARENT,
-        .m_width = 0.0,
-        .m_dash = render::LineDashStyle::SOLID,
-    };
-    if (!frame.PushRect(PLOT_RECT, CANVAS_FILL, NO_STROKE)) [[unlikely]] {
-        return std::unexpected(ChartError::RENDER_FAILURE);
-    }
 
-    const double LABEL_PAD = m_options.m_show_grid_labels ? 36.0 : 14.0;
+    const double LABEL_PAD = m_options.m_show_grid_labels ? 46.0 : 14.0;
     const double DISK_RADIUS = std::max(24.0,
                                         std::min((PLOT_RECT.m_width * 0.5) - LABEL_PAD,
-                                                 (PLOT_RECT.m_height * 0.5) - 24.0));
+                                                 (PLOT_RECT.m_height * 0.5) - 28.0));
     const geometry::ScreenPoint CENTER{
         .m_x_coord = PLOT_RECT.m_left + (PLOT_RECT.m_width * 0.5),
         .m_y_coord = PLOT_RECT.m_top + (PLOT_RECT.m_height * 0.5),

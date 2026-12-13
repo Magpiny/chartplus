@@ -151,6 +151,14 @@ public:
     /// @brief Returns legend entries for all configured series.
     [[nodiscard]] virtual std::span<const LegendEntry> GetLegendEntries() const noexcept = 0;
 
+    /// @brief Toggles visibility of a legend entry (series, slice, band, trace, stage, or branch).
+    [[nodiscard]] virtual auto SetLegendItemVisible(std::size_t item_idx, bool visible) noexcept
+        -> std::expected<void, ChartError> {
+        static_cast<void>(item_idx);
+        static_cast<void>(visible);
+        return std::unexpected(ChartError::INVALID_CONFIG);
+    }
+
     /// @brief Returns the tight primary data bounds across currently visible series.
     [[nodiscard]] auto GetPrimaryDataBounds() const
         -> std::expected<geometry::DataBounds, ChartError> {
@@ -166,7 +174,11 @@ public:
     [[nodiscard]] static LegendLayout ComputeLegendLayout(const geometry::Viewport &base_viewport,
                                                           const ChartConfig &config,
                                                           const ChartTheme &scaled_theme,
-                                                          std::span<const LegendEntry> entries);
+                                                          std::span<const LegendEntry> entries,
+                                                          bool has_cartesian_axes = true);
+
+    /// @brief Returns true when this chart renders a Cartesian X/Y stage and axes.
+    [[nodiscard]] bool HasCartesianAxes() const noexcept { return ShouldRenderCartesianPlane(); }
 
 protected:
     /// @brief Computes tight primary data bounds across visible series.
@@ -184,6 +196,9 @@ protected:
     [[nodiscard]] virtual auto RenderPlotContent(const ChartFrameContext &ctx,
                                                  render::FrameList &frame) const
         -> std::expected<void, ChartError> = 0;
+    /// @brief Controls whether ChartBase renders the Cartesian stage box, grid, and X/Y axes.
+    [[nodiscard]] virtual bool ShouldRenderCartesianPlane() const noexcept { return true; }
+
     /// @brief Controls whether ChartBase emits numeric X-axis tick labels.
     [[nodiscard]] virtual bool ShouldRenderNumericXTicks() const noexcept { return true; }
 
