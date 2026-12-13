@@ -328,6 +328,8 @@ void test_spsc_queue_tsan_concurrency(TestRunner &runner) {
         }
     }
 
+    producer.join();
+
     runner.Expect(produced_count.load(std::memory_order_acquire) == TOTAL_SAMPLES,
                   "SPSC producer streamed all 50,000 samples");
     runner.Expect(consumed_count == TOTAL_SAMPLES && sequence_valid,
