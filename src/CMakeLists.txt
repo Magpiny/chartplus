@@ -58,6 +58,9 @@ set(CHARTPLUS_KERNEL_SOURCES
     kernel/chart_funnel.cpp
     kernel/chart_wind_rose.cpp
     kernel/chart_sunburst.cpp
+    kernel/chart_sankey.cpp
+    kernel/chart_treemap.cpp
+    kernel/chart_calendar_heatmap.cpp
     kernel/chart_composite.cpp
 )
 

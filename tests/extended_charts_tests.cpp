@@ -15,6 +15,7 @@
 #include "chartplus/kernel/chart_base.hpp"
 #include "chartplus/kernel/chart_box_whisker.hpp"
 #include "chartplus/kernel/chart_bubble.hpp"
+#include "chartplus/kernel/chart_calendar_heatmap.hpp"
 #include "chartplus/kernel/chart_candlestick.hpp"
 #include "chartplus/kernel/chart_contour.hpp"
 #include "chartplus/kernel/chart_error_bar.hpp"
@@ -27,7 +28,9 @@
 #include "chartplus/kernel/chart_polar.hpp"
 #include "chartplus/kernel/chart_radar.hpp"
 #include "chartplus/kernel/chart_renko.hpp"
+#include "chartplus/kernel/chart_sankey.hpp"
 #include "chartplus/kernel/chart_smith.hpp"
+#include "chartplus/kernel/chart_treemap.hpp"
 #include "chartplus/kernel/chart_violin.hpp"
 #include "chartplus/kernel/chart_volume_profile.hpp"
 #include "chartplus/kernel/chart_waterfall.hpp"
@@ -1130,6 +1133,169 @@ void test_security_and_invalid_inputs(TestRunner &runner) {
                   "ChartFunnel rejects negative stage value");
 }
 
+void test_sankey_treemap_and_calendar_heatmap(TestRunner &runner,
+                                              const Viewport &vp,
+                                              FrameList &frame) {
+    using namespace chartplus::kernel;
+    // 1. ChartSankey
+    {
+        ChartSankey sankey(make_cfg("Energy Flow Sankey"));
+        runner.Expect(!sankey.HasCartesianAxes(), "ChartSankey has no Cartesian axes");
+
+        const std::array<SankeyNodeSpec, 6U> NODES{
+            SankeyNodeSpec{.m_id = "solar", .m_label = "Solar"},
+            SankeyNodeSpec{.m_id = "wind", .m_label = "Wind"},
+            SankeyNodeSpec{.m_id = "grid", .m_label = "Grid"},
+            SankeyNodeSpec{.m_id = "battery", .m_label = "Storage"},
+            SankeyNodeSpec{.m_id = "homes", .m_label = "Residential"},
+            SankeyNodeSpec{.m_id = "industry", .m_label = "Industrial"},
+        };
+        const std::array<SankeyLinkSpec, 7U> LINKS{
+            SankeyLinkSpec{.m_source_id = "solar", .m_target_id = "grid", .m_value = 42.0},
+            SankeyLinkSpec{.m_source_id = "solar", .m_target_id = "battery", .m_value = 18.0},
+            SankeyLinkSpec{.m_source_id = "wind", .m_target_id = "grid", .m_value = 35.0},
+            SankeyLinkSpec{.m_source_id = "wind", .m_target_id = "battery", .m_value = 15.0},
+            SankeyLinkSpec{.m_source_id = "battery", .m_target_id = "grid", .m_value = 25.0},
+            SankeyLinkSpec{.m_source_id = "grid", .m_target_id = "homes", .m_value = 58.0},
+            SankeyLinkSpec{.m_source_id = "grid", .m_target_id = "industry", .m_value = 44.0},
+        };
+        runner.Expect(sankey.SetGraph(NODES, LINKS).has_value(), "ChartSankey accepts valid DAG");
+        runner.Expect(sankey.GetLegendEntries().size() == 2U,
+                      "ChartSankey exposes layer-0 source nodes in legend");
+        runner.Expect(sankey.BuildFrame(vp, frame).has_value() && !frame.IsEmpty(),
+                      "ChartSankey renders non-empty frame");
+
+        // Color modes & legend toggle
+        SankeyOptions opts = sankey.GetOptions();
+        opts.m_color_mode = SankeyLinkColorMode::GRADIENT_MIDPOINT;
+        sankey.SetOptions(opts);
+        runner.Expect(sankey.BuildFrame(vp, frame).has_value(),
+                      "ChartSankey renders GRADIENT_MIDPOINT links");
+        runner.Expect(sankey.SetLegendItemVisible(0U, false).has_value(),
+                      "ChartSankey toggles legend item visibility");
+        runner.Expect(!sankey.GetLegendEntries()[0U].m_visible,
+                      "ChartSankey legend reflects hidden source node");
+        runner.Expect(sankey.BuildFrame(vp, frame).has_value(),
+                      "ChartSankey renders with hidden source node");
+
+        // Cycle & invalid link guards
+        ChartSankey bad_sankey(make_cfg("Bad Sankey"));
+        const std::array<SankeyNodeSpec, 2U> CYC_NODES{
+            SankeyNodeSpec{.m_id = "a"},
+            SankeyNodeSpec{.m_id = "b"},
+        };
+        const std::array<SankeyLinkSpec, 2U> CYC_LINKS{
+            SankeyLinkSpec{.m_source_id = "a", .m_target_id = "b", .m_value = 5.0},
+            SankeyLinkSpec{.m_source_id = "b", .m_target_id = "a", .m_value = 3.0},
+        };
+        runner.Expect(!bad_sankey.SetGraph(CYC_NODES, CYC_LINKS).has_value(),
+                      "ChartSankey rejects cyclic graphs");
+        runner.Expect(
+            !bad_sankey
+                 .AddLink(SankeyLinkSpec{.m_source_id = "a", .m_target_id = "a", .m_value = 1.0})
+                 .has_value(),
+            "ChartSankey rejects self-loop link");
+        runner.Expect(
+            !bad_sankey
+                 .AddLink(SankeyLinkSpec{.m_source_id = "a", .m_target_id = "b", .m_value = -2.0})
+                 .has_value(),
+            "ChartSankey rejects non-positive flow link");
+    }
+
+    // 2. ChartTreemap
+    {
+        ChartTreemap treemap(make_cfg("Cloud Spend Treemap"));
+        runner.Expect(!treemap.HasCartesianAxes(), "ChartTreemap has no Cartesian axes");
+
+        const std::array<TreemapNodeSpec, 7U> NODES{
+            TreemapNodeSpec{.m_id = "compute", .m_label = "Compute"},
+            TreemapNodeSpec{.m_id = "storage", .m_label = "Storage"},
+            TreemapNodeSpec{.m_id = "network", .m_label = "Network", .m_value = 18.0},
+            TreemapNodeSpec{
+                .m_id = "k8s", .m_parent_id = "compute", .m_label = "K8s", .m_value = 45.0},
+            TreemapNodeSpec{
+                .m_id = "gpu", .m_parent_id = "compute", .m_label = "GPU", .m_value = 32.0},
+            TreemapNodeSpec{
+                .m_id = "obj", .m_parent_id = "storage", .m_label = "Object", .m_value = 24.0},
+            TreemapNodeSpec{
+                .m_id = "sql", .m_parent_id = "storage", .m_label = "SQL", .m_value = 16.0},
+        };
+        runner.Expect(treemap.SetNodes(NODES).has_value(), "ChartTreemap accepts valid hierarchy");
+        runner.Expect(treemap.GetLegendEntries().size() == 3U,
+                      "ChartTreemap exposes top-level roots in legend");
+        runner.Expect(treemap.BuildFrame(vp, frame).has_value() && !frame.IsEmpty(),
+                      "ChartTreemap renders non-empty squarified frame");
+        runner.Expect(treemap.SetLegendItemVisible(1U, false).has_value(),
+                      "ChartTreemap toggles root branch visibility via legend");
+        runner.Expect(!treemap.GetLegendEntries()[1U].m_visible,
+                      "ChartTreemap legend reflects hidden root branch");
+        runner.Expect(treemap.BuildFrame(vp, frame).has_value(),
+                      "ChartTreemap renders cleanly with hidden root branch");
+
+        // Cycle & negative guards
+        ChartTreemap bad_tm(make_cfg("Bad Treemap"));
+        const std::array<TreemapNodeSpec, 2U> CYC_TM{
+            TreemapNodeSpec{.m_id = "x", .m_parent_id = "y", .m_value = 10.0},
+            TreemapNodeSpec{.m_id = "y", .m_parent_id = "x", .m_value = 10.0},
+        };
+        runner.Expect(!bad_tm.SetNodes(CYC_TM).has_value(),
+                      "ChartTreemap rejects cyclic hierarchy");
+        runner.Expect(!bad_tm.AddNode(TreemapNodeSpec{.m_id = "neg", .m_value = -1.0}).has_value(),
+                      "ChartTreemap rejects negative values");
+    }
+
+    // 3. ChartCalendarHeatmap
+    {
+        ChartCalendarHeatmap cal(make_cfg("2026 Activity Calendar"));
+        runner.Expect(!cal.HasCartesianAxes(), "ChartCalendarHeatmap has no Cartesian axes");
+
+        std::vector<CalendarDaySample> samples;
+        samples.reserve(90U);
+        for (std::uint8_t month = 1U; month <= 3U; ++month) {
+            const std::uint8_t DAYS_IN_M = (month == 2U) ? 28U : 31U;
+            for (std::uint8_t day = 1U; day <= DAYS_IN_M; ++day) {
+                samples.push_back(CalendarDaySample{
+                    .m_year = 2026,
+                    .m_month = month,
+                    .m_day = day,
+                    .m_value = static_cast<double>((static_cast<int>(month) * 7 + day) % 15),
+                });
+            }
+        }
+        runner.Expect(cal.SetSamples(samples).has_value(),
+                      "ChartCalendarHeatmap accepts valid Gregorian dates");
+        runner.Expect(cal.GetLegendEntries().size() == 5U,
+                      "ChartCalendarHeatmap provides 5-step intensity legend");
+        runner.Expect(cal.BuildFrame(vp, frame).has_value() && !frame.IsEmpty(),
+                      "ChartCalendarHeatmap renders non-empty grid");
+
+        CalendarHeatmapOptions mon_opts = cal.GetOptions();
+        mon_opts.m_week_starts_monday = true;
+        mon_opts.m_color_ramp = CalendarColorRamp::VIRIDIS;
+        cal.SetOptions(mon_opts);
+        runner.Expect(cal.BuildFrame(vp, frame).has_value(),
+                      "ChartCalendarHeatmap renders Monday-first Viridis ramp");
+
+        // Leap-year & invalid date guards
+        ChartCalendarHeatmap leap_cal(make_cfg("Leap Calendar"));
+        runner.Expect(leap_cal
+                          .AddSample(CalendarDaySample{
+                              .m_year = 2024, .m_month = 2U, .m_day = 29U, .m_value = 5.0})
+                          .has_value(),
+                      "ChartCalendarHeatmap accepts valid leap day 2024-02-29");
+        runner.Expect(!leap_cal
+                           .AddSample(CalendarDaySample{
+                               .m_year = 2025, .m_month = 2U, .m_day = 29U, .m_value = 5.0})
+                           .has_value(),
+                      "ChartCalendarHeatmap rejects invalid non-leap day 2025-02-29");
+        runner.Expect(!leap_cal
+                           .AddSample(CalendarDaySample{
+                               .m_year = 2026, .m_month = 13U, .m_day = 1U, .m_value = 1.0})
+                           .has_value(),
+                      "ChartCalendarHeatmap rejects invalid month 13");
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -1150,6 +1316,7 @@ int main() {
     test_financial_charts(runner, *VP_RES, frame);
     test_statistical_charts(runner, *VP_RES, frame);
     test_engineering_charts(runner, *VP_RES, frame);
+    test_sankey_treemap_and_calendar_heatmap(runner, *VP_RES, frame);
     test_security_and_invalid_inputs(runner);
 
     if (runner.FailedChecks() == 0U) {

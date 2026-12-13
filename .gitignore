@@ -92,3 +92,7 @@ node_modules/
 **/node_modules/
 .vite/
 .vitest-cache/
+
+# ROADMAP
+ROADMAP.md
+ARCHITECTURE.md

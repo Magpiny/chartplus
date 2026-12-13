@@ -76,9 +76,9 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
     it("initializes runtime natively in Node and reads ABI version + 220-slot layout table", async () => {
         const rt = await initChartplus();
         const abi = rt.getAbiVersion();
-        expect(abi.major).toBe(1);
-        expect(abi.minor).toBe(9);
-        expect(abi.patch).toBe(2);
+        expect(abi.major).toBe(0);
+        expect(abi.minor).toBe(2);
+        expect(abi.patch).toBe(0);
         expect(abi.structAbi).toBeGreaterThanOrEqual(1);
         expect(rt.layout.length).toBe(220);
     });
