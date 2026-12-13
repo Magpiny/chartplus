@@ -340,10 +340,13 @@ void test_ring_buffer_tsan_concurrency(TestRunner &runner) {
 
     RingBuffer<DataPoint2D> ring(RING_CAP, OverflowPolicy::OVERWRITE_OLDEST);
     std::atomic<bool> producer_done{false};
+    std::atomic<std::size_t> snapshots_checked{0U};
 
-    std::jthread producer([&ring, &producer_done](std::stop_token stop_tok) {
-        for (std::size_t sample_idx = 0U; sample_idx < STREAM_COUNT && !stop_tok.stop_requested();
-             ++sample_idx) {
+    std::jthread producer([&ring, &producer_done, &snapshots_checked](std::stop_token stop_tok) {
+        std::size_t sample_idx = 0U;
+        while ((sample_idx < STREAM_COUNT ||
+                snapshots_checked.load(std::memory_order_acquire) == 0U) &&
+               !stop_tok.stop_requested()) {
             const auto PUSH_RES = ring.TryPush(DataPoint2D{
                 .m_x = static_cast<double>(sample_idx),
                 .m_y = static_cast<double>(sample_idx),
@@ -351,15 +354,19 @@ void test_ring_buffer_tsan_concurrency(TestRunner &runner) {
             if (!PUSH_RES.has_value()) {
                 break;
             }
+            ++sample_idx;
+            if ((sample_idx % 4096U == 0U) &&
+                snapshots_checked.load(std::memory_order_acquire) == 0U) {
+                std::this_thread::yield();
+            }
         }
         producer_done.store(true, std::memory_order_release);
     });
 
     std::array<DataPoint2D, RING_CAP> snap_buf{};
-    std::size_t snapshots_checked = 0U;
     bool monotonic_snapshots = true;
 
-    while (!producer_done.load(std::memory_order_acquire)) {
+    const auto CHECK_SNAPSHOT = [&]() {
         const auto SNAP_RES = ring.CopySnapshotTo(std::span<DataPoint2D>{snap_buf});
         if (SNAP_RES.has_value() && *SNAP_RES > 1U) {
             for (std::size_t idx = 1U; idx < *SNAP_RES; ++idx) {
@@ -367,12 +374,18 @@ void test_ring_buffer_tsan_concurrency(TestRunner &runner) {
                     monotonic_snapshots = false;
                 }
             }
-            ++snapshots_checked;
+            snapshots_checked.fetch_add(1U, std::memory_order_release);
         }
+    };
+
+    while (!producer_done.load(std::memory_order_acquire)) {
+        CHECK_SNAPSHOT();
         std::this_thread::yield();
     }
+    producer.join();
+    CHECK_SNAPSHOT();
 
-    runner.Expect(snapshots_checked > 0U && monotonic_snapshots,
+    runner.Expect(snapshots_checked.load(std::memory_order_acquire) > 0U && monotonic_snapshots,
                   "Concurrent RingBuffer snapshots remain strictly monotonic under contention");
 }
 
