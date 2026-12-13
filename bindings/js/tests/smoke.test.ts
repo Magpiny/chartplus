@@ -78,7 +78,7 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
         const abi = rt.getAbiVersion();
         expect(abi.major).toBe(0);
         expect(abi.minor).toBe(2);
-        expect(abi.patch).toBe(0);
+        expect(abi.patch).toBe(1);
         expect(abi.structAbi).toBeGreaterThanOrEqual(1);
         expect(rt.layout.length).toBe(220);
     });

@@ -368,6 +368,197 @@ CP_API CpStatus CP_CALL CpChartSunburstSetNodeVisible(CpChartHandle chart,
                                                       size_t node_idx,
                                                       bool visible);
 
+/* ========================================================================= */
+/* 6. Sankey, Treemap & Calendar Heatmap Charts (v0.2.1 Future-Proof ABI)    */
+/* ========================================================================= */
+
+/** @brief Link ribbon coloring mode for @ref CP_CHART_SANKEY. */
+typedef enum CpSankeyLinkColorMode {
+    CP_SANKEY_COLOR_SOURCE = 0,
+    CP_SANKEY_COLOR_TARGET = 1,
+    CP_SANKEY_COLOR_GRADIENT_MIDPOINT = 2,
+    CP_SANKEY_COLOR_MAX_ENUM = 0x7FFFFFFF
+} CpSankeyLinkColorMode;
+
+/**
+ * @brief Versioned options struct for @ref CpChartSankeyCreate.
+ * @details Initialize via @ref CpSankeyOptionsDefault so `m_struct_size` is set.
+ */
+typedef struct CpSankeyOptions {
+    uint32_t m_struct_size;             /**< Must be `sizeof(CpSankeyOptions)` or `0`. */
+    uint32_t m_layout_iterations;       /**< Barycenter crossing-minimization sweeps [0, 64]. */
+    double m_node_width_px;             /**< Node bar width in pixels [4, 64]. */
+    double m_node_padding_px;           /**< Vertical gap between nodes in pixels [2, 48]. */
+    double m_link_opacity;              /**< Ribbon alpha opacity [0.05, 1.0]. */
+    double m_curvature;                 /**< Cubic-Bezier horizontal tangent ratio [0.1, 0.9]. */
+    CpSankeyLinkColorMode m_color_mode; /**< Ribbon coloring strategy. */
+    uint8_t m_show_labels;              /**< Non-zero to draw node labels. */
+    uint8_t m_show_values;              /**< Non-zero to append total node flow values. */
+    uint8_t m_reserved[2];              /**< Reserved for future flags (must be zero). */
+} CpSankeyOptions;
+
+/** @brief Fixed-width POD node specification for @ref CP_CHART_SANKEY. */
+typedef struct CpSankeyNodeSpec {
+    const char *m_id;           /**< Unique non-empty UTF-8 node identifier. */
+    const char *m_label;        /**< Optional display label (`NULL` defaults to `m_id`). */
+    uint32_t m_layer;           /**< Explicit column layer index when `m_has_layer != 0`. */
+    uint8_t m_has_layer;        /**< Non-zero to override automatic topological layering. */
+    uint8_t m_has_custom_color; /**< Non-zero to apply `m_custom_color`. */
+    uint8_t m_visible;          /**< Non-zero for visible node. */
+    uint8_t m_reserved;         /**< Reserved padding (set to 0). */
+    CpColorRgba m_custom_color; /**< Optional node color override. */
+} CpSankeyNodeSpec;
+
+/** @brief Fixed-width POD weighted flow link for @ref CP_CHART_SANKEY. */
+typedef struct CpSankeyLinkSpec {
+    const char *m_source_id;    /**< Source node ID. */
+    const char *m_target_id;    /**< Target node ID (DAG required). */
+    const char *m_label;        /**< Optional link annotation (`NULL` allowed). */
+    double m_value;             /**< Strictly positive finite flow value. */
+    uint8_t m_has_custom_color; /**< Non-zero to apply `m_custom_color`. */
+    uint8_t m_visible;          /**< Non-zero for visible link. */
+    uint8_t m_reserved[2];      /**< Reserved padding (set to 0). */
+    CpColorRgba m_custom_color; /**< Optional ribbon color override. */
+} CpSankeyLinkSpec;
+
+/** @brief Returns a zero-initialized @ref CpSankeyOptions with default values. */
+CP_API CpSankeyOptions CP_CALL CpSankeyOptionsDefault(void);
+
+/** @brief Creates a directed acyclic @ref CP_CHART_SANKEY handle (`options` may be `NULL`). */
+CP_API CpStatus CP_CALL CpChartSankeyCreate(const CpChartConfig *config,
+                                            const CpSankeyOptions *options,
+                                            CpChartHandle *out_chart);
+
+/** @brief Adds a single node to a Sankey chart (`out_node_idx` may be `NULL`). */
+CP_API CpStatus CP_CALL CpChartSankeyAddNode(CpChartHandle chart,
+                                             const CpSankeyNodeSpec *node,
+                                             size_t *out_node_idx);
+
+/** @brief Adds a single weighted link to a Sankey chart (`out_link_idx` may be `NULL`). */
+CP_API CpStatus CP_CALL CpChartSankeyAddLink(CpChartHandle chart,
+                                             const CpSankeyLinkSpec *link,
+                                             size_t *out_link_idx);
+
+/** @brief Replaces all Sankey nodes and links atomically in a single FFI crossing. */
+CP_API CpStatus CP_CALL CpChartSankeySetGraph(CpChartHandle chart,
+                                              const CpSankeyNodeSpec *nodes,
+                                              size_t node_count,
+                                              const CpSankeyLinkSpec *links,
+                                              size_t link_count);
+
+/** @brief Toggles visibility of a Sankey node by index. */
+CP_API CpStatus CP_CALL CpChartSankeySetNodeVisible(CpChartHandle chart,
+                                                    size_t node_idx,
+                                                    bool visible);
+
+/**
+ * @brief Versioned options struct for @ref CpChartTreemapCreate.
+ * @details Initialize via @ref CpTreemapOptionsDefault so `m_struct_size` is set.
+ */
+typedef struct CpTreemapOptions {
+    uint32_t m_struct_size;       /**< Must be `sizeof(CpTreemapOptions)` or `0`. */
+    uint32_t m_reserved_pad;      /**< Explicit 8-byte alignment padding (set to 0). */
+    double m_outer_padding_px;    /**< Padding inside parent containers [0, 24]. */
+    double m_inner_padding_px;    /**< Gap between sibling tiles [0, 16]. */
+    double m_header_height_px;    /**< Title strip height for branch containers [12, 40]. */
+    double m_border_width_px;     /**< Tile outline width in pixels [0, 4]. */
+    uint8_t m_show_group_headers; /**< Non-zero to draw group header strips. */
+    uint8_t m_show_labels;        /**< Non-zero to draw tile labels. */
+    uint8_t m_show_values;        /**< Non-zero to draw formatted values inside leaf tiles. */
+    uint8_t m_reserved[5];        /**< Reserved for future flags (must be zero). */
+} CpTreemapOptions;
+
+/** @brief Fixed-width POD node specification for @ref CP_CHART_TREEMAP. */
+typedef struct CpTreemapNodeSpec {
+    const char *m_id;           /**< Unique non-empty UTF-8 node identifier. */
+    const char *m_parent_id;    /**< Parent node ID, or `NULL`/empty for top-level roots. */
+    const char *m_label;        /**< Display label (`NULL` defaults to `m_id`). */
+    double m_value;             /**< Non-negative finite leaf or explicit node value. */
+    uint8_t m_has_custom_color; /**< Non-zero to apply `m_custom_color`. */
+    uint8_t m_visible;          /**< Non-zero for visible node/subtree. */
+    uint8_t m_reserved[2];      /**< Reserved padding (set to 0). */
+    CpColorRgba m_custom_color; /**< Optional color override. */
+} CpTreemapNodeSpec;
+
+/** @brief Returns a zero-initialized @ref CpTreemapOptions with default values. */
+CP_API CpTreemapOptions CP_CALL CpTreemapOptionsDefault(void);
+
+/** @brief Creates a squarified hierarchical @ref CP_CHART_TREEMAP handle (`options` may be `NULL`).
+ */
+CP_API CpStatus CP_CALL CpChartTreemapCreate(const CpChartConfig *config,
+                                             const CpTreemapOptions *options,
+                                             CpChartHandle *out_chart);
+
+/** @brief Adds a single node to a Treemap hierarchy (`out_node_idx` may be `NULL`). */
+CP_API CpStatus CP_CALL CpChartTreemapAddNode(CpChartHandle chart,
+                                              const CpTreemapNodeSpec *node,
+                                              size_t *out_node_idx);
+
+/** @brief Replaces all Treemap nodes atomically in a single FFI crossing. */
+CP_API CpStatus CP_CALL CpChartTreemapSetNodes(CpChartHandle chart,
+                                               const CpTreemapNodeSpec *nodes,
+                                               size_t count);
+
+/** @brief Toggles visibility of a Treemap node (and its subtree) by index. */
+CP_API CpStatus CP_CALL CpChartTreemapSetNodeVisible(CpChartHandle chart,
+                                                     size_t node_idx,
+                                                     bool visible);
+
+/** @brief Color ramp presets for @ref CP_CHART_CALENDAR_HEATMAP. */
+typedef enum CpCalendarColorRamp {
+    CP_CALENDAR_RAMP_GITHUB_GREEN = 0,
+    CP_CALENDAR_RAMP_VIRIDIS = 1,
+    CP_CALENDAR_RAMP_PLASMA = 2,
+    CP_CALENDAR_RAMP_THERMAL = 3,
+    CP_CALENDAR_RAMP_OCEAN_TEAL = 4,
+    CP_CALENDAR_RAMP_MAX_ENUM = 0x7FFFFFFF
+} CpCalendarColorRamp;
+
+/**
+ * @brief Versioned options struct for @ref CpChartCalendarHeatmapCreate.
+ * @details Initialize via @ref CpCalendarHeatmapOptionsDefault so `m_struct_size` is set.
+ */
+typedef struct CpCalendarHeatmapOptions {
+    uint32_t m_struct_size;           /**< Must be `sizeof(CpCalendarHeatmapOptions)` or `0`. */
+    CpCalendarColorRamp m_color_ramp; /**< Multi-stop intensity ramp preset. */
+    double m_cell_gap_px;             /**< Gap between day cells in pixels [0, 12]. */
+    double m_min_value_override;   /**< Explicit min scale value when `m_has_min_override != 0`. */
+    double m_max_value_override;   /**< Explicit max scale value when `m_has_max_override != 0`. */
+    uint8_t m_week_starts_monday;  /**< 0 = Sun..Sat rows; non-zero = Mon..Sun rows. */
+    uint8_t m_show_month_labels;   /**< Non-zero to draw month abbreviations above grid. */
+    uint8_t m_show_weekday_labels; /**< Non-zero to draw weekday gutter labels. */
+    uint8_t m_show_empty_days;     /**< Non-zero to draw muted placeholder cells. */
+    uint8_t m_has_min_override;    /**< Non-zero to enable `m_min_value_override`. */
+    uint8_t m_has_max_override;    /**< Non-zero to enable `m_max_value_override`. */
+    uint8_t m_reserved[2];         /**< Reserved for future flags (must be zero). */
+} CpCalendarHeatmapOptions;
+
+/** @brief Fixed-width POD Gregorian calendar day sample for @ref CP_CHART_CALENDAR_HEATMAP. */
+typedef struct CpCalendarDaySample {
+    int32_t m_year;        /**< Gregorian year [1900, 2200]. */
+    uint8_t m_month;       /**< Calendar month [1, 12]. */
+    uint8_t m_day;         /**< Day of month [1, 31] (validated for leap years). */
+    uint8_t m_reserved[2]; /**< Reserved padding (set to 0). */
+    double m_value;        /**< Finite scalar intensity value. */
+} CpCalendarDaySample;
+
+/** @brief Returns a zero-initialized @ref CpCalendarHeatmapOptions with default values. */
+CP_API CpCalendarHeatmapOptions CP_CALL CpCalendarHeatmapOptionsDefault(void);
+
+/** @brief Creates a Gregorian @ref CP_CHART_CALENDAR_HEATMAP handle (`options` may be `NULL`). */
+CP_API CpStatus CP_CALL CpChartCalendarHeatmapCreate(const CpChartConfig *config,
+                                                     const CpCalendarHeatmapOptions *options,
+                                                     CpChartHandle *out_chart);
+
+/** @brief Adds or updates a single calendar day sample. */
+CP_API CpStatus CP_CALL CpChartCalendarHeatmapAddSample(CpChartHandle chart,
+                                                        const CpCalendarDaySample *sample);
+
+/** @brief Replaces all calendar day samples atomically in a single FFI crossing. */
+CP_API CpStatus CP_CALL CpChartCalendarHeatmapSetSamples(CpChartHandle chart,
+                                                         const CpCalendarDaySample *samples,
+                                                         size_t count);
+
 CP_EXTERN_C_END
 
 #endif /* CHARTPLUS_FFI_CP_CHARTS_EXT_H */

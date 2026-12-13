@@ -1447,6 +1447,299 @@ void test_ffi_cartesian_axis_queries(TestRunner &runner) {
     CpChartDestroy(sun);
 }
 
+void test_ffi_v021_abi_stability_and_new_charts(TestRunner &runner) {
+    // 1. Runtime ABI compatibility & capabilities handshake
+    const CpAbiVersion VER = CpGetAbiVersion();
+    runner.CheckEqual(CpCheckAbiCompatibility(VER.m_major, VER.m_minor, VER.m_struct_abi),
+                      CP_STATUS_OK,
+                      "CpCheckAbiCompatibility succeeds for matching header");
+    runner.CheckEqual(CpCheckAbiCompatibility(VER.m_major, 0U, VER.m_struct_abi),
+                      CP_STATUS_OK,
+                      "CpCheckAbiCompatibility succeeds for older minor version");
+    runner.CheckEqual(CpCheckAbiCompatibility(VER.m_major, VER.m_minor + 1U, VER.m_struct_abi),
+                      CP_STATUS_UNSUPPORTED_OPERATION,
+                      "CpCheckAbiCompatibility rejects newer required minor version");
+    runner.CheckEqual(CpCheckAbiCompatibility(VER.m_major + 1U, 0U, VER.m_struct_abi),
+                      CP_STATUS_UNSUPPORTED_OPERATION,
+                      "CpCheckAbiCompatibility rejects major version mismatch");
+    runner.CheckEqual(CpCheckAbiCompatibility(VER.m_major, VER.m_minor, VER.m_struct_abi + 1U),
+                      CP_STATUS_UNSUPPORTED_OPERATION,
+                      "CpCheckAbiCompatibility rejects struct ABI mismatch");
+
+    CpAbiCapabilities caps{};
+    caps.m_struct_size = static_cast<uint32_t>(sizeof(CpAbiCapabilities));
+    runner.CheckEqual(CpGetAbiCapabilities(&caps), CP_STATUS_OK, "CpGetAbiCapabilities succeeds");
+    runner.CheckEqual(caps.m_chart_type_count, 31U, "Capabilities report 31 concrete chart types");
+    runner.CheckEqual(caps.m_pointer_width_bytes,
+                      static_cast<uint32_t>(sizeof(void *)),
+                      "Capabilities report exact runtime pointer width");
+    runner.Check((caps.m_feature_flags & CP_FEATURE_LEGEND_TOGGLE) != 0U,
+                 "Capabilities advertise legend toggle feature");
+
+    CpAbiCapabilities bad_caps{};
+    bad_caps.m_struct_size = 12345U;
+    runner.CheckEqual(CpGetAbiCapabilities(&bad_caps),
+                      CP_STATUS_INVALID_ARGUMENT,
+                      "CpGetAbiCapabilities rejects corrupted m_struct_size");
+    runner.CheckEqual(CpGetAbiCapabilities(nullptr),
+                      CP_STATUS_NULL_POINTER,
+                      "CpGetAbiCapabilities rejects NULL");
+
+    const CpViewport VP = CpMakeViewport(960.0, 540.0);
+    CpChartConfig cfg = CpDefaultChartConfig();
+    cfg.m_title = "v0.2.1 FFI Test";
+
+    // 2. Sankey FFI + data-corruption & security guards
+    {
+        CpSankeyOptions opts = CpSankeyOptionsDefault();
+        CpChartHandle sankey = nullptr;
+        runner.CheckEqual(CpChartSankeyCreate(&cfg, &opts, &sankey),
+                          CP_STATUS_OK,
+                          "CpChartSankeyCreate succeeds");
+
+        CpChartType ctype = CP_CHART_LINE;
+        runner.CheckEqual(CpChartGetType(sankey, &ctype), CP_STATUS_OK, "Sankey GetType");
+        runner.CheckEqual(ctype, CP_CHART_SANKEY, "Sankey concrete CpChartType");
+        bool has_axes = true;
+        runner.CheckEqual(CpChartHasCartesianAxes(sankey, &has_axes), CP_STATUS_OK, "Sankey axes");
+        runner.Check(!has_axes, "FFI Sankey omits Cartesian axes");
+
+        // Mutable caller buffers overwritten immediately after FFI call to test copy isolation
+        std::array<char, 16U> id_a{"src_a"};
+        std::array<char, 16U> id_b{"mid_b"};
+        std::array<char, 16U> id_c{"dst_c"};
+        std::array<char, 16U> lbl_a{"Solar"};
+        const std::array<CpSankeyNodeSpec, 3U> NODES{
+            CpSankeyNodeSpec{.m_id = id_a.data(),
+                             .m_label = lbl_a.data(),
+                             .m_layer = 0U,
+                             .m_has_layer = 0U,
+                             .m_has_custom_color = 0U,
+                             .m_visible = 1U,
+                             .m_reserved = 0U,
+                             .m_custom_color = {}},
+            CpSankeyNodeSpec{.m_id = id_b.data(),
+                             .m_label = "Grid",
+                             .m_layer = 0U,
+                             .m_has_layer = 0U,
+                             .m_has_custom_color = 0U,
+                             .m_visible = 1U,
+                             .m_reserved = 0U,
+                             .m_custom_color = {}},
+            CpSankeyNodeSpec{.m_id = id_c.data(),
+                             .m_label = "Homes",
+                             .m_layer = 0U,
+                             .m_has_layer = 0U,
+                             .m_has_custom_color = 0U,
+                             .m_visible = 1U,
+                             .m_reserved = 0U,
+                             .m_custom_color = {}},
+        };
+        const std::array<CpSankeyLinkSpec, 2U> LINKS{
+            CpSankeyLinkSpec{.m_source_id = id_a.data(),
+                             .m_target_id = id_b.data(),
+                             .m_label = nullptr,
+                             .m_value = 40.0,
+                             .m_has_custom_color = 0U,
+                             .m_visible = 1U,
+                             .m_reserved = {0U, 0U},
+                             .m_custom_color = {}},
+            CpSankeyLinkSpec{.m_source_id = id_b.data(),
+                             .m_target_id = id_c.data(),
+                             .m_label = nullptr,
+                             .m_value = 40.0,
+                             .m_has_custom_color = 0U,
+                             .m_visible = 1U,
+                             .m_reserved = {0U, 0U},
+                             .m_custom_color = {}},
+        };
+        runner.CheckEqual(
+            CpChartSankeySetGraph(sankey, NODES.data(), NODES.size(), LINKS.data(), LINKS.size()),
+            CP_STATUS_OK,
+            "CpChartSankeySetGraph batch succeeds");
+
+        // Clobber caller stack buffers to verify zero dangling references / corruption
+        id_a.fill('X');
+        id_b.fill('Y');
+        id_c.fill('Z');
+        lbl_a.fill('!');
+
+        CpFrameListHandle frame = nullptr;
+        runner.CheckEqual(CpFrameListCreate(VP, &frame), CP_STATUS_OK, "Sankey FrameListCreate");
+        runner.CheckEqual(CpChartBuildFrame(sankey, VP, frame),
+                          CP_STATUS_OK,
+                          "Sankey BuildFrame survives caller buffer clobber");
+        const CpDrawCommand *cmds = nullptr;
+        size_t cmd_count = 0U;
+        runner.CheckEqual(CpFrameListGetCommands(frame, &cmds, &cmd_count),
+                          CP_STATUS_OK,
+                          "GetCommands");
+        runner.Check((cmds != nullptr) && (cmd_count > 5U), "Sankey emitted draw commands");
+        runner.CheckEqual(CpChartSetLegendItemVisible(sankey, 0U, false),
+                          CP_STATUS_OK,
+                          "Sankey SetLegendItemVisible");
+        runner.CheckEqual(CpChartSankeySetNodeVisible(sankey, 0U, true),
+                          CP_STATUS_OK,
+                          "Sankey SetNodeVisible");
+        runner.CheckEqual(CpChartClearData(sankey), CP_STATUS_OK, "Sankey ClearData");
+        CpFrameListDestroy(frame);
+
+        // Security & corruption guards
+        CpSankeyOptions bad_opts = CpSankeyOptionsDefault();
+        bad_opts.m_struct_size = 777U;
+        CpChartHandle bad_h = nullptr;
+        runner.CheckEqual(CpChartSankeyCreate(&cfg, &bad_opts, &bad_h),
+                          CP_STATUS_INVALID_ARGUMENT,
+                          "SankeyCreate rejects corrupted m_struct_size");
+        bad_opts = CpSankeyOptionsDefault();
+        bad_opts.m_color_mode = static_cast<CpSankeyLinkColorMode>(999);
+        runner.CheckEqual(CpChartSankeyCreate(&cfg, &bad_opts, &bad_h),
+                          CP_STATUS_INVALID_ARGUMENT,
+                          "SankeyCreate rejects corrupted enum value");
+        CpSankeyLinkSpec nan_link = LINKS[0];
+        nan_link.m_source_id = "a";
+        nan_link.m_target_id = "b";
+        nan_link.m_value = std::numeric_limits<double>::quiet_NaN();
+        runner.CheckEqual(CpChartSankeyAddLink(sankey, &nan_link, nullptr),
+                          CP_STATUS_NON_FINITE_DATA,
+                          "SankeyAddLink rejects NaN value");
+
+        CpChartDestroy(sankey);
+    }
+
+    // 3. Treemap FFI + security guards
+    {
+        CpTreemapOptions opts = CpTreemapOptionsDefault();
+        CpChartHandle tm = nullptr;
+        runner.CheckEqual(CpChartTreemapCreate(&cfg, &opts, &tm),
+                          CP_STATUS_OK,
+                          "CpChartTreemapCreate succeeds");
+
+        CpChartType ctype = CP_CHART_LINE;
+        runner.CheckEqual(CpChartGetType(tm, &ctype), CP_STATUS_OK, "Treemap GetType");
+        runner.CheckEqual(ctype, CP_CHART_TREEMAP, "Treemap concrete CpChartType");
+        bool has_axes = true;
+        runner.CheckEqual(CpChartHasCartesianAxes(tm, &has_axes), CP_STATUS_OK, "Treemap axes");
+        runner.Check(!has_axes, "FFI Treemap omits Cartesian axes");
+
+        const std::array<CpTreemapNodeSpec, 4U> NODES{
+            CpTreemapNodeSpec{.m_id = "comp",
+                              .m_parent_id = nullptr,
+                              .m_label = "Compute",
+                              .m_value = 0.0,
+                              .m_has_custom_color = 0U,
+                              .m_visible = 1U,
+                              .m_reserved = {0U, 0U},
+                              .m_custom_color = {}},
+            CpTreemapNodeSpec{.m_id = "k8s",
+                              .m_parent_id = "comp",
+                              .m_label = "K8s",
+                              .m_value = 55.0,
+                              .m_has_custom_color = 0U,
+                              .m_visible = 1U,
+                              .m_reserved = {0U, 0U},
+                              .m_custom_color = {}},
+            CpTreemapNodeSpec{.m_id = "gpu",
+                              .m_parent_id = "comp",
+                              .m_label = "GPU",
+                              .m_value = 35.0,
+                              .m_has_custom_color = 0U,
+                              .m_visible = 1U,
+                              .m_reserved = {0U, 0U},
+                              .m_custom_color = {}},
+            CpTreemapNodeSpec{.m_id = "net",
+                              .m_parent_id = nullptr,
+                              .m_label = "Network",
+                              .m_value = 20.0,
+                              .m_has_custom_color = 0U,
+                              .m_visible = 1U,
+                              .m_reserved = {0U, 0U},
+                              .m_custom_color = {}},
+        };
+        runner.CheckEqual(CpChartTreemapSetNodes(tm, NODES.data(), NODES.size()),
+                          CP_STATUS_OK,
+                          "CpChartTreemapSetNodes batch succeeds");
+
+        CpFrameListHandle frame = nullptr;
+        runner.CheckEqual(CpFrameListCreate(VP, &frame), CP_STATUS_OK, "Treemap FrameListCreate");
+        runner.CheckEqual(CpChartBuildFrame(tm, VP, frame), CP_STATUS_OK, "Treemap BuildFrame");
+        runner.CheckEqual(CpChartSetLegendItemVisible(tm, 0U, false),
+                          CP_STATUS_OK,
+                          "Treemap SetLegendItemVisible");
+        runner.CheckEqual(CpChartTreemapSetNodeVisible(tm, 0U, true),
+                          CP_STATUS_OK,
+                          "Treemap SetNodeVisible");
+        runner.CheckEqual(CpChartClearData(tm), CP_STATUS_OK, "Treemap ClearData");
+        CpFrameListDestroy(frame);
+
+        CpTreemapOptions bad_opts = CpTreemapOptionsDefault();
+        bad_opts.m_struct_size = 4U;
+        CpChartHandle bad_h = nullptr;
+        runner.CheckEqual(CpChartTreemapCreate(&cfg, &bad_opts, &bad_h),
+                          CP_STATUS_INVALID_ARGUMENT,
+                          "TreemapCreate rejects corrupted m_struct_size");
+        CpChartDestroy(tm);
+    }
+
+    // 4. Calendar Heatmap FFI + leap-year & security guards
+    {
+        CpCalendarHeatmapOptions opts = CpCalendarHeatmapOptionsDefault();
+        opts.m_week_starts_monday = 1U;
+        opts.m_color_ramp = CP_CALENDAR_RAMP_VIRIDIS;
+        CpChartHandle cal = nullptr;
+        runner.CheckEqual(CpChartCalendarHeatmapCreate(&cfg, &opts, &cal),
+                          CP_STATUS_OK,
+                          "CpChartCalendarHeatmapCreate succeeds");
+
+        CpChartType ctype = CP_CHART_LINE;
+        runner.CheckEqual(CpChartGetType(cal, &ctype), CP_STATUS_OK, "Calendar GetType");
+        runner.CheckEqual(ctype, CP_CHART_CALENDAR_HEATMAP, "Calendar concrete CpChartType");
+        bool has_axes = true;
+        runner.CheckEqual(CpChartHasCartesianAxes(cal, &has_axes), CP_STATUS_OK, "Calendar axes");
+        runner.Check(!has_axes, "FFI CalendarHeatmap omits Cartesian axes");
+
+        const std::array<CpCalendarDaySample, 3U> SAMPLES{
+            CpCalendarDaySample{.m_year = 2024,
+                                .m_month = 2U,
+                                .m_day = 28U,
+                                .m_reserved = {0U, 0U},
+                                .m_value = 3.0},
+            CpCalendarDaySample{.m_year = 2024,
+                                .m_month = 2U,
+                                .m_day = 29U,
+                                .m_reserved = {0U, 0U},
+                                .m_value = 9.0},
+            CpCalendarDaySample{
+                .m_year = 2024, .m_month = 3U, .m_day = 1U, .m_reserved = {0U, 0U}, .m_value = 6.0},
+        };
+        runner.CheckEqual(CpChartCalendarHeatmapSetSamples(cal, SAMPLES.data(), SAMPLES.size()),
+                          CP_STATUS_OK,
+                          "CpChartCalendarHeatmapSetSamples accepts leap year batch");
+
+        CpFrameListHandle frame = nullptr;
+        runner.CheckEqual(CpFrameListCreate(VP, &frame), CP_STATUS_OK, "Calendar FrameListCreate");
+        runner.CheckEqual(CpChartBuildFrame(cal, VP, frame), CP_STATUS_OK, "Calendar BuildFrame");
+        CpFrameListDestroy(frame);
+
+        // Invalid non-leap date & NaN guards
+        const CpCalendarDaySample BAD_DATE{
+            .m_year = 2025, .m_month = 2U, .m_day = 29U, .m_reserved = {0U, 0U}, .m_value = 2.0};
+        runner.CheckEqual(CpChartCalendarHeatmapAddSample(cal, &BAD_DATE),
+                          CP_STATUS_INVALID_ARGUMENT,
+                          "CalendarHeatmap rejects non-leap 2025-02-29");
+        const CpCalendarDaySample NAN_DAY{.m_year = 2025,
+                                          .m_month = 3U,
+                                          .m_day = 1U,
+                                          .m_reserved = {0U, 0U},
+                                          .m_value = std::numeric_limits<double>::quiet_NaN()};
+        runner.CheckEqual(CpChartCalendarHeatmapAddSample(cal, &NAN_DAY),
+                          CP_STATUS_NON_FINITE_DATA,
+                          "CalendarHeatmap rejects NaN sample");
+        runner.CheckEqual(CpChartClearData(cal), CP_STATUS_OK, "Calendar ClearData");
+        CpChartDestroy(cal);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -1459,5 +1752,6 @@ int main() {
     test_ffi_svg_pdf_png_export(runner);
     test_ffi_wind_rose_and_sunburst(runner);
     test_ffi_cartesian_axis_queries(runner);
+    test_ffi_v021_abi_stability_and_new_charts(runner);
     return runner.Report("chartplus_ffi_tests");
 }

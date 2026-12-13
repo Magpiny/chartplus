@@ -15,6 +15,7 @@
 #include <array>
 #include <cstring>
 #include <string>
+#include <type_traits>
 
 namespace chartplus::ffi_internal {
 
@@ -112,6 +113,15 @@ CpStatus map_chart_error(kernel::ChartError err) noexcept {
 
 extern "C" {
 
+static_assert(std::is_standard_layout_v<CpAbiVersion> && std::is_trivially_copyable_v<CpAbiVersion>,
+              "CpAbiVersion must remain a standard-layout trivially-copyable C ABI struct");
+static_assert(sizeof(CpAbiVersion) == 16U, "CpAbiVersion binary size must remain 16 bytes");
+static_assert(std::is_standard_layout_v<CpAbiCapabilities> &&
+                  std::is_trivially_copyable_v<CpAbiCapabilities>,
+              "CpAbiCapabilities must remain a standard-layout trivially-copyable C ABI struct");
+static_assert(sizeof(CpAbiCapabilities) == 48U,
+              "CpAbiCapabilities binary size must remain 48 bytes");
+
 CpAbiVersion CpGetAbiVersion(void) {
     return CpAbiVersion{
         .m_major = static_cast<std::uint32_t>(CP_ABI_VERSION_MAJOR),
@@ -119,6 +129,46 @@ CpAbiVersion CpGetAbiVersion(void) {
         .m_patch = static_cast<std::uint32_t>(CP_ABI_VERSION_PATCH),
         .m_struct_abi = chartplus::ffi_internal::STRUCT_ABI_REVISION,
     };
+}
+
+CpStatus CpCheckAbiCompatibility(uint32_t expected_major,
+                                 uint32_t expected_minor,
+                                 uint32_t expected_struct_abi) {
+    const CpAbiVersion RUNTIME = CpGetAbiVersion();
+    if ((RUNTIME.m_major != expected_major) || (RUNTIME.m_minor < expected_minor) ||
+        (RUNTIME.m_struct_abi != expected_struct_abi)) {
+        return chartplus::ffi_internal::record_error(
+            CP_STATUS_UNSUPPORTED_OPERATION,
+            "ChartPlus runtime ABI is incompatible with caller header version.");
+    }
+    return CP_STATUS_OK;
+}
+
+CpStatus CpGetAbiCapabilities(CpAbiCapabilities *out_caps) {
+    if (out_caps == nullptr) {
+        return chartplus::ffi_internal::record_error(CP_STATUS_NULL_POINTER,
+                                                     "out_caps must not be NULL.");
+    }
+    if ((out_caps->m_struct_size != 0U) &&
+        (out_caps->m_struct_size != static_cast<std::uint32_t>(sizeof(CpAbiCapabilities)))) {
+        return chartplus::ffi_internal::record_error(
+            CP_STATUS_INVALID_ARGUMENT,
+            "CpAbiCapabilities::m_struct_size does not match runtime struct size.");
+    }
+    *out_caps = CpAbiCapabilities{
+        .m_struct_size = static_cast<std::uint32_t>(sizeof(CpAbiCapabilities)),
+        .m_chart_type_count = 31U,
+        .m_pointer_width_bytes = static_cast<std::uint32_t>(sizeof(void *)),
+        .m_feature_flags = static_cast<std::uint32_t>(
+            CP_FEATURE_SVG_EXPORT | CP_FEATURE_PDF_EXPORT | CP_FEATURE_PNG_EXPORT |
+            CP_FEATURE_TELEMETRY_SPSC | CP_FEATURE_LEGEND_TOGGLE),
+        .m_max_string_bytes =
+            static_cast<std::uint64_t>(chartplus::ffi_internal::MAX_FFI_STRING_BYTES),
+        .m_max_element_count =
+            static_cast<std::uint64_t>(chartplus::ffi_internal::MAX_FFI_ELEMENT_CAPACITY),
+        .m_reserved = {0U, 0U, 0U, 0U},
+    };
+    return CP_STATUS_OK;
 }
 
 const char *CpStatusToString(CpStatus status) {

@@ -15,6 +15,7 @@
 
 #include "chartplus/kernel/chart_box_whisker.hpp"
 #include "chartplus/kernel/chart_bubble.hpp"
+#include "chartplus/kernel/chart_calendar_heatmap.hpp"
 #include "chartplus/kernel/chart_composite.hpp"
 #include "chartplus/kernel/chart_contour.hpp"
 #include "chartplus/kernel/chart_error_bar.hpp"
@@ -26,8 +27,10 @@
 #include "chartplus/kernel/chart_polar.hpp"
 #include "chartplus/kernel/chart_radar.hpp"
 #include "chartplus/kernel/chart_renko.hpp"
+#include "chartplus/kernel/chart_sankey.hpp"
 #include "chartplus/kernel/chart_smith.hpp"
 #include "chartplus/kernel/chart_sunburst.hpp"
+#include "chartplus/kernel/chart_treemap.hpp"
 #include "chartplus/kernel/chart_violin.hpp"
 #include "chartplus/kernel/chart_volume_profile.hpp"
 #include "chartplus/kernel/chart_waterfall.hpp"
@@ -41,6 +44,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -162,6 +166,15 @@ CpStatus clear_extended_chart(CpChartHandle chart) {
             return CP_STATUS_OK;
         case CP_CHART_SUNBURST:
             static_cast<kernel::ChartSunburst *>(chart->m_chart.get())->ClearNodes();
+            return CP_STATUS_OK;
+        case CP_CHART_SANKEY:
+            static_cast<kernel::ChartSankey *>(chart->m_chart.get())->Clear();
+            return CP_STATUS_OK;
+        case CP_CHART_TREEMAP:
+            static_cast<kernel::ChartTreemap *>(chart->m_chart.get())->ClearNodes();
+            return CP_STATUS_OK;
+        case CP_CHART_CALENDAR_HEATMAP:
+            static_cast<kernel::ChartCalendarHeatmap *>(chart->m_chart.get())->ClearSamples();
             return CP_STATUS_OK;
         default:
             return record_error(CP_STATUS_INTERNAL_ERROR, "Unknown extended CpChartType.");
@@ -1328,6 +1341,558 @@ CpStatus CpChartSunburstSetNodeVisible(CpChartHandle chart, size_t node_idx, boo
             return TARGET.error();
         }
         const auto RES = (*TARGET)->SetNodeVisible(node_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
+// =============================================================================
+// 6. Sankey, Treemap & Calendar Heatmap Charts (v0.2.1 Future-Proof ABI)
+// =============================================================================
+
+static_assert(std::is_standard_layout_v<CpSankeyOptions> &&
+                  std::is_trivially_copyable_v<CpSankeyOptions>,
+              "CpSankeyOptions must be standard-layout and trivially copyable");
+static_assert(sizeof(CpSankeyOptions) == 48U, "CpSankeyOptions ABI size must remain 48 bytes");
+static_assert(std::is_standard_layout_v<CpSankeyNodeSpec> &&
+                  std::is_trivially_copyable_v<CpSankeyNodeSpec>,
+              "CpSankeyNodeSpec must be standard-layout and trivially copyable");
+static_assert(std::is_standard_layout_v<CpSankeyLinkSpec> &&
+                  std::is_trivially_copyable_v<CpSankeyLinkSpec>,
+              "CpSankeyLinkSpec must be standard-layout and trivially copyable");
+static_assert(std::is_standard_layout_v<CpTreemapOptions> &&
+                  std::is_trivially_copyable_v<CpTreemapOptions>,
+              "CpTreemapOptions must be standard-layout and trivially copyable");
+static_assert(sizeof(CpTreemapOptions) == 48U, "CpTreemapOptions ABI size must remain 48 bytes");
+static_assert(std::is_standard_layout_v<CpTreemapNodeSpec> &&
+                  std::is_trivially_copyable_v<CpTreemapNodeSpec>,
+              "CpTreemapNodeSpec must be standard-layout and trivially copyable");
+static_assert(std::is_standard_layout_v<CpCalendarHeatmapOptions> &&
+                  std::is_trivially_copyable_v<CpCalendarHeatmapOptions>,
+              "CpCalendarHeatmapOptions must be standard-layout and trivially copyable");
+static_assert(sizeof(CpCalendarHeatmapOptions) == 40U,
+              "CpCalendarHeatmapOptions ABI size must remain 40 bytes");
+static_assert(std::is_standard_layout_v<CpCalendarDaySample> &&
+                  std::is_trivially_copyable_v<CpCalendarDaySample>,
+              "CpCalendarDaySample must be standard-layout and trivially copyable");
+static_assert(sizeof(CpCalendarDaySample) == 16U,
+              "CpCalendarDaySample ABI size must remain 16 bytes");
+
+CpSankeyOptions CpSankeyOptionsDefault(void) {
+    return CpSankeyOptions{
+        .m_struct_size = static_cast<std::uint32_t>(sizeof(CpSankeyOptions)),
+        .m_layout_iterations = 24U,
+        .m_node_width_px = 18.0,
+        .m_node_padding_px = 12.0,
+        .m_link_opacity = 0.44,
+        .m_curvature = 0.50,
+        .m_color_mode = CP_SANKEY_COLOR_SOURCE,
+        .m_show_labels = 1U,
+        .m_show_values = 1U,
+        .m_reserved = {0U, 0U},
+    };
+}
+
+CpStatus CpChartSankeyCreate(const CpChartConfig *config,
+                             const CpSankeyOptions *options,
+                             CpChartHandle *out_chart) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto CFG = resolve_config(config);
+        if (!CFG) {
+            return CFG.error();
+        }
+        kernel::SankeyOptions cpp_opts{};
+        if (options != nullptr) {
+            if ((options->m_struct_size != 0U) &&
+                (options->m_struct_size != static_cast<std::uint32_t>(sizeof(CpSankeyOptions)))) {
+                return record_error(CP_STATUS_INVALID_ARGUMENT,
+                                    "CpSankeyOptions::m_struct_size mismatch.");
+            }
+            if (!std::isfinite(options->m_node_width_px) ||
+                !std::isfinite(options->m_node_padding_px) ||
+                !std::isfinite(options->m_link_opacity) || !std::isfinite(options->m_curvature)) {
+                return record_error(CP_STATUS_NON_FINITE_DATA,
+                                    "CpSankeyOptions contains non-finite value.");
+            }
+            switch (options->m_color_mode) {
+                case CP_SANKEY_COLOR_SOURCE:
+                    cpp_opts.m_color_mode = kernel::SankeyLinkColorMode::SOURCE;
+                    break;
+                case CP_SANKEY_COLOR_TARGET:
+                    cpp_opts.m_color_mode = kernel::SankeyLinkColorMode::TARGET;
+                    break;
+                case CP_SANKEY_COLOR_GRADIENT_MIDPOINT:
+                    cpp_opts.m_color_mode = kernel::SankeyLinkColorMode::GRADIENT_MIDPOINT;
+                    break;
+                default:
+                    return record_error(CP_STATUS_INVALID_ARGUMENT,
+                                        "Invalid CpSankeyLinkColorMode enum value.");
+            }
+            cpp_opts.m_node_width_px = options->m_node_width_px;
+            cpp_opts.m_node_padding_px = options->m_node_padding_px;
+            cpp_opts.m_link_opacity = options->m_link_opacity;
+            cpp_opts.m_curvature = options->m_curvature;
+            cpp_opts.m_layout_iterations = options->m_layout_iterations;
+            cpp_opts.m_show_labels = (options->m_show_labels != 0U);
+            cpp_opts.m_show_values = (options->m_show_values != 0U);
+        }
+        return wrap_new_chart(CP_CHART_SANKEY,
+                              std::make_shared<kernel::ChartSankey>(*CFG, cpp_opts),
+                              out_chart);
+    });
+}
+
+CpStatus CpChartSankeyAddNode(CpChartHandle chart,
+                              const CpSankeyNodeSpec *node,
+                              size_t *out_node_idx) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartSankey>(chart, CP_CHART_SANKEY);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (node == nullptr) {
+            return record_error(CP_STATUS_NULL_POINTER, "node must not be NULL.");
+        }
+        auto id_res = copy_bounded_c_string(node->m_id);
+        if (!id_res) {
+            return id_res.error();
+        }
+        auto label_res = copy_bounded_c_string(node->m_label);
+        if (!label_res) {
+            return label_res.error();
+        }
+        kernel::SankeyNodeSpec spec{};
+        spec.m_id = std::move(*id_res);
+        spec.m_label = std::move(*label_res);
+        if (node->m_has_layer != 0U) {
+            spec.m_layer = static_cast<std::size_t>(node->m_layer);
+        }
+        spec.m_custom_color = optional_color(node->m_has_custom_color != 0U, node->m_custom_color);
+        spec.m_visible = (node->m_visible != 0U);
+        const auto RES = (*TARGET)->AddNode(std::move(spec));
+        if (!RES) {
+            return map_chart_error(RES.error());
+        }
+        if (out_node_idx != nullptr) {
+            *out_node_idx = *RES;
+        }
+        return CP_STATUS_OK;
+    });
+}
+
+CpStatus CpChartSankeyAddLink(CpChartHandle chart,
+                              const CpSankeyLinkSpec *link,
+                              size_t *out_link_idx) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartSankey>(chart, CP_CHART_SANKEY);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (link == nullptr) {
+            return record_error(CP_STATUS_NULL_POINTER, "link must not be NULL.");
+        }
+        if (!std::isfinite(link->m_value)) {
+            return record_error(CP_STATUS_NON_FINITE_DATA, "Sankey link value must be finite.");
+        }
+        auto src_res = copy_bounded_c_string(link->m_source_id);
+        if (!src_res) {
+            return src_res.error();
+        }
+        auto dst_res = copy_bounded_c_string(link->m_target_id);
+        if (!dst_res) {
+            return dst_res.error();
+        }
+        auto label_res = copy_bounded_c_string(link->m_label);
+        if (!label_res) {
+            return label_res.error();
+        }
+        kernel::SankeyLinkSpec spec{};
+        spec.m_source_id = std::move(*src_res);
+        spec.m_target_id = std::move(*dst_res);
+        spec.m_label = std::move(*label_res);
+        spec.m_value = link->m_value;
+        spec.m_custom_color = optional_color(link->m_has_custom_color != 0U, link->m_custom_color);
+        spec.m_visible = (link->m_visible != 0U);
+        const auto RES = (*TARGET)->AddLink(std::move(spec));
+        if (!RES) {
+            return map_chart_error(RES.error());
+        }
+        if (out_link_idx != nullptr) {
+            *out_link_idx = *RES;
+        }
+        return CP_STATUS_OK;
+    });
+}
+
+CpStatus CpChartSankeySetGraph(CpChartHandle chart,
+                               const CpSankeyNodeSpec *nodes,
+                               size_t node_count,
+                               const CpSankeyLinkSpec *links,
+                               size_t link_count) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartSankey>(chart, CP_CHART_SANKEY);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (const CpStatus S = validate_buffer_args(nodes, node_count); S != CP_STATUS_OK) {
+            return S;
+        }
+        if (const CpStatus S = validate_buffer_args(links, link_count); S != CP_STATUS_OK) {
+            return S;
+        }
+
+        std::vector<kernel::SankeyNodeSpec> cpp_nodes;
+        cpp_nodes.reserve(node_count);
+        const std::span<const CpSankeyNodeSpec> NODE_SPAN{nodes, node_count};
+        for (const auto &n : NODE_SPAN) {
+            auto id_res = copy_bounded_c_string(n.m_id);
+            if (!id_res) {
+                return id_res.error();
+            }
+            auto label_res = copy_bounded_c_string(n.m_label);
+            if (!label_res) {
+                return label_res.error();
+            }
+            kernel::SankeyNodeSpec spec{};
+            spec.m_id = std::move(*id_res);
+            spec.m_label = std::move(*label_res);
+            if (n.m_has_layer != 0U) {
+                spec.m_layer = static_cast<std::size_t>(n.m_layer);
+            }
+            spec.m_custom_color = optional_color(n.m_has_custom_color != 0U, n.m_custom_color);
+            spec.m_visible = (n.m_visible != 0U);
+            cpp_nodes.push_back(std::move(spec));
+        }
+
+        std::vector<kernel::SankeyLinkSpec> cpp_links;
+        cpp_links.reserve(link_count);
+        const std::span<const CpSankeyLinkSpec> LINK_SPAN{links, link_count};
+        for (const auto &l : LINK_SPAN) {
+            if (!std::isfinite(l.m_value)) {
+                return record_error(CP_STATUS_NON_FINITE_DATA,
+                                    "Sankey link batch contains non-finite value.");
+            }
+            auto src_res = copy_bounded_c_string(l.m_source_id);
+            if (!src_res) {
+                return src_res.error();
+            }
+            auto dst_res = copy_bounded_c_string(l.m_target_id);
+            if (!dst_res) {
+                return dst_res.error();
+            }
+            auto label_res = copy_bounded_c_string(l.m_label);
+            if (!label_res) {
+                return label_res.error();
+            }
+            kernel::SankeyLinkSpec spec{};
+            spec.m_source_id = std::move(*src_res);
+            spec.m_target_id = std::move(*dst_res);
+            spec.m_label = std::move(*label_res);
+            spec.m_value = l.m_value;
+            spec.m_custom_color = optional_color(l.m_has_custom_color != 0U, l.m_custom_color);
+            spec.m_visible = (l.m_visible != 0U);
+            cpp_links.push_back(std::move(spec));
+        }
+
+        const auto RES = (*TARGET)->SetGraph(cpp_nodes, cpp_links);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
+CpStatus CpChartSankeySetNodeVisible(CpChartHandle chart, size_t node_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartSankey>(chart, CP_CHART_SANKEY);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetNodeVisible(node_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
+CpTreemapOptions CpTreemapOptionsDefault(void) {
+    return CpTreemapOptions{
+        .m_struct_size = static_cast<std::uint32_t>(sizeof(CpTreemapOptions)),
+        .m_reserved_pad = 0U,
+        .m_outer_padding_px = 4.0,
+        .m_inner_padding_px = 2.0,
+        .m_header_height_px = 20.0,
+        .m_border_width_px = 1.0,
+        .m_show_group_headers = 1U,
+        .m_show_labels = 1U,
+        .m_show_values = 1U,
+        .m_reserved = {0U, 0U, 0U, 0U, 0U},
+    };
+}
+
+CpStatus CpChartTreemapCreate(const CpChartConfig *config,
+                              const CpTreemapOptions *options,
+                              CpChartHandle *out_chart) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto CFG = resolve_config(config);
+        if (!CFG) {
+            return CFG.error();
+        }
+        kernel::TreemapOptions cpp_opts{};
+        if (options != nullptr) {
+            if ((options->m_struct_size != 0U) &&
+                (options->m_struct_size != static_cast<std::uint32_t>(sizeof(CpTreemapOptions)))) {
+                return record_error(CP_STATUS_INVALID_ARGUMENT,
+                                    "CpTreemapOptions::m_struct_size mismatch.");
+            }
+            if (!std::isfinite(options->m_outer_padding_px) ||
+                !std::isfinite(options->m_inner_padding_px) ||
+                !std::isfinite(options->m_header_height_px) ||
+                !std::isfinite(options->m_border_width_px)) {
+                return record_error(CP_STATUS_NON_FINITE_DATA,
+                                    "CpTreemapOptions contains non-finite value.");
+            }
+            cpp_opts.m_outer_padding_px = options->m_outer_padding_px;
+            cpp_opts.m_inner_padding_px = options->m_inner_padding_px;
+            cpp_opts.m_header_height_px = options->m_header_height_px;
+            cpp_opts.m_border_width_px = options->m_border_width_px;
+            cpp_opts.m_show_group_headers = (options->m_show_group_headers != 0U);
+            cpp_opts.m_show_labels = (options->m_show_labels != 0U);
+            cpp_opts.m_show_values = (options->m_show_values != 0U);
+        }
+        return wrap_new_chart(CP_CHART_TREEMAP,
+                              std::make_shared<kernel::ChartTreemap>(*CFG, cpp_opts),
+                              out_chart);
+    });
+}
+
+CpStatus CpChartTreemapAddNode(CpChartHandle chart,
+                               const CpTreemapNodeSpec *node,
+                               size_t *out_node_idx) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartTreemap>(chart, CP_CHART_TREEMAP);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (node == nullptr) {
+            return record_error(CP_STATUS_NULL_POINTER, "node must not be NULL.");
+        }
+        if (!std::isfinite(node->m_value)) {
+            return record_error(CP_STATUS_NON_FINITE_DATA, "Treemap node value must be finite.");
+        }
+        auto id_res = copy_bounded_c_string(node->m_id);
+        if (!id_res) {
+            return id_res.error();
+        }
+        auto parent_res = copy_bounded_c_string(node->m_parent_id);
+        if (!parent_res) {
+            return parent_res.error();
+        }
+        auto label_res = copy_bounded_c_string(node->m_label);
+        if (!label_res) {
+            return label_res.error();
+        }
+        kernel::TreemapNodeSpec spec{};
+        spec.m_id = std::move(*id_res);
+        spec.m_parent_id = std::move(*parent_res);
+        spec.m_label = std::move(*label_res);
+        spec.m_value = node->m_value;
+        spec.m_custom_color = optional_color(node->m_has_custom_color != 0U, node->m_custom_color);
+        spec.m_visible = (node->m_visible != 0U);
+        const auto RES = (*TARGET)->AddNode(std::move(spec));
+        if (!RES) {
+            return map_chart_error(RES.error());
+        }
+        if (out_node_idx != nullptr) {
+            *out_node_idx = *RES;
+        }
+        return CP_STATUS_OK;
+    });
+}
+
+CpStatus CpChartTreemapSetNodes(CpChartHandle chart, const CpTreemapNodeSpec *nodes, size_t count) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartTreemap>(chart, CP_CHART_TREEMAP);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (const CpStatus S = validate_buffer_args(nodes, count); S != CP_STATUS_OK) {
+            return S;
+        }
+        std::vector<kernel::TreemapNodeSpec> cpp_nodes;
+        cpp_nodes.reserve(count);
+        const std::span<const CpTreemapNodeSpec> NODE_SPAN{nodes, count};
+        for (const auto &n : NODE_SPAN) {
+            if (!std::isfinite(n.m_value)) {
+                return record_error(CP_STATUS_NON_FINITE_DATA,
+                                    "Treemap node batch contains non-finite value.");
+            }
+            auto id_res = copy_bounded_c_string(n.m_id);
+            if (!id_res) {
+                return id_res.error();
+            }
+            auto parent_res = copy_bounded_c_string(n.m_parent_id);
+            if (!parent_res) {
+                return parent_res.error();
+            }
+            auto label_res = copy_bounded_c_string(n.m_label);
+            if (!label_res) {
+                return label_res.error();
+            }
+            kernel::TreemapNodeSpec spec{};
+            spec.m_id = std::move(*id_res);
+            spec.m_parent_id = std::move(*parent_res);
+            spec.m_label = std::move(*label_res);
+            spec.m_value = n.m_value;
+            spec.m_custom_color = optional_color(n.m_has_custom_color != 0U, n.m_custom_color);
+            spec.m_visible = (n.m_visible != 0U);
+            cpp_nodes.push_back(std::move(spec));
+        }
+        const auto RES = (*TARGET)->SetNodes(cpp_nodes);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
+CpStatus CpChartTreemapSetNodeVisible(CpChartHandle chart, size_t node_idx, bool visible) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET = require_chart<kernel::ChartTreemap>(chart, CP_CHART_TREEMAP);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        const auto RES = (*TARGET)->SetNodeVisible(node_idx, visible);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
+CpCalendarHeatmapOptions CpCalendarHeatmapOptionsDefault(void) {
+    return CpCalendarHeatmapOptions{
+        .m_struct_size = static_cast<std::uint32_t>(sizeof(CpCalendarHeatmapOptions)),
+        .m_color_ramp = CP_CALENDAR_RAMP_GITHUB_GREEN,
+        .m_cell_gap_px = 3.0,
+        .m_min_value_override = 0.0,
+        .m_max_value_override = 0.0,
+        .m_week_starts_monday = 0U,
+        .m_show_month_labels = 1U,
+        .m_show_weekday_labels = 1U,
+        .m_show_empty_days = 1U,
+        .m_has_min_override = 0U,
+        .m_has_max_override = 0U,
+        .m_reserved = {0U, 0U},
+    };
+}
+
+CpStatus CpChartCalendarHeatmapCreate(const CpChartConfig *config,
+                                      const CpCalendarHeatmapOptions *options,
+                                      CpChartHandle *out_chart) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto CFG = resolve_config(config);
+        if (!CFG) {
+            return CFG.error();
+        }
+        kernel::CalendarHeatmapOptions cpp_opts{};
+        if (options != nullptr) {
+            if ((options->m_struct_size != 0U) &&
+                (options->m_struct_size !=
+                 static_cast<std::uint32_t>(sizeof(CpCalendarHeatmapOptions)))) {
+                return record_error(CP_STATUS_INVALID_ARGUMENT,
+                                    "CpCalendarHeatmapOptions::m_struct_size mismatch.");
+            }
+            if (!std::isfinite(options->m_cell_gap_px)) {
+                return record_error(CP_STATUS_NON_FINITE_DATA,
+                                    "CpCalendarHeatmapOptions::m_cell_gap_px must be finite.");
+            }
+            switch (options->m_color_ramp) {
+                case CP_CALENDAR_RAMP_GITHUB_GREEN:
+                    cpp_opts.m_color_ramp = kernel::CalendarColorRamp::GITHUB_GREEN;
+                    break;
+                case CP_CALENDAR_RAMP_VIRIDIS:
+                    cpp_opts.m_color_ramp = kernel::CalendarColorRamp::VIRIDIS;
+                    break;
+                case CP_CALENDAR_RAMP_PLASMA:
+                    cpp_opts.m_color_ramp = kernel::CalendarColorRamp::PLASMA;
+                    break;
+                case CP_CALENDAR_RAMP_THERMAL:
+                    cpp_opts.m_color_ramp = kernel::CalendarColorRamp::THERMAL;
+                    break;
+                case CP_CALENDAR_RAMP_OCEAN_TEAL:
+                    cpp_opts.m_color_ramp = kernel::CalendarColorRamp::OCEAN_TEAL;
+                    break;
+                default:
+                    return record_error(CP_STATUS_INVALID_ARGUMENT,
+                                        "Invalid CpCalendarColorRamp enum value.");
+            }
+            cpp_opts.m_cell_gap_px = options->m_cell_gap_px;
+            cpp_opts.m_week_starts_monday = (options->m_week_starts_monday != 0U);
+            cpp_opts.m_show_month_labels = (options->m_show_month_labels != 0U);
+            cpp_opts.m_show_weekday_labels = (options->m_show_weekday_labels != 0U);
+            cpp_opts.m_show_empty_days = (options->m_show_empty_days != 0U);
+            if (options->m_has_min_override != 0U) {
+                if (!std::isfinite(options->m_min_value_override)) {
+                    return record_error(CP_STATUS_NON_FINITE_DATA,
+                                        "m_min_value_override must be finite.");
+                }
+                cpp_opts.m_min_value_override = options->m_min_value_override;
+            }
+            if (options->m_has_max_override != 0U) {
+                if (!std::isfinite(options->m_max_value_override)) {
+                    return record_error(CP_STATUS_NON_FINITE_DATA,
+                                        "m_max_value_override must be finite.");
+                }
+                cpp_opts.m_max_value_override = options->m_max_value_override;
+            }
+        }
+        return wrap_new_chart(CP_CHART_CALENDAR_HEATMAP,
+                              std::make_shared<kernel::ChartCalendarHeatmap>(*CFG, cpp_opts),
+                              out_chart);
+    });
+}
+
+CpStatus CpChartCalendarHeatmapAddSample(CpChartHandle chart, const CpCalendarDaySample *sample) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET =
+            require_chart<kernel::ChartCalendarHeatmap>(chart, CP_CHART_CALENDAR_HEATMAP);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (sample == nullptr) {
+            return record_error(CP_STATUS_NULL_POINTER, "sample must not be NULL.");
+        }
+        if (!std::isfinite(sample->m_value)) {
+            return record_error(CP_STATUS_NON_FINITE_DATA, "Calendar sample value must be finite.");
+        }
+        const kernel::CalendarDaySample CPP_SAMPLE{
+            .m_year = sample->m_year,
+            .m_month = sample->m_month,
+            .m_day = sample->m_day,
+            .m_value = sample->m_value,
+        };
+        const auto RES = (*TARGET)->AddSample(CPP_SAMPLE);
+        return RES ? CP_STATUS_OK : map_chart_error(RES.error());
+    });
+}
+
+CpStatus CpChartCalendarHeatmapSetSamples(CpChartHandle chart,
+                                          const CpCalendarDaySample *samples,
+                                          size_t count) {
+    return guard_ffi_call([&]() -> CpStatus {
+        const auto TARGET =
+            require_chart<kernel::ChartCalendarHeatmap>(chart, CP_CHART_CALENDAR_HEATMAP);
+        if (!TARGET) {
+            return TARGET.error();
+        }
+        if (const CpStatus S = validate_buffer_args(samples, count); S != CP_STATUS_OK) {
+            return S;
+        }
+        std::vector<kernel::CalendarDaySample> cpp_samples;
+        cpp_samples.reserve(count);
+        const std::span<const CpCalendarDaySample> SAMPLE_SPAN{samples, count};
+        for (const auto &s : SAMPLE_SPAN) {
+            if (!std::isfinite(s.m_value)) {
+                return record_error(CP_STATUS_NON_FINITE_DATA,
+                                    "Calendar sample batch contains non-finite value.");
+            }
+            cpp_samples.push_back(kernel::CalendarDaySample{
+                .m_year = s.m_year,
+                .m_month = s.m_month,
+                .m_day = s.m_day,
+                .m_value = s.m_value,
+            });
+        }
+        const auto RES = (*TARGET)->SetSamples(cpp_samples);
         return RES ? CP_STATUS_OK : map_chart_error(RES.error());
     });
 }

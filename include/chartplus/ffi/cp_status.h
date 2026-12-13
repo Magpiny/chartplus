@@ -48,7 +48,7 @@ CP_EXTERN_C_BEGIN
 enum {
     CP_ABI_VERSION_MAJOR = 0, /**< Major version (incremented on breaking ABI changes). */
     CP_ABI_VERSION_MINOR = 2, /**< Minor version (incremented on additive ABI features). */
-    CP_ABI_VERSION_PATCH = 0  /**< Patch version (incremented on bug-fix releases). */
+    CP_ABI_VERSION_PATCH = 1  /**< Patch version (incremented on bug-fix releases). */
 };
 
 /**
@@ -127,6 +127,60 @@ typedef enum CpStatus {
  * O(1).
  */
 CP_API CpAbiVersion CP_CALL CpGetAbiVersion(void);
+
+/**
+ * @brief Feature capability flags reported by @ref CpGetAbiCapabilities.
+ */
+enum {
+    CP_FEATURE_SVG_EXPORT = 1U << 0U,     /**< Built-in SVG vector exporter available. */
+    CP_FEATURE_PDF_EXPORT = 1U << 1U,     /**< Built-in PDF 1.7 vector exporter available. */
+    CP_FEATURE_PNG_EXPORT = 1U << 2U,     /**< Built-in PNG raster exporter available. */
+    CP_FEATURE_TELEMETRY_SPSC = 1U << 3U, /**< Lock-free SPSC queue & RingBuffer available. */
+    CP_FEATURE_LEGEND_TOGGLE = 1U << 4U   /**< Polymorphic CpChartSetLegendItemVisible available. */
+};
+
+/**
+ * @brief Runtime ABI capability and layout descriptor for foreign language bindings.
+ *
+ * @details
+ * Set `m_struct_size = sizeof(CpAbiCapabilities)` (or `0` to accept the current size)
+ * before calling @ref CpGetAbiCapabilities. Fixed-width fields and trailing reserved slots
+ * ensure forward/backward binary compatibility across C++23/26/29 compiler upgrades.
+ */
+typedef struct CpAbiCapabilities {
+    uint32_t m_struct_size;         /**< Caller-supplied `sizeof(CpAbiCapabilities)`. */
+    uint32_t m_chart_type_count;    /**< Total concrete @ref CpChartType implementations. */
+    uint32_t m_pointer_width_bytes; /**< Runtime `sizeof(void*)` (4 or 8). */
+    uint32_t m_feature_flags;       /**< Bitmask of `CP_FEATURE_*` flags. */
+    uint64_t m_max_string_bytes;    /**< Maximum UTF-8 string length accepted per FFI call. */
+    uint64_t m_max_element_count;   /**< Maximum array elements accepted per single FFI call. */
+    uint32_t m_reserved[4];         /**< Reserved for future additive fields (zeroed). */
+} CpAbiCapabilities;
+
+/**
+ * @brief Validates header/runtime ABI compatibility for foreign language bindings.
+ *
+ * @details
+ * Succeeds (`CP_STATUS_OK`) when `runtime.m_major == expected_major`,
+ * `runtime.m_minor >= expected_minor`, and `runtime.m_struct_abi == expected_struct_abi`.
+ *
+ * @param[in] expected_major      Header `CP_ABI_VERSION_MAJOR`.
+ * @param[in] expected_minor      Minimum required `CP_ABI_VERSION_MINOR`.
+ * @param[in] expected_struct_abi Expected binary struct ABI revision (`1` for v0.2.x).
+ * @return @ref CP_STATUS_OK if binary-compatible, or @ref CP_STATUS_UNSUPPORTED_OPERATION.
+ */
+CP_API CpStatus CP_CALL CpCheckAbiCompatibility(uint32_t expected_major,
+                                                uint32_t expected_minor,
+                                                uint32_t expected_struct_abi);
+
+/**
+ * @brief Populates runtime ABI capabilities, limits, and feature flags.
+ *
+ * @param[in,out] out_caps Destination descriptor (`m_struct_size` must be `0` or
+ *                         `sizeof(CpAbiCapabilities)`).
+ * @return @ref CP_STATUS_OK, @ref CP_STATUS_NULL_POINTER, or @ref CP_STATUS_INVALID_ARGUMENT.
+ */
+CP_API CpStatus CP_CALL CpGetAbiCapabilities(CpAbiCapabilities *out_caps);
 
 /**
  * @brief Returns a human-readable UTF-8 description for a @ref CpStatus code.

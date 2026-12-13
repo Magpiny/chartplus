@@ -2392,6 +2392,9 @@ CpStatus CpChartClearData(CpChartHandle chart) {
             case CP_CHART_COMPOSITE:
             case CP_CHART_WIND_ROSE:
             case CP_CHART_SUNBURST:
+            case CP_CHART_SANKEY:
+            case CP_CHART_TREEMAP:
+            case CP_CHART_CALENDAR_HEATMAP:
                 return chartplus::ffi_internal::clear_extended_chart(chart);
             case CP_CHART_MAX_ENUM:
                 break;
