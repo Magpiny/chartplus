@@ -482,6 +482,198 @@ CP_API CpStatus CP_CALL CpWasmSunburstAddNode(CpChartHandle chart,
         chart, node_id, parent_id, label, value, has_color, unpack_rgba(packed_rgba), out_node_idx);
 }
 
+CP_API CpStatus CP_CALL CpWasmSankeyCreate(const CpChartConfig *config,
+                                           double node_width_px,
+                                           double node_padding_px,
+                                           double link_opacity,
+                                           double curvature,
+                                           std::uint32_t layout_iterations,
+                                           std::int32_t color_mode,
+                                           bool show_labels,
+                                           bool show_values,
+                                           CpChartHandle *out_chart) {
+    CpSankeyOptions opts = CpSankeyOptionsDefault();
+    opts.m_node_width_px = node_width_px;
+    opts.m_node_padding_px = node_padding_px;
+    opts.m_link_opacity = link_opacity;
+    opts.m_curvature = curvature;
+    opts.m_layout_iterations = layout_iterations;
+    opts.m_color_mode = static_cast<CpSankeyLinkColorMode>(color_mode);
+    opts.m_show_labels = show_labels ? 1U : 0U;
+    opts.m_show_values = show_values ? 1U : 0U;
+    return CpChartSankeyCreate(config, &opts, out_chart);
+}
+
+CP_API CpStatus CP_CALL CpWasmSankeyAddNode(CpChartHandle chart,
+                                            const char *id,
+                                            const char *label,
+                                            bool has_layer,
+                                            std::uint32_t layer,
+                                            bool has_color,
+                                            std::uint32_t packed_rgba,
+                                            bool visible,
+                                            std::size_t *out_node_idx) {
+    const CpSankeyNodeSpec NODE{
+        .m_id = id,
+        .m_label = label,
+        .m_layer = layer,
+        .m_has_layer = static_cast<std::uint8_t>(has_layer ? 1U : 0U),
+        .m_has_custom_color = static_cast<std::uint8_t>(has_color ? 1U : 0U),
+        .m_visible = static_cast<std::uint8_t>(visible ? 1U : 0U),
+        .m_reserved = 0U,
+        .m_custom_color = unpack_rgba(packed_rgba),
+    };
+    return CpChartSankeyAddNode(chart, &NODE, out_node_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmSankeyAddLink(CpChartHandle chart,
+                                            const char *source_id,
+                                            const char *target_id,
+                                            const char *label,
+                                            double value,
+                                            bool has_color,
+                                            std::uint32_t packed_rgba,
+                                            bool visible,
+                                            std::size_t *out_link_idx) {
+    const CpSankeyLinkSpec LINK{
+        .m_source_id = source_id,
+        .m_target_id = target_id,
+        .m_label = label,
+        .m_value = value,
+        .m_has_custom_color = static_cast<std::uint8_t>(has_color ? 1U : 0U),
+        .m_visible = static_cast<std::uint8_t>(visible ? 1U : 0U),
+        .m_reserved = {0U, 0U},
+        .m_custom_color = unpack_rgba(packed_rgba),
+    };
+    return CpChartSankeyAddLink(chart, &LINK, out_link_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmTreemapCreate(const CpChartConfig *config,
+                                            double outer_padding_px,
+                                            double inner_padding_px,
+                                            double header_height_px,
+                                            double border_width_px,
+                                            bool show_group_headers,
+                                            bool show_labels,
+                                            bool show_values,
+                                            CpChartHandle *out_chart) {
+    CpTreemapOptions opts = CpTreemapOptionsDefault();
+    opts.m_outer_padding_px = outer_padding_px;
+    opts.m_inner_padding_px = inner_padding_px;
+    opts.m_header_height_px = header_height_px;
+    opts.m_border_width_px = border_width_px;
+    opts.m_show_group_headers = show_group_headers ? 1U : 0U;
+    opts.m_show_labels = show_labels ? 1U : 0U;
+    opts.m_show_values = show_values ? 1U : 0U;
+    return CpChartTreemapCreate(config, &opts, out_chart);
+}
+
+CP_API CpStatus CP_CALL CpWasmTreemapAddNode(CpChartHandle chart,
+                                             const char *id,
+                                             const char *parent_id,
+                                             const char *label,
+                                             double value,
+                                             bool has_color,
+                                             std::uint32_t packed_rgba,
+                                             bool visible,
+                                             std::size_t *out_node_idx) {
+    const CpTreemapNodeSpec NODE{
+        .m_id = id,
+        .m_parent_id = parent_id,
+        .m_label = label,
+        .m_value = value,
+        .m_has_custom_color = static_cast<std::uint8_t>(has_color ? 1U : 0U),
+        .m_visible = static_cast<std::uint8_t>(visible ? 1U : 0U),
+        .m_reserved = {0U, 0U},
+        .m_custom_color = unpack_rgba(packed_rgba),
+    };
+    return CpChartTreemapAddNode(chart, &NODE, out_node_idx);
+}
+
+CP_API CpStatus CP_CALL CpWasmCalendarHeatmapCreate(const CpChartConfig *config,
+                                                    std::int32_t color_ramp,
+                                                    double cell_gap_px,
+                                                    bool week_starts_monday,
+                                                    bool show_month_labels,
+                                                    bool show_weekday_labels,
+                                                    bool show_empty_days,
+                                                    bool has_min_override,
+                                                    double min_override,
+                                                    bool has_max_override,
+                                                    double max_override,
+                                                    CpChartHandle *out_chart) {
+    CpCalendarHeatmapOptions opts = CpCalendarHeatmapOptionsDefault();
+    opts.m_color_ramp = static_cast<CpCalendarColorRamp>(color_ramp);
+    opts.m_cell_gap_px = cell_gap_px;
+    opts.m_week_starts_monday = week_starts_monday ? 1U : 0U;
+    opts.m_show_month_labels = show_month_labels ? 1U : 0U;
+    opts.m_show_weekday_labels = show_weekday_labels ? 1U : 0U;
+    opts.m_show_empty_days = show_empty_days ? 1U : 0U;
+    opts.m_has_min_override = has_min_override ? 1U : 0U;
+    opts.m_min_value_override = min_override;
+    opts.m_has_max_override = has_max_override ? 1U : 0U;
+    opts.m_max_value_override = max_override;
+    return CpChartCalendarHeatmapCreate(config, &opts, out_chart);
+}
+
+CP_API CpStatus CP_CALL CpWasmCalendarHeatmapAddSample(
+    CpChartHandle chart, std::int32_t year, std::uint32_t month, std::uint32_t day, double value) {
+    const CpCalendarDaySample SAMPLE{
+        .m_year = year,
+        .m_month = static_cast<std::uint8_t>(month),
+        .m_day = static_cast<std::uint8_t>(day),
+        .m_reserved = {0U, 0U},
+        .m_value = value,
+    };
+    return CpChartCalendarHeatmapAddSample(chart, &SAMPLE);
+}
+
+CP_API CpStatus CP_CALL CpWasmCalendarHeatmapSetSamples(CpChartHandle chart,
+                                                        const std::int32_t *ymd_triples,
+                                                        const double *values,
+                                                        std::size_t count) {
+    if ((count > 0U) && ((ymd_triples == nullptr) || (values == nullptr))) {
+        return CP_STATUS_NULL_POINTER;
+    }
+    if (count > 3660U) {
+        return CP_STATUS_INVALID_ARGUMENT;
+    }
+    CpCalendarDaySample stack_buf[366];
+    std::span<const std::int32_t> ymd{ymd_triples, count * 3U};
+    std::span<const double> vals{values, count};
+    if (count <= 366U) {
+        for (std::size_t i = 0U; i < count; ++i) {
+            stack_buf[i] = CpCalendarDaySample{
+                .m_year = ymd[i * 3U],
+                .m_month = static_cast<std::uint8_t>(ymd[(i * 3U) + 1U]),
+                .m_day = static_cast<std::uint8_t>(ymd[(i * 3U) + 2U]),
+                .m_reserved = {0U, 0U},
+                .m_value = vals[i],
+            };
+        }
+        return CpChartCalendarHeatmapSetSamples(chart, stack_buf, count);
+    }
+    // Larger multi-year span: stream via AddSample after clearing
+    const CpStatus CLEAR_RES = CpChartClearData(chart);
+    if (CLEAR_RES != CP_STATUS_OK) {
+        return CLEAR_RES;
+    }
+    for (std::size_t i = 0U; i < count; ++i) {
+        const CpCalendarDaySample S{
+            .m_year = ymd[i * 3U],
+            .m_month = static_cast<std::uint8_t>(ymd[(i * 3U) + 1U]),
+            .m_day = static_cast<std::uint8_t>(ymd[(i * 3U) + 2U]),
+            .m_reserved = {0U, 0U},
+            .m_value = vals[i],
+        };
+        const CpStatus RES = CpChartCalendarHeatmapAddSample(chart, &S);
+        if (RES != CP_STATUS_OK) {
+            return RES;
+        }
+    }
+    return CP_STATUS_OK;
+}
+
 CP_API void CP_CALL CpWasmHeatmapSamplePalette(CpHeatmapPalette palette,
                                                double normalized_t,
                                                CpColorRgba *out_color) {

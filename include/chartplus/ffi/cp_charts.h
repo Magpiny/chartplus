@@ -91,9 +91,6 @@ typedef enum CpChartType {
     CP_CHART_SANKEY = 28,           /**< @ref chartplus::kernel::ChartSankey. */
     CP_CHART_TREEMAP = 29,          /**< @ref chartplus::kernel::ChartTreemap. */
     CP_CHART_CALENDAR_HEATMAP = 30, /**< @ref chartplus::kernel::ChartCalendarHeatmap. */
-    CP_CHART_SANKEY = 28,         /**< @ref chartplus::kernel::ChartSankey. */
-    CP_CHART_TREEMAP = 29,        /**< @ref chartplus::kernel::ChartTreemap. */
-    CP_CHART_CALENDAR_HEATMAP = 30, /**< @ref chartplus::kernel::ChartCalendarHeatmap. */
     CP_CHART_MAX_ENUM = 0x7FFFFFFF
 } CpChartType;
 

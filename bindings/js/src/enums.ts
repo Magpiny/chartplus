@@ -116,6 +116,9 @@ export enum CpChartType {
     COMPOSITE = 25,
     WIND_ROSE = 26,
     SUNBURST = 27,
+    SANKEY = 28,
+    TREEMAP = 29,
+    CALENDAR_HEATMAP = 30,
 }
 
 export enum CpDecimationAlgorithm {
@@ -211,4 +214,26 @@ export enum CpSmithInputMode {
 export enum CpCompositeYAxis {
     PRIMARY = 0,
     SECONDARY = 1,
+}
+
+export enum CpSankeyLinkColorMode {
+    SOURCE = 0,
+    TARGET = 1,
+    GRADIENT_MIDPOINT = 2,
+}
+
+export enum CpCalendarColorRamp {
+    GITHUB_GREEN = 0,
+    VIRIDIS = 1,
+    PLASMA = 2,
+    THERMAL = 3,
+    OCEAN_TEAL = 4,
+}
+
+export enum CpAbiFeatureFlag {
+    SVG_EXPORT = 1 << 0,
+    PDF_EXPORT = 1 << 1,
+    PNG_EXPORT = 1 << 2,
+    TELEMETRY_SPSC = 1 << 3,
+    LEGEND_TOGGLE = 1 << 4,
 }

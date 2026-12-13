@@ -16,6 +16,8 @@ import type {
     CpPdfPageSize,
     CpRenderDimension,
     CpScaleType,
+    CpSankeyLinkColorMode,
+    CpCalendarColorRamp,
     CpSvgTextMode,
     CpThemePreset,
     CpWaterfallStepKind,
@@ -382,4 +384,78 @@ export interface HistogramOptions {
     readonly binGapPx?: number;
     readonly color?: ColorRgba;
     readonly showBinLabels?: boolean;
+}
+
+export interface AbiCapabilities {
+    readonly structSize: number;
+    readonly chartTypeCount: number;
+    readonly pointerWidthBytes: number;
+    readonly featureFlags: number;
+    readonly maxStringBytes: number;
+    readonly maxElementCount: number;
+}
+
+export interface SankeyOptions {
+    readonly nodeWidthPx?: number;
+    readonly nodePaddingPx?: number;
+    readonly linkOpacity?: number;
+    readonly curvature?: number;
+    readonly layoutIterations?: number;
+    readonly colorMode?: CpSankeyLinkColorMode;
+    readonly showLabels?: boolean;
+    readonly showValues?: boolean;
+}
+
+export interface SankeyNodeSpec {
+    readonly id: string;
+    readonly label?: string;
+    readonly layer?: number;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+}
+
+export interface SankeyLinkSpec {
+    readonly sourceId: string;
+    readonly targetId: string;
+    readonly value: number;
+    readonly label?: string;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+}
+
+export interface TreemapOptions {
+    readonly outerPaddingPx?: number;
+    readonly innerPaddingPx?: number;
+    readonly headerHeightPx?: number;
+    readonly borderWidthPx?: number;
+    readonly showGroupHeaders?: boolean;
+    readonly showLabels?: boolean;
+    readonly showValues?: boolean;
+}
+
+export interface TreemapNodeSpec {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly label?: string;
+    readonly value?: number;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+}
+
+export interface CalendarHeatmapOptions {
+    readonly colorRamp?: CpCalendarColorRamp;
+    readonly cellGapPx?: number;
+    readonly weekStartsMonday?: boolean;
+    readonly showMonthLabels?: boolean;
+    readonly showWeekdayLabels?: boolean;
+    readonly showEmptyDays?: boolean;
+    readonly minValueOverride?: number;
+    readonly maxValueOverride?: number;
+}
+
+export interface CalendarDaySample {
+    readonly year: number;
+    readonly month: number;
+    readonly day: number;
+    readonly value: number;
 }

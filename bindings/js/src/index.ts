@@ -75,4 +75,7 @@ export {
     CompositeChart,
     WindRoseChart,
     SunburstChart,
+    SankeyChart,
+    TreemapChart,
+    CalendarHeatmapChart,
 } from "./charts_extended.js";

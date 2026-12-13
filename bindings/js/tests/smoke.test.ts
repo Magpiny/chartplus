@@ -7,11 +7,14 @@ import {
     BarChart,
     BoxWhiskerChart,
     BubbleChart,
+    CalendarHeatmapChart,
     CandlestickChart,
     ColumnChart,
     ComboChart,
     CompositeChart,
     ContourChart,
+    CpAbiFeatureFlag,
+    CpCalendarColorRamp,
     CpCandleStyle,
     CpCategoricalStackMode,
     CpChartScaleMode,
@@ -25,6 +28,7 @@ import {
     CpLiveWindowMode,
     CpPdfPageSize,
     CpRenderDimension,
+    CpSankeyLinkColorMode,
     CpSmithInputMode,
     CpThemePreset,
     CpWaterfallStepKind,
@@ -45,10 +49,12 @@ import {
     RadarChart,
     RenkoChart,
     RingBuffer,
+    SankeyChart,
     ScatterChart,
     SmithChart,
     SpscTelemetryQueue,
     SunburstChart,
+    TreemapChart,
     ViolinChart,
     VolumeProfileChart,
     WaterfallChart,
@@ -79,6 +85,17 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
         expect(abi.major).toBe(0);
         expect(abi.minor).toBe(2);
         expect(abi.patch).toBe(1);
+        expect(rt.checkAbiCompatibility(0, 2, 1)).toBe(true);
+        expect(rt.checkAbiCompatibility(0, 1, 1)).toBe(true);
+        expect(rt.checkAbiCompatibility(0, 99, 1)).toBe(false);
+        expect(rt.checkAbiCompatibility(99, 0, 1)).toBe(false);
+
+        const caps = rt.getAbiCapabilities();
+        expect(caps.chartTypeCount).toBe(31);
+        expect(caps.pointerWidthBytes).toBe(4);
+        expect((caps.featureFlags & CpAbiFeatureFlag.LEGEND_TOGGLE) !== 0).toBe(true);
+        expect(() => rt.allocScratch(-1)).toThrow(RangeError);
+        expect(() => rt.allocScratch(Number.NaN)).toThrow(RangeError);
         expect(abi.structAbi).toBeGreaterThanOrEqual(1);
         expect(rt.layout.length).toBe(220);
     });
@@ -451,6 +468,71 @@ describe("chartplusjs (bindings/js) full 28-chart, export & WASM ABI suite", () 
         expect(sunburst.exportSvg(vp)).toContain("<svg");
         expect(() => sunburst.addNode({ id: "k8s", value: 10 })).toThrow();
         sunburst.destroy();
+
+        const sankey = new SankeyChart(
+            rt,
+            { title: "Energy Sankey" },
+            { colorMode: CpSankeyLinkColorMode.GRADIENT_MIDPOINT },
+        );
+        sankey.setGraph(
+            [
+                { id: "solar", label: "Solar", color: rgba(56, 189, 248) },
+                { id: "grid", label: "Grid" },
+                { id: "homes", label: "Homes" },
+            ],
+            [
+                { sourceId: "solar", targetId: "grid", value: 42 },
+                { sourceId: "grid", targetId: "homes", value: 42 },
+            ],
+        );
+        expect(sankey.getType()).toBe(CpChartType.SANKEY);
+        expect(sankey.hasCartesianAxes()).toBe(false);
+        expect(sankey.getPrimaryDataBounds()).toBeNull();
+        expect(sankey.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        sankey.setNodeVisible(0, false);
+        expect(sankey.computeLegendItems(vp)[0]!.visible).toBe(false);
+        sankey.setNodeVisible(0, true);
+        expect(sankey.exportSvg(vp)).toContain("<svg");
+        expect(() =>
+            sankey.addLink({ sourceId: "solar", targetId: "solar", value: 10 }),
+        ).toThrow();
+        sankey.destroy();
+
+        const treemap = new TreemapChart(rt, { title: "Spend Treemap" });
+        treemap.setNodes([
+            { id: "compute", label: "Compute", color: rgba(14, 165, 233) },
+            { id: "k8s", parentId: "compute", label: "K8s", value: 48 },
+            { id: "gpu", parentId: "compute", label: "GPU", value: 32 },
+            { id: "storage", label: "Storage", value: 24 },
+        ]);
+        expect(treemap.getType()).toBe(CpChartType.TREEMAP);
+        expect(treemap.hasCartesianAxes()).toBe(false);
+        expect(treemap.getPrimaryDataBounds()).toBeNull();
+        expect(treemap.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(5);
+        treemap.setBranchVisible(1, false);
+        expect(treemap.computeLegendItems(vp)[1]!.visible).toBe(false);
+        treemap.setNodeVisible(3, true);
+        expect(treemap.exportSvg(vp)).toContain("<svg");
+        expect(() => treemap.addNode({ id: "neg", value: -5 })).toThrow();
+        treemap.destroy();
+
+        const cal = new CalendarHeatmapChart(
+            rt,
+            { title: "2024 Activity" },
+            { colorRamp: CpCalendarColorRamp.VIRIDIS, weekStartsMonday: true },
+        );
+        cal.setSamples([
+            { year: 2024, month: 2, day: 28, value: 3 },
+            { year: 2024, month: 2, day: 29, value: 9 },
+            { year: 2024, month: 3, day: 1, value: 5 },
+        ]);
+        expect(cal.getType()).toBe(CpChartType.CALENDAR_HEATMAP);
+        expect(cal.hasCartesianAxes()).toBe(false);
+        expect(cal.getPrimaryDataBounds()).toBeNull();
+        expect(cal.buildFrame(vp).getBufferView().commandCount).toBeGreaterThan(4);
+        expect(cal.exportSvg(vp)).toContain("<svg");
+        expect(() => cal.addSample({ year: 2025, month: 2, day: 29, value: 1 })).toThrow();
+        cal.destroy();
 
         // Multi-layer ChartComposite overlay
         const baseLayer = new LineChart(rt);

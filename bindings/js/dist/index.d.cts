@@ -100,7 +100,10 @@ declare enum CpChartType {
     FUNNEL = 24,
     COMPOSITE = 25,
     WIND_ROSE = 26,
-    SUNBURST = 27
+    SUNBURST = 27,
+    SANKEY = 28,
+    TREEMAP = 29,
+    CALENDAR_HEATMAP = 30
 }
 declare enum CpDecimationAlgorithm {
     NONE = 0,
@@ -180,6 +183,25 @@ declare enum CpSmithInputMode {
 declare enum CpCompositeYAxis {
     PRIMARY = 0,
     SECONDARY = 1
+}
+declare enum CpSankeyLinkColorMode {
+    SOURCE = 0,
+    TARGET = 1,
+    GRADIENT_MIDPOINT = 2
+}
+declare enum CpCalendarColorRamp {
+    GITHUB_GREEN = 0,
+    VIRIDIS = 1,
+    PLASMA = 2,
+    THERMAL = 3,
+    OCEAN_TEAL = 4
+}
+declare enum CpAbiFeatureFlag {
+    SVG_EXPORT = 1,
+    PDF_EXPORT = 2,
+    PNG_EXPORT = 4,
+    TELEMETRY_SPSC = 8,
+    LEGEND_TOGGLE = 16
 }
 
 interface AbiVersion {
@@ -488,6 +510,72 @@ interface HistogramOptions {
     readonly color?: ColorRgba;
     readonly showBinLabels?: boolean;
 }
+interface AbiCapabilities {
+    readonly structSize: number;
+    readonly chartTypeCount: number;
+    readonly pointerWidthBytes: number;
+    readonly featureFlags: number;
+    readonly maxStringBytes: number;
+    readonly maxElementCount: number;
+}
+interface SankeyOptions {
+    readonly nodeWidthPx?: number;
+    readonly nodePaddingPx?: number;
+    readonly linkOpacity?: number;
+    readonly curvature?: number;
+    readonly layoutIterations?: number;
+    readonly colorMode?: CpSankeyLinkColorMode;
+    readonly showLabels?: boolean;
+    readonly showValues?: boolean;
+}
+interface SankeyNodeSpec {
+    readonly id: string;
+    readonly label?: string;
+    readonly layer?: number;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+}
+interface SankeyLinkSpec {
+    readonly sourceId: string;
+    readonly targetId: string;
+    readonly value: number;
+    readonly label?: string;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+}
+interface TreemapOptions {
+    readonly outerPaddingPx?: number;
+    readonly innerPaddingPx?: number;
+    readonly headerHeightPx?: number;
+    readonly borderWidthPx?: number;
+    readonly showGroupHeaders?: boolean;
+    readonly showLabels?: boolean;
+    readonly showValues?: boolean;
+}
+interface TreemapNodeSpec {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly label?: string;
+    readonly value?: number;
+    readonly color?: ColorRgba;
+    readonly visible?: boolean;
+}
+interface CalendarHeatmapOptions {
+    readonly colorRamp?: CpCalendarColorRamp;
+    readonly cellGapPx?: number;
+    readonly weekStartsMonday?: boolean;
+    readonly showMonthLabels?: boolean;
+    readonly showWeekdayLabels?: boolean;
+    readonly showEmptyDays?: boolean;
+    readonly minValueOverride?: number;
+    readonly maxValueOverride?: number;
+}
+interface CalendarDaySample {
+    readonly year: number;
+    readonly month: number;
+    readonly day: number;
+    readonly value: number;
+}
 
 declare class ChartplusError extends Error {
     readonly status: CpStatus;
@@ -649,6 +737,18 @@ interface ChartplusWasmExports {
     _CpChartSunburstCreate(configPtr: number, innerRadiusRatio: number, showLabels: number, outChartPtr: number): number;
     _CpWasmSunburstAddNode(chart: number, nodeIdPtr: number, parentIdPtr: number, labelPtr: number, value: number, hasColor: number, packedRgba: number, outNodeIdxPtr: number): number;
     _CpChartSunburstSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpCheckAbiCompatibility(expectedMajor: number, expectedMinor: number, expectedStructAbi: number): number;
+    _CpGetAbiCapabilities(outCapsPtr: number): number;
+    _CpWasmSankeyCreate(configPtr: number, nodeWidthPx: number, nodePaddingPx: number, linkOpacity: number, curvature: number, layoutIterations: number, colorMode: number, showLabels: number, showValues: number, outChartPtr: number): number;
+    _CpWasmSankeyAddNode(chart: number, idPtr: number, labelPtr: number, hasLayer: number, layer: number, hasColor: number, packedRgba: number, visible: number, outNodeIdxPtr: number): number;
+    _CpWasmSankeyAddLink(chart: number, srcIdPtr: number, dstIdPtr: number, labelPtr: number, value: number, hasColor: number, packedRgba: number, visible: number, outLinkIdxPtr: number): number;
+    _CpChartSankeySetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpWasmTreemapCreate(configPtr: number, outerPaddingPx: number, innerPaddingPx: number, headerHeightPx: number, borderWidthPx: number, showGroupHeaders: number, showLabels: number, showValues: number, outChartPtr: number): number;
+    _CpWasmTreemapAddNode(chart: number, idPtr: number, parentIdPtr: number, labelPtr: number, value: number, hasColor: number, packedRgba: number, visible: number, outNodeIdxPtr: number): number;
+    _CpChartTreemapSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpWasmCalendarHeatmapCreate(configPtr: number, colorRamp: number, cellGapPx: number, weekStartsMonday: number, showMonthLabels: number, showWeekdayLabels: number, showEmptyDays: number, hasMinOverride: number, minOverride: number, hasMaxOverride: number, maxOverride: number, outChartPtr: number): number;
+    _CpWasmCalendarHeatmapAddSample(chart: number, year: number, month: number, day: number, value: number): number;
+    _CpWasmCalendarHeatmapSetSamples(chart: number, ymdTriplesPtr: number, valuesPtr: number, count: number): number;
     _CpWasmGetAbiVersion(outVersionPtr: number): void;
     _CpWasmDefaultMargins(outMarginsPtr: number): void;
     _CpWasmMakeViewport(w: number, h: number, outViewportPtr: number): void;
@@ -889,12 +989,15 @@ declare class ChartplusRuntime {
     private scratchOffset;
     private readonly retiredScratchPtrs;
     constructor(exports: ChartplusWasmExports);
+    private cachedDefaultMargins;
     destroy(): void;
     [Symbol.dispose](): void;
     withScratch<T>(fn: (arena: ScratchArena) => T): T;
     allocScratch(bytes: number, align?: number): number;
     checkStatus(status: number, context?: string): void;
     getAbiVersion(): AbiVersion;
+    checkAbiCompatibility(expectedMajor: number, expectedMinor: number, expectedStructAbi?: number): boolean;
+    getAbiCapabilities(): AbiCapabilities;
     resolveViewport(vp: Viewport): {
         width: number;
         height: number;
@@ -1301,5 +1404,24 @@ declare class SunburstChart extends ChartBase {
     setNodeVisible(nodeIdx: number, visible: boolean): this;
     setBranchVisible(branchIdx: number, visible: boolean): this;
 }
+declare class SankeyChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, options?: SankeyOptions);
+    addNode(node: SankeyNodeSpec): number;
+    addLink(link: SankeyLinkSpec): number;
+    setGraph(nodes: readonly SankeyNodeSpec[], links: readonly SankeyLinkSpec[]): this;
+    setNodeVisible(nodeIdx: number, visible: boolean): this;
+}
+declare class TreemapChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, options?: TreemapOptions);
+    addNode(node: TreemapNodeSpec): number;
+    setNodes(nodes: readonly TreemapNodeSpec[]): this;
+    setNodeVisible(nodeIdx: number, visible: boolean): this;
+    setBranchVisible(branchIdx: number, visible: boolean): this;
+}
+declare class CalendarHeatmapChart extends ChartBase {
+    constructor(runtime: ChartplusRuntime, config?: RadialChartConfig, options?: CalendarHeatmapOptions);
+    addSample(sample: CalendarDaySample): this;
+    setSamples(samples: readonly CalendarDaySample[]): this;
+}
 
-export { type AbiVersion, type AxisScaleConfig, BarChart, type BarColumnOptions, BoxWhiskerChart, BubbleChart, type BubblePoint, CandlestickChart, type CandlestickOptions, type Canvas2DContext, Canvas2DRenderer, type CategoricalSeriesSpec, ChartBase, type ChartConfig, ChartplusError, ChartplusRuntime, type ChartplusWasmExports, type ColorRgba, ColumnChart, ComboChart, type ComboLineSeriesSpec, CompositeChart, ContourChart, CpCandleStyle, CpCategoricalStackMode, CpChartScaleMode, CpChartType, CpCompositeYAxis, CpContourRenderMode, CpDecimationAlgorithm, CpDeflateLevel, CpDrawCommandType, CpExportFormat, CpFillMode, CpHeatmapPalette, CpHistogramBinRule, CpHistogramNormalization, CpLineDashStyle, CpLineSeriesMode, CpLiveWindowMode, CpOverflowPolicy, CpPdfOrientation, CpPdfPageSize, CpRenderDimension, CpScaleType, CpSmithInputMode, CpStatus, CpSvgTextMode, CpTextAlign, CpTextBaseline, CpThemePreset, CpWaterfallStepKind, type DataBounds, type DataPoint2D, ErrorBarChart, type ErrorBarPoint, type ExportOptions, type Extrusion3DConfig, FontFace, type FrameBufferView, FrameList, FunnelChart, type FunnelStageSpec, GanttChart, type GanttTaskSpec, HeatmapChart, type HeatmapOptions, HeikinAshiChart, type HistogramBin, HistogramChart, type HistogramOptions, HorizonChart, type HoverOverlay, type InteractiveCanvasHandle, type InteractiveCanvasOptions, KagiChart, LayoutIdx, type LegendItemInfo, LineChart, type LineHitResult, type LineSeriesSpec, type LiveStreamConfig, LiveTelemetryChart, type Margins, type OhlcSample, type OhlcVolumeSample, PdfDocument, PieChart, type PieChartOptions, type PieSliceSpec, type Point2DInput, PolarChart, type PolarPoint, type RadarAxisSpec, RadarChart, type RadialChartConfig, type RectBounds, type RenderableCanvas, RenkoChart, RingBuffer, type SafeViewport, ScatterChart, type ScatterSeriesSpec, ScratchArena, type ScreenPoint, type SeriesSummaryStats, SmithChart, type SmithPoint, SpscTelemetryQueue, SunburstChart, type SunburstNodeSpec, RingBuffer as TelemetryRingBuffer, type Viewport, ViolinChart, VolumeProfileChart, type WasmModuleFactory, WaterfallChart, type WaterfallStepSpec, WindRoseChart, computeSeriesStats, copyChartToClipboard, decimateLttb, decimateMinMax, downloadPdf, downloadPng, downloadSvg, exportFrameToPdf, exportFrameToPng, exportFrameToSvg, hexToRgba, initChartplus, packRgba, resolveSafeViewport, rgba };
+export { type AbiCapabilities, type AbiVersion, type AxisScaleConfig, BarChart, type BarColumnOptions, BoxWhiskerChart, BubbleChart, type BubblePoint, type CalendarDaySample, CalendarHeatmapChart, type CalendarHeatmapOptions, CandlestickChart, type CandlestickOptions, type Canvas2DContext, Canvas2DRenderer, type CategoricalSeriesSpec, ChartBase, type ChartConfig, ChartplusError, ChartplusRuntime, type ChartplusWasmExports, type ColorRgba, ColumnChart, ComboChart, type ComboLineSeriesSpec, CompositeChart, ContourChart, CpAbiFeatureFlag, CpCalendarColorRamp, CpCandleStyle, CpCategoricalStackMode, CpChartScaleMode, CpChartType, CpCompositeYAxis, CpContourRenderMode, CpDecimationAlgorithm, CpDeflateLevel, CpDrawCommandType, CpExportFormat, CpFillMode, CpHeatmapPalette, CpHistogramBinRule, CpHistogramNormalization, CpLineDashStyle, CpLineSeriesMode, CpLiveWindowMode, CpOverflowPolicy, CpPdfOrientation, CpPdfPageSize, CpRenderDimension, CpSankeyLinkColorMode, CpScaleType, CpSmithInputMode, CpStatus, CpSvgTextMode, CpTextAlign, CpTextBaseline, CpThemePreset, CpWaterfallStepKind, type DataBounds, type DataPoint2D, ErrorBarChart, type ErrorBarPoint, type ExportOptions, type Extrusion3DConfig, FontFace, type FrameBufferView, FrameList, FunnelChart, type FunnelStageSpec, GanttChart, type GanttTaskSpec, HeatmapChart, type HeatmapOptions, HeikinAshiChart, type HistogramBin, HistogramChart, type HistogramOptions, HorizonChart, type HoverOverlay, type InteractiveCanvasHandle, type InteractiveCanvasOptions, KagiChart, LayoutIdx, type LegendItemInfo, LineChart, type LineHitResult, type LineSeriesSpec, type LiveStreamConfig, LiveTelemetryChart, type Margins, type OhlcSample, type OhlcVolumeSample, PdfDocument, PieChart, type PieChartOptions, type PieSliceSpec, type Point2DInput, PolarChart, type PolarPoint, type RadarAxisSpec, RadarChart, type RadialChartConfig, type RectBounds, type RenderableCanvas, RenkoChart, RingBuffer, type SafeViewport, SankeyChart, type SankeyLinkSpec, type SankeyNodeSpec, type SankeyOptions, ScatterChart, type ScatterSeriesSpec, ScratchArena, type ScreenPoint, type SeriesSummaryStats, SmithChart, type SmithPoint, SpscTelemetryQueue, SunburstChart, type SunburstNodeSpec, RingBuffer as TelemetryRingBuffer, TreemapChart, type TreemapNodeSpec, type TreemapOptions, type Viewport, ViolinChart, VolumeProfileChart, type WasmModuleFactory, WaterfallChart, type WaterfallStepSpec, WindRoseChart, computeSeriesStats, copyChartToClipboard, decimateLttb, decimateMinMax, downloadPdf, downloadPng, downloadSvg, exportFrameToPdf, exportFrameToPng, exportFrameToSvg, hexToRgba, initChartplus, packRgba, resolveSafeViewport, rgba };

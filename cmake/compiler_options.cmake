@@ -40,9 +40,21 @@ function(chartplus_apply_compiler_flags target_name)
             _GLIBCXX_ASSERTIONS
         )
         if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-            target_compile_definitions(${target_name} PRIVATE
-                _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
-            )
+            if(EMSCRIPTEN)
+                target_compile_definitions(${target_name} PRIVATE
+                    $<$<CONFIG:Debug>:_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE>
+                    $<$<NOT:$<CONFIG:Debug>>:_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST>
+                )
+                target_compile_options(${target_name} PRIVATE
+                    $<$<CONFIG:Release>:-Oz>
+                    $<$<CONFIG:Release>:-flto>
+                    $<$<CONFIG:Release>:-g0>
+                )
+            else()
+                target_compile_definitions(${target_name} PRIVATE
+                    _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
+                )
+            endif()
         elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
             # Suppress GCC 14/15 libstdc++ false positive on std::vector::reserve() + push_back() at -O3
             target_compile_options(${target_name} PRIVATE -Wno-free-nonheap-object)

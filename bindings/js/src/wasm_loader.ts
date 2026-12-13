@@ -3,6 +3,7 @@
 import { CpStatus } from "./enums.js";
 import { ChartplusError } from "./errors.js";
 import type {
+    AbiCapabilities,
     AbiVersion,
     ChartConfig,
     ColorRgba,
@@ -13,6 +14,7 @@ import type {
 
 const DEFAULT_SCRATCH_BYTES = 64 * 1024;
 const MAX_RETAINED_SCRATCH_BYTES = 256 * 1024;
+const MAX_SINGLE_SCRATCH_BYTES = 256 * 1024 * 1024;
 
 export interface ChartplusWasmExports {
     readonly HEAP8: Int8Array;
@@ -371,6 +373,97 @@ export interface ChartplusWasmExports {
         outNodeIdxPtr: number,
     ): number;
     _CpChartSunburstSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpCheckAbiCompatibility(
+        expectedMajor: number,
+        expectedMinor: number,
+        expectedStructAbi: number,
+    ): number;
+    _CpGetAbiCapabilities(outCapsPtr: number): number;
+    _CpWasmSankeyCreate(
+        configPtr: number,
+        nodeWidthPx: number,
+        nodePaddingPx: number,
+        linkOpacity: number,
+        curvature: number,
+        layoutIterations: number,
+        colorMode: number,
+        showLabels: number,
+        showValues: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmSankeyAddNode(
+        chart: number,
+        idPtr: number,
+        labelPtr: number,
+        hasLayer: number,
+        layer: number,
+        hasColor: number,
+        packedRgba: number,
+        visible: number,
+        outNodeIdxPtr: number,
+    ): number;
+    _CpWasmSankeyAddLink(
+        chart: number,
+        srcIdPtr: number,
+        dstIdPtr: number,
+        labelPtr: number,
+        value: number,
+        hasColor: number,
+        packedRgba: number,
+        visible: number,
+        outLinkIdxPtr: number,
+    ): number;
+    _CpChartSankeySetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpWasmTreemapCreate(
+        configPtr: number,
+        outerPaddingPx: number,
+        innerPaddingPx: number,
+        headerHeightPx: number,
+        borderWidthPx: number,
+        showGroupHeaders: number,
+        showLabels: number,
+        showValues: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmTreemapAddNode(
+        chart: number,
+        idPtr: number,
+        parentIdPtr: number,
+        labelPtr: number,
+        value: number,
+        hasColor: number,
+        packedRgba: number,
+        visible: number,
+        outNodeIdxPtr: number,
+    ): number;
+    _CpChartTreemapSetNodeVisible(chart: number, nodeIdx: number, visible: number): number;
+    _CpWasmCalendarHeatmapCreate(
+        configPtr: number,
+        colorRamp: number,
+        cellGapPx: number,
+        weekStartsMonday: number,
+        showMonthLabels: number,
+        showWeekdayLabels: number,
+        showEmptyDays: number,
+        hasMinOverride: number,
+        minOverride: number,
+        hasMaxOverride: number,
+        maxOverride: number,
+        outChartPtr: number,
+    ): number;
+    _CpWasmCalendarHeatmapAddSample(
+        chart: number,
+        year: number,
+        month: number,
+        day: number,
+        value: number,
+    ): number;
+    _CpWasmCalendarHeatmapSetSamples(
+        chart: number,
+        ymdTriplesPtr: number,
+        valuesPtr: number,
+        count: number,
+    ): number;
 
     // WASM struct-return wrappers
     _CpWasmGetAbiVersion(outVersionPtr: number): void;
@@ -649,6 +742,9 @@ export class ChartplusRuntime {
 
         const len = exports._CpWasmGetLayoutTableLength();
         const tablePtr = exports._malloc(len * 4);
+        if (tablePtr === 0) {
+            throw new Error("ChartplusRuntime: failed to allocate WASM layout table.");
+        }
         exports._CpWasmGetLayoutTable(tablePtr, len);
         this.layout = new Uint32Array(
             exports.HEAPU32.subarray(tablePtr >> 2, (tablePtr >> 2) + len),
@@ -657,7 +753,14 @@ export class ChartplusRuntime {
 
         this.scratchCap = DEFAULT_SCRATCH_BYTES;
         this.scratchPtr = exports._malloc(this.scratchCap);
+        if (this.scratchPtr === 0) {
+            throw new Error("ChartplusRuntime: failed to allocate initial scratch arena.");
+        }
     }
+
+    private cachedDefaultMargins:
+        | { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+        | null = null;
 
     public destroy(): void {
         for (let i = 0; i < this.retiredScratchPtrs.length; ++i) {
@@ -701,6 +804,14 @@ export class ChartplusRuntime {
     }
 
     public allocScratch(bytes: number, align = 8): number {
+        if (this.scratchPtr === 0) {
+            throw new Error("ChartplusRuntime: cannot allocate from a destroyed runtime.");
+        }
+        if (!Number.isFinite(bytes) || bytes < 0 || bytes > MAX_SINGLE_SCRATCH_BYTES) {
+            throw new RangeError(
+                `ChartplusRuntime: invalid scratch allocation size (${String(bytes)} bytes).`,
+            );
+        }
         let aligned = (this.scratchOffset + (align - 1)) & ~(align - 1);
         let next = aligned + Math.max(bytes, 8);
         if (next > this.scratchCap) {
@@ -757,6 +868,44 @@ export class ChartplusRuntime {
         });
     }
 
+    public checkAbiCompatibility(
+        expectedMajor: number,
+        expectedMinor: number,
+        expectedStructAbi = 1,
+    ): boolean {
+        return (
+            this.exports._CpCheckAbiCompatibility(
+                expectedMajor,
+                expectedMinor,
+                expectedStructAbi,
+            ) === (CpStatus.OK as number)
+        );
+    }
+
+    public getAbiCapabilities(): AbiCapabilities {
+        return this.withScratch((arena) => {
+            const CAPS_SIZE = 48;
+            const ptr = arena.alloc(CAPS_SIZE, 8);
+            this.exports.HEAPU32[ptr >> 2] = CAPS_SIZE;
+            const status = this.exports._CpGetAbiCapabilities(ptr);
+            this.checkStatus(status, "CpGetAbiCapabilities");
+            const u32 = this.exports.HEAPU32;
+            const i32 = ptr >> 2;
+            const maxStrLo = u32[i32 + 4]!;
+            const maxStrHi = u32[i32 + 5]!;
+            const maxElemLo = u32[i32 + 6]!;
+            const maxElemHi = u32[i32 + 7]!;
+            return {
+                structSize: u32[i32]!,
+                chartTypeCount: u32[i32 + 1]!,
+                pointerWidthBytes: u32[i32 + 2]!,
+                featureFlags: u32[i32 + 3]!,
+                maxStringBytes: maxStrLo + maxStrHi * 0x1_0000_0000,
+                maxElementCount: maxElemLo + maxElemHi * 0x1_0000_0000,
+            };
+        });
+    }
+
     public resolveViewport(vp: Viewport): {
         width: number;
         height: number;
@@ -765,20 +914,29 @@ export class ChartplusRuntime {
         top: number;
         bottom: number;
     } {
-        return this.withScratch((arena) => {
-            const mPtr = arena.alloc(this.layout[LayoutIdx.SIZE_MARGINS]!, 8);
-            this.exports._CpWasmDefaultMargins(mPtr);
-            const f64 = this.exports.HEAPF64;
-            const idx = mPtr >> 3;
-            return {
-                width: vp.width,
-                height: vp.height,
-                left: vp.margins?.left ?? f64[idx]!,
-                right: vp.margins?.right ?? f64[idx + 1]!,
-                top: vp.margins?.top ?? f64[idx + 2]!,
-                bottom: vp.margins?.bottom ?? f64[idx + 3]!,
-            };
-        });
+        if (this.cachedDefaultMargins === null) {
+            this.cachedDefaultMargins = this.withScratch((arena) => {
+                const mPtr = arena.alloc(this.layout[LayoutIdx.SIZE_MARGINS]!, 8);
+                this.exports._CpWasmDefaultMargins(mPtr);
+                const f64 = this.exports.HEAPF64;
+                const idx = mPtr >> 3;
+                return {
+                    left: f64[idx]!,
+                    right: f64[idx + 1]!,
+                    top: f64[idx + 2]!,
+                    bottom: f64[idx + 3]!,
+                };
+            });
+        }
+        const defaults = this.cachedDefaultMargins;
+        return {
+            width: vp.width,
+            height: vp.height,
+            left: vp.margins?.left ?? defaults.left,
+            right: vp.margins?.right ?? defaults.right,
+            top: vp.margins?.top ?? defaults.top,
+            bottom: vp.margins?.bottom ?? defaults.bottom,
+        };
     }
 
     public writeRgba(ptr: number, color: ColorRgba): void {

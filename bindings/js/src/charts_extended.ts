@@ -2,13 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChartBase } from "./chart_base.js";
 import {
+    CpCalendarColorRamp,
     CpCompositeYAxis,
     CpContourRenderMode,
+    CpSankeyLinkColorMode,
     CpSmithInputMode,
     CpWaterfallStepKind,
 } from "./enums.js";
 import type {
     BubblePoint,
+    CalendarDaySample,
+    CalendarHeatmapOptions,
     ChartConfig,
     ColorRgba,
     ErrorBarPoint,
@@ -20,8 +24,13 @@ import type {
     PolarPoint,
     RadarAxisSpec,
     RadialChartConfig,
+    SankeyLinkSpec,
+    SankeyNodeSpec,
+    SankeyOptions,
     SmithPoint,
     SunburstNodeSpec,
+    TreemapNodeSpec,
+    TreemapOptions,
     WaterfallStepSpec,
 } from "./types.js";
 import { type ChartplusRuntime, LayoutIdx, packRgba } from "./wasm_loader.js";
@@ -944,5 +953,246 @@ export class SunburstChart extends ChartBase {
 
     public setBranchVisible(branchIdx: number, visible: boolean): this {
         return this.setLegendItemVisible(branchIdx, visible);
+    }
+}
+
+export class SankeyChart extends ChartBase {
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        options?: SankeyOptions,
+    ) {
+        super(
+            runtime,
+            createExtChartHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpWasmSankeyCreate(
+                        cfgPtr,
+                        options?.nodeWidthPx ?? 18.0,
+                        options?.nodePaddingPx ?? 12.0,
+                        options?.linkOpacity ?? 0.44,
+                        options?.curvature ?? 0.5,
+                        options?.layoutIterations ?? 24,
+                        options?.colorMode ?? CpSankeyLinkColorMode.SOURCE,
+                        (options?.showLabels ?? true) ? 1 : 0,
+                        (options?.showValues ?? true) ? 1 : 0,
+                        outPtr,
+                    ),
+                "CpWasmSankeyCreate",
+            ),
+        );
+    }
+
+    public addNode(node: SankeyNodeSpec): number {
+        return this.runtime.withScratch((arena) => {
+            const idPtr = arena.writeUtf8(node.id);
+            const labelPtr = arena.writeUtf8(node.label ?? node.id);
+            const outIdxPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpWasmSankeyAddNode(
+                this.rawHandle,
+                idPtr,
+                labelPtr,
+                node.layer !== undefined ? 1 : 0,
+                node.layer ?? 0,
+                node.color ? 1 : 0,
+                packRgba(node.color),
+                (node.visible ?? true) ? 1 : 0,
+                outIdxPtr,
+            );
+            this.runtime.checkStatus(status, "CpWasmSankeyAddNode");
+            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
+        });
+    }
+
+    public addLink(link: SankeyLinkSpec): number {
+        return this.runtime.withScratch((arena) => {
+            const srcPtr = arena.writeUtf8(link.sourceId);
+            const dstPtr = arena.writeUtf8(link.targetId);
+            const labelPtr = link.label !== undefined ? arena.writeUtf8(link.label) : 0;
+            const outIdxPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpWasmSankeyAddLink(
+                this.rawHandle,
+                srcPtr,
+                dstPtr,
+                labelPtr,
+                link.value,
+                link.color ? 1 : 0,
+                packRgba(link.color),
+                (link.visible ?? true) ? 1 : 0,
+                outIdxPtr,
+            );
+            this.runtime.checkStatus(status, "CpWasmSankeyAddLink");
+            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
+        });
+    }
+
+    public setGraph(
+        nodes: readonly SankeyNodeSpec[],
+        links: readonly SankeyLinkSpec[],
+    ): this {
+        this.clearData();
+        for (const node of nodes) {
+            this.addNode(node);
+        }
+        for (const link of links) {
+            this.addLink(link);
+        }
+        return this;
+    }
+
+    public setNodeVisible(nodeIdx: number, visible: boolean): this {
+        const status = this.runtime.exports._CpChartSankeySetNodeVisible(
+            this.rawHandle,
+            nodeIdx,
+            visible ? 1 : 0,
+        );
+        this.runtime.checkStatus(status, "CpChartSankeySetNodeVisible");
+        return this;
+    }
+}
+
+export class TreemapChart extends ChartBase {
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        options?: TreemapOptions,
+    ) {
+        super(
+            runtime,
+            createExtChartHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpWasmTreemapCreate(
+                        cfgPtr,
+                        options?.outerPaddingPx ?? 4.0,
+                        options?.innerPaddingPx ?? 2.0,
+                        options?.headerHeightPx ?? 20.0,
+                        options?.borderWidthPx ?? 1.0,
+                        (options?.showGroupHeaders ?? true) ? 1 : 0,
+                        (options?.showLabels ?? true) ? 1 : 0,
+                        (options?.showValues ?? true) ? 1 : 0,
+                        outPtr,
+                    ),
+                "CpWasmTreemapCreate",
+            ),
+        );
+    }
+
+    public addNode(node: TreemapNodeSpec): number {
+        return this.runtime.withScratch((arena) => {
+            const idPtr = arena.writeUtf8(node.id);
+            const parentPtr = arena.writeUtf8(node.parentId ?? "");
+            const labelPtr = arena.writeUtf8(node.label ?? node.id);
+            const outIdxPtr = arena.alloc(4, 4);
+            const status = this.runtime.exports._CpWasmTreemapAddNode(
+                this.rawHandle,
+                idPtr,
+                parentPtr,
+                labelPtr,
+                node.value ?? 0,
+                node.color ? 1 : 0,
+                packRgba(node.color),
+                (node.visible ?? true) ? 1 : 0,
+                outIdxPtr,
+            );
+            this.runtime.checkStatus(status, "CpWasmTreemapAddNode");
+            return this.runtime.exports.HEAPU32[outIdxPtr >> 2]!;
+        });
+    }
+
+    public setNodes(nodes: readonly TreemapNodeSpec[]): this {
+        this.clearData();
+        for (const node of nodes) {
+            this.addNode(node);
+        }
+        return this;
+    }
+
+    public setNodeVisible(nodeIdx: number, visible: boolean): this {
+        const status = this.runtime.exports._CpChartTreemapSetNodeVisible(
+            this.rawHandle,
+            nodeIdx,
+            visible ? 1 : 0,
+        );
+        this.runtime.checkStatus(status, "CpChartTreemapSetNodeVisible");
+        return this;
+    }
+
+    public setBranchVisible(branchIdx: number, visible: boolean): this {
+        return this.setLegendItemVisible(branchIdx, visible);
+    }
+}
+
+export class CalendarHeatmapChart extends ChartBase {
+    public constructor(
+        runtime: ChartplusRuntime,
+        config?: RadialChartConfig,
+        options?: CalendarHeatmapOptions,
+    ) {
+        super(
+            runtime,
+            createExtChartHandle(
+                runtime,
+                config,
+                (cfgPtr, outPtr) =>
+                    runtime.exports._CpWasmCalendarHeatmapCreate(
+                        cfgPtr,
+                        options?.colorRamp ?? CpCalendarColorRamp.GITHUB_GREEN,
+                        options?.cellGapPx ?? 3.0,
+                        (options?.weekStartsMonday ?? false) ? 1 : 0,
+                        (options?.showMonthLabels ?? true) ? 1 : 0,
+                        (options?.showWeekdayLabels ?? true) ? 1 : 0,
+                        (options?.showEmptyDays ?? true) ? 1 : 0,
+                        options?.minValueOverride !== undefined ? 1 : 0,
+                        options?.minValueOverride ?? 0.0,
+                        options?.maxValueOverride !== undefined ? 1 : 0,
+                        options?.maxValueOverride ?? 0.0,
+                        outPtr,
+                    ),
+                "CpWasmCalendarHeatmapCreate",
+            ),
+        );
+    }
+
+    public addSample(sample: CalendarDaySample): this {
+        const status = this.runtime.exports._CpWasmCalendarHeatmapAddSample(
+            this.rawHandle,
+            sample.year | 0,
+            sample.month >>> 0,
+            sample.day >>> 0,
+            sample.value,
+        );
+        this.runtime.checkStatus(status, "CpWasmCalendarHeatmapAddSample");
+        return this;
+    }
+
+    public setSamples(samples: readonly CalendarDaySample[]): this {
+        return this.runtime.withScratch((arena) => {
+            const count = samples.length;
+            const ymdPtr = arena.alloc(count * 12, 4);
+            const valPtr = arena.alloc(count * 8, 8);
+            const i32 = this.runtime.exports.HEAP32;
+            const f64 = this.runtime.exports.HEAPF64;
+            const ymdBase = ymdPtr >> 2;
+            const valBase = valPtr >> 3;
+            for (let i = 0; i < count; ++i) {
+                const s = samples[i]!;
+                i32[ymdBase + i * 3] = s.year | 0;
+                i32[ymdBase + i * 3 + 1] = s.month | 0;
+                i32[ymdBase + i * 3 + 2] = s.day | 0;
+                f64[valBase + i] = s.value;
+            }
+            const status = this.runtime.exports._CpWasmCalendarHeatmapSetSamples(
+                this.rawHandle,
+                ymdPtr,
+                valPtr,
+                count,
+            );
+            this.runtime.checkStatus(status, "CpWasmCalendarHeatmapSetSamples");
+            return this;
+        });
     }
 }

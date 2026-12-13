@@ -84,8 +84,9 @@ target_compile_options(chartplus_wasm PRIVATE
     -Wextra
     -Wpedantic
     -Werror
-    $<$<CONFIG:Release>:-O3>
+    $<$<CONFIG:Release>:-Oz>
     $<$<CONFIG:Release>:-flto>
+    $<$<CONFIG:Release>:-g0>
     $<$<CONFIG:Debug>:-O1>
     $<$<CONFIG:Debug>:-g>
 )
@@ -109,13 +110,43 @@ target_link_options(chartplus_wasm PRIVATE
     -sALLOW_MEMORY_GROWTH=1
     -sINITIAL_MEMORY=16777216
     -sNO_FILESYSTEM=1
+    -sNO_EXIT_RUNTIME=1
+    -sMALLOC=emmalloc
+    -sSUPPORT_LONGJMP=0
     "-sEXPORTED_FUNCTIONS=@${CMAKE_CURRENT_SOURCE_DIR}/wasm/exported_functions.txt"
     -sEXPORTED_RUNTIME_METHODS=HEAP8,HEAPU8,HEAP16,HEAPU16,HEAP32,HEAPU32,HEAPF64,UTF8ToString,stringToUTF8,lengthBytesUTF8
     -sINCOMING_MODULE_JS_API=wasmBinary,locateFile,instantiateWasm
-    $<$<CONFIG:Release>:-O3>
+    $<$<CONFIG:Release>:-Oz>
     $<$<CONFIG:Release>:-flto>
+    $<$<CONFIG:Release>:-g0>
+    $<$<CONFIG:Release>:-sASSERTIONS=0>
+    $<$<CONFIG:Release>:-sSTACK_OVERFLOW_CHECK=0>
+    $<$<CONFIG:Release>:-Wl,--strip-all>
     $<$<CONFIG:Debug>:-sASSERTIONS=2>
 )
+
+find_program(WASM_OPT_EXE NAMES wasm-opt)
+if(WASM_OPT_EXE)
+    add_custom_command(TARGET chartplus_wasm POST_BUILD
+        COMMAND $<$<CONFIG:Release>:${WASM_OPT_EXE}>
+            $<$<CONFIG:Release>:-Oz>
+            $<$<CONFIG:Release>:--enable-bulk-memory>
+            $<$<CONFIG:Release>:--enable-bulk-memory-opt>
+            $<$<CONFIG:Release>:--enable-nontrapping-float-to-int>
+            $<$<CONFIG:Release>:--enable-sign-ext>
+            $<$<CONFIG:Release>:--enable-mutable-globals>
+            $<$<CONFIG:Release>:--strip-debug>
+            $<$<CONFIG:Release>:--strip-producers>
+            $<$<CONFIG:Release>:--strip-dwarf>
+            $<$<CONFIG:Release>:--dce>
+            $<$<CONFIG:Release>:--converge>
+            $<$<CONFIG:Release>:${CHARTPLUS_WASM_OUT_DIR}/chartplus_wasm.wasm>
+            $<$<CONFIG:Release>:-o>
+            $<$<CONFIG:Release>:${CHARTPLUS_WASM_OUT_DIR}/chartplus_wasm.wasm>
+        COMMENT "Post-optimizing and stripping chartplus_wasm.wasm with wasm-opt -Oz"
+        VERBATIM
+    )
+endif()
 
 # Generate TypeScript declarations referencing src/wasm_loader.ts's ChartplusWasmExports
 file(GENERATE
