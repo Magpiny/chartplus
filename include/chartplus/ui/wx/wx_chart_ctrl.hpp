@@ -13,8 +13,8 @@
 
 /// @file wx_chart_ctrl.hpp
 /// @ingroup ui_wx
-/// @brief Flagship DPI-aware wxWidgets custom control (`wxChartPlusCtrl`) for all 26 ChartPlus
-///        chart types, with built-in SVG/PDF/PNG export, printing, clipboard, XRC, and sync.
+/// @brief Flagship DPI-aware wxWidgets custom control (`wxChartPlusCtrl`) for all 33 ChartPlus
+///        chart views, with built-in SVG/PDF/PNG export, printing, clipboard, XRC, and sync.
 ///
 /// @details
 /// `wxChartPlusCtrl` is the primary consumer widget of `libwxchartplus` (`CMake` target
@@ -30,9 +30,10 @@
 ///   in a HiDPI `wxBitmap` while drawing crosshairs, floating tooltips, and zoom rubber-bands
 ///   in an `O(1)` overlay pass on every mouse move.
 /// - **Domain-Aware Interactions:** Automatically detects radial/stage charts (`ChartPie`,
-///   `ChartRadar`, `ChartPolar`, `ChartSmith`, `ChartFunnel`, `ChartWindRose`, `ChartSunburst`) vs.
-///   Cartesian 2D charts via `HasCartesianAxes()`, with `Ctrl+Wheel` X-axis zoom, `Alt+Wheel`
-///   Y-axis zoom, keyboard navigation, and multi-pane `WxChartSyncGroup` linking.
+///   `ChartRadar`, `ChartPolar`, `ChartSmith`, `ChartFunnel`, `ChartWindRose`, `ChartSunburst`,
+///   `ChartSankey`, `ChartTreemap`, `ChartCalendarHeatmap`) vs. Cartesian 2D charts via
+///   `HasCartesianAxes()`, with `Ctrl+Wheel` X-axis zoom, `Alt+Wheel` Y-axis zoom, keyboard
+///   navigation, and multi-pane `WxChartSyncGroup` linking.
 /// - **One-Call Export, Clipboard & Printing:** Built-in `ExportSvg()`, `ExportPdf()`,
 ///   `ExportPng()`, `ExportToFile()`, `ShowExportDialog()`, `CopyToClipboard()`, and
 ///   `CreatePrintout()` / `PrintChart()` with automatic full-Unicode `.ttf` font resolution.
@@ -91,8 +92,8 @@ enum WxChartPlusStyle : unsigned long {
 enum class InteractionDomainMode : std::uint8_t {
     AUTO = 0,          ///< Auto-detects radial/stage kernels vs. Cartesian 2D charts.
     CARTESIAN_2D = 1,  ///< Full 2D X/Y zoom, pan, and Cartesian crosshair projection.
-    RADIAL_STAGE =
-        2,  ///< Locks axis zoom/pan for Pie/Doughnut/Radar/Polar/Smith/Funnel/WindRose/Sunburst.
+    RADIAL_STAGE = 2,  ///< Locks axis zoom/pan for radial/stage charts (Pie, Radar, Polar, Smith,
+                       ///< Funnel, WindRose, Sunburst, Sankey, Treemap, CalendarHeatmap).
 };
 
 /// @ingroup ui_wx
@@ -131,7 +132,7 @@ struct ChartInteractionConfig {
 /// @brief Flagship interactive, HiDPI wxWidgets custom control rendering any `IChartBase` kernel.
 ///
 /// @details
-/// Supports all 26 ChartPlus chart types with zero kernel coupling, two-step `Create()`,
+/// Supports all 33 ChartPlus chart views with zero kernel coupling, two-step `Create()`,
 /// XRC loading, retained-bitmap + transient-overlay compositing, vector printing, clipboard
 /// snapshot copy, and one-call SVG/PDF/PNG export with automatic Unicode TrueType font discovery.
 ///

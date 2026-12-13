@@ -1,6 +1,8 @@
 var cp__status_8h =
 [
+    [ "CpAbiCapabilities", "structCpAbiCapabilities.html", "structCpAbiCapabilities" ],
     [ "CpAbiVersion", "structCpAbiVersion.html", "structCpAbiVersion" ],
+    [ "CpAbiCapabilities", "cp__status_8h.html#a23e1973678edc5ab38aa95e5910dc69c", null ],
     [ "CpAbiVersion", "cp__status_8h.html#a43b0748182dbe4e9d4a2ffe4d2222c6f", null ],
     [ "CpStatus", "cp__status_8h.html#ad7c613ec09a8f2f6e8a746683ab4cf55", null ],
     [ "CpStatus", "cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617c", [
@@ -20,7 +22,9 @@ var cp__status_8h =
       [ "CP_STATUS_INTERNAL_ERROR", "cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617cad796658ad0b93220b0bea8ae80e65dbd", null ],
       [ "CP_STATUS_MAX_ENUM", "cp__status_8h.html#abdaee7a24fff5fcfaf5036ccac27617caaba9e1d530dfa58398f347847b089983", null ]
     ] ],
+    [ "CpCheckAbiCompatibility", "cp__status_8h.html#a3e2d187aee79981996cb26570833eddf", null ],
     [ "CpClearLastError", "cp__status_8h.html#a956aa337271a68f515570547feecc497", null ],
+    [ "CpGetAbiCapabilities", "cp__status_8h.html#a95a259ef147105d181b8a787790dbdc8", null ],
     [ "CpGetAbiVersion", "cp__status_8h.html#abf9b405dd41fc8590d2f7f509e46ef7b", null ],
     [ "CpGetLastErrorMessage", "cp__status_8h.html#a705a9a2323bd919c4921e5fb2723bf84", null ],
     [ "CpStatusToString", "cp__status_8h.html#ab40dc6e50481cdbeefd5b19a5ab05172", null ]

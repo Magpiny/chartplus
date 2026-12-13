@@ -550,6 +550,42 @@ namespace {
             {.m_id = "c2", .m_parent_id = "r1", .m_label = "Export", .m_value = 40.0}));
         return chart;
     }
+    if (name == "sankey") {
+        auto chart = std::make_shared<kernel::ChartSankey>(cfg);
+        const std::array<kernel::SankeyNodeSpec, 3U> NODES{
+            kernel::SankeyNodeSpec{.m_id = "src", .m_label = "Source"},
+            kernel::SankeyNodeSpec{.m_id = "mid", .m_label = "Mid"},
+            kernel::SankeyNodeSpec{.m_id = "dst", .m_label = "Sink"},
+        };
+        const std::array<kernel::SankeyLinkSpec, 2U> LINKS{
+            kernel::SankeyLinkSpec{.m_source_id = "src", .m_target_id = "mid", .m_value = 50.0},
+            kernel::SankeyLinkSpec{.m_source_id = "mid", .m_target_id = "dst", .m_value = 50.0},
+        };
+        static_cast<void>(chart->SetGraph(NODES, LINKS));
+        return chart;
+    }
+    if (name == "treemap") {
+        auto chart = std::make_shared<kernel::ChartTreemap>(cfg);
+        const std::array<kernel::TreemapNodeSpec, 3U> NODES{
+            kernel::TreemapNodeSpec{.m_id = "root", .m_label = "Root"},
+            kernel::TreemapNodeSpec{
+                .m_id = "a", .m_parent_id = "root", .m_label = "A", .m_value = 60.0},
+            kernel::TreemapNodeSpec{
+                .m_id = "b", .m_parent_id = "root", .m_label = "B", .m_value = 40.0},
+        };
+        static_cast<void>(chart->SetNodes(NODES));
+        return chart;
+    }
+    if (name == "calendar_heatmap") {
+        auto chart = std::make_shared<kernel::ChartCalendarHeatmap>(cfg);
+        const std::array<kernel::CalendarDaySample, 3U> SAMPLES{
+            kernel::CalendarDaySample{.m_year = 2026, .m_month = 1U, .m_day = 1U, .m_value = 4.0},
+            kernel::CalendarDaySample{.m_year = 2026, .m_month = 1U, .m_day = 2U, .m_value = 9.0},
+            kernel::CalendarDaySample{.m_year = 2026, .m_month = 1U, .m_day = 3U, .m_value = 6.0},
+        };
+        static_cast<void>(chart->SetSamples(SAMPLES));
+        return chart;
+    }
 
     // composite
     auto composite = std::make_shared<kernel::ChartComposite>(cfg);
@@ -802,7 +838,8 @@ TEST_P(WxChartCtrlAllChartsTest, RendersBitmapAndExportsSvgPdfPng) {
 
     const bool IS_NON_CARTESIAN =
         (NAME == "pie" || NAME == "doughnut" || NAME == "radar" || NAME == "polar" ||
-         NAME == "smith" || NAME == "funnel" || NAME == "wind_rose" || NAME == "sunburst");
+         NAME == "smith" || NAME == "funnel" || NAME == "wind_rose" || NAME == "sunburst" ||
+         NAME == "sankey" || NAME == "treemap" || NAME == "calendar_heatmap");
     EXPECT_EQ(ctrl->IsCartesianInteractionEnabled(), !IS_NON_CARTESIAN) << NAME;
     if (IS_NON_CARTESIAN) {
         EXPECT_FALSE(ctrl->GetActiveZoomBounds().has_value()) << NAME;
@@ -946,6 +983,9 @@ INSTANTIATE_TEST_SUITE_P(AllTwentySevenCharts,
                                            "funnel",
                                            "wind_rose",
                                            "sunburst",
+                                           "sankey",
+                                           "treemap",
+                                           "calendar_heatmap",
                                            "composite"));
 
 class HeadlessCtrlTestApp final : public wxApp {

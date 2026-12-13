@@ -11,10 +11,10 @@
 <!-- Node0 -->
 <g id="Node000000" class="node">
 <title>Node0</title>
-<g id="a_Node000000"><a xlink:href="structchartplus_1_1utilities_1_1TtfGlyphOutline.html" target="_top" xlink:title="Extracted glyph outline and bounding box in FUnits (Y&#45;up).">
+<g id="a_Node000000"><a xlink:href="classchartplus_1_1utilities_1_1Logger.html" target="_top" xlink:title="Thread&#45;safe, zero&#45;dependency C++23 diagnostic logger.">
 <polygon fill="white" stroke="#666666" points="92.5,-32 0,-32 0,0 92.5,0 92.5,-32"/>
 <text xml:space="preserve" text-anchor="start" x="8" y="-18.5" font-family="Helvetica,sans-Serif" font-size="10.00">chartplus::utilities</text>
-<text xml:space="preserve" text-anchor="middle" x="46.25" y="-6.5" font-family="Helvetica,sans-Serif" font-size="10.00">::TtfGlyphOutline</text>
+<text xml:space="preserve" text-anchor="middle" x="46.25" y="-6.5" font-family="Helvetica,sans-Serif" font-size="10.00">::Logger</text>
 </a>
 </g>
 </g>

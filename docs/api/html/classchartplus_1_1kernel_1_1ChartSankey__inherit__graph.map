@@ -1,0 +1,5 @@
+<map id="chartplus::kernel::ChartSankey" name="chartplus::kernel::ChartSankey">
+<area shape="rect" id="Node000001" title="Directed acyclic Sankey flow diagram kernel." alt="" coords="13,651,217,1099"/>
+<area shape="rect" id="Node000002" href="$classchartplus_1_1kernel_1_1ChartBase.html" title="Base class orchestrating publication&#45;grade layout, axes, 2D/3D stage, responsive typography,..." alt="" coords="5,5,224,603"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,615,117,651,112,651,114,620"/>
+</map>

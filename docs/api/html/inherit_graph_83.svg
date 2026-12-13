@@ -11,10 +11,10 @@
 <!-- Node0 -->
 <g id="Node000000" class="node">
 <title>Node0</title>
-<g id="a_Node000000"><a xlink:href="structchartplus_1_1kernel_1_1VolumeProfileBin.html" target="_top" xlink:title="Aggregated horizontal volume bin spanning [m_price_low, m_price_high].">
+<g id="a_Node000000"><a xlink:href="structchartplus_1_1kernel_1_1SmithTraceSpec.html" target="_top" xlink:title="Named RF S&#45;parameter or impedance sweep trace.">
 <polygon fill="white" stroke="#666666" points="94,-32 0,-32 0,0 94,0 94,-32"/>
 <text xml:space="preserve" text-anchor="start" x="8" y="-18.5" font-family="Helvetica,sans-Serif" font-size="10.00">chartplus::kernel::</text>
-<text xml:space="preserve" text-anchor="middle" x="47" y="-6.5" font-family="Helvetica,sans-Serif" font-size="10.00">VolumeProfileBin</text>
+<text xml:space="preserve" text-anchor="middle" x="47" y="-6.5" font-family="Helvetica,sans-Serif" font-size="10.00">SmithTraceSpec</text>
 </a>
 </g>
 </g>

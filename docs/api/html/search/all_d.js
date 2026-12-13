@@ -5,7 +5,7 @@ var searchData=
   ['native_5ftext_2',['NATIVE_TEXT',['../namespacechartplus_1_1exporter.html#ade2cd50ef35f8a94180e41424a7d3c0aad424d03815b189be20d790919a684af1',1,'chartplus::exporter']]],
   ['negative_5fvalue_3',['NEGATIVE_VALUE',['../namespacechartplus_1_1utilities.html#a47090d6c1c6ca092d33a7d124dd32544a34c190648772c9d97990a989e7228362',1,'chartplus::utilities']]],
   ['never_4',['NEVER',['../namespacechartplus_1_1utilities.html#a336fd5e3d7d4b4b22b2bca1435d5c2e2a443475558f0168dff92ecde26b98ae5a',1,'chartplus::utilities']]],
-  ['nodecount_5',['NodeCount',['../classchartplus_1_1kernel_1_1ChartSunburst.html#ab5ed1ae5579e9c36174950ac8a46780a',1,'chartplus::kernel::ChartSunburst']]],
+  ['nodecount_5',['NodeCount',['../classchartplus_1_1kernel_1_1ChartSankey.html#a911efc65fd8c0ace0c89af173c234dc1',1,'chartplus::kernel::ChartSankey::NodeCount()'],['../classchartplus_1_1kernel_1_1ChartSunburst.html#ab5ed1ae5579e9c36174950ac8a46780a',1,'chartplus::kernel::ChartSunburst::NodeCount()'],['../classchartplus_1_1kernel_1_1ChartTreemap.html#a473608ab1511dd2c425c74baa664d65f',1,'chartplus::kernel::ChartTreemap::NodeCount()']]],
   ['non_5ffinite_5fcoordinate_6',['NON_FINITE_COORDINATE',['../namespacechartplus_1_1geometry.html#a1a259df54882783a00c39b5c7da357caa3a37164b0bee9b65600621b81f4c8d16',1,'chartplus::geometry']]],
   ['non_5ffinite_5fgeometry_7',['NON_FINITE_GEOMETRY',['../namespacechartplus_1_1render.html#a247023910e1e864e803cccf5f2e424eaa6c9ff24a2a6fcde3c1bb4a4e38be4584',1,'chartplus::render']]],
   ['non_5ffinite_5fsample_8',['NON_FINITE_SAMPLE',['../namespacechartplus_1_1kernel.html#a5ef9d88e1a2af837d79f8d3e4cbd86bca507bd7fd3305aace50fa5511682bde9c',1,'chartplus::kernel']]],

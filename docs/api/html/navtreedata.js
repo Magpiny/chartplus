@@ -68,24 +68,25 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"classchartplus_1_1exporter_1_1SvgRenderer.html#a45b82e81b21e7a249ba3989ba022ec30",
-"classchartplus_1_1kernel_1_1ChartBubble.html#af40ed7981f9aafa76368d11f436acd65",
-"classchartplus_1_1kernel_1_1ChartFunnel.html#ac9dddc53d6b3a7e09c283e545b8898e4",
-"classchartplus_1_1kernel_1_1ChartLine.html#a2cdd8192571251fde6848e9850de4b5f",
-"classchartplus_1_1kernel_1_1ChartSmith.html#a5e9d2dc749e38a2b4a9d589b244348ae",
-"classchartplus_1_1render_1_1FrameList.html#a1282f6cf2e47ffeefbd91e9a3ba54532",
-"classchartplus_1_1ui_1_1wx_1_1wxChartPlusEvent.html#a1c300ee916990e70e78e7fa11ab6abcd",
-"cp__charts_8h.html#a859a47d3ff8f6238f577921209871e05",
-"cp__render_8h.html#a95fb2122cc9da9010ae8f99e659a653e",
-"namespacechartplus_1_1exporter.html#ab543e559db79dfd8a5b381c2a0eb49b3",
-"sanitize_8hpp_source.html",
-"structCpPieChartOptions.html#ad69ac0e96b5db0e3eba5c849d79e3384",
-"structchartplus_1_1kernel_1_1BubbleOptions.html#a8348793271bfd5b14883a859fc590c33",
-"structchartplus_1_1kernel_1_1ErrorBarOptions.html#a148346281580bc8d4378827c4fed4894",
-"structchartplus_1_1kernel_1_1LegendLayout.html#a8551c8b37b178b4490eef3f3e72e3973",
-"structchartplus_1_1kernel_1_1ScatterSeriesSpec.html",
-"structchartplus_1_1render_1_1ColorRgba.html#ad047c1669db21ee5cd99f8a4f7fbf69c",
-"structchartplus_1_1utilities_1_1TtfOutlinePoint.html#a3078ccd94060b18a4beed5fc87e3d431"
+"classchartplus_1_1exporter_1_1SvgRenderer.html#a27bccdcc3507594d301e9502ca650198",
+"classchartplus_1_1kernel_1_1ChartBubble.html#a79151b00e04f3e19b5dafbf69c657d94",
+"classchartplus_1_1kernel_1_1ChartErrorBar.html#a65f03b27428838575507b76f9221c6a3",
+"classchartplus_1_1kernel_1_1ChartKagi.html#a49b6168704338fb67b8afa9909f8001c",
+"classchartplus_1_1kernel_1_1ChartSankey.html#a62388de7cef4a41f59e1a2191f250502",
+"classchartplus_1_1kernel_1_1ChartWaterfall.html#a936ccd871a3e8fa7c0c78fa4ecec41f9",
+"classchartplus_1_1ui_1_1wx_1_1WxRenderer.html",
+"classwxChartPlusEvent.html#af98b40a8c257efce17c1c22c1ce176b9",
+"cp__charts__ext_8h.html#ae4481ca579b0602b3efa86fd18f092af",
+"dir_865a9d5fd8ac593f8a17200ec712c590.html",
+"namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0",
+"structCpColorRgba.html#a8a29b5c4a14407eeb97134169e2d1caf",
+"structCpSeriesSummaryStats.html#a1015fcba649b96cc49fc609073e52800",
+"structchartplus_1_1kernel_1_1BubblePoint.html#a4f6db92206bf58a94d97c76fba01604e",
+"structchartplus_1_1kernel_1_1ContourOptions.html#a4b73b6cb507f6f5320b2034f416d0da8",
+"structchartplus_1_1kernel_1_1LegendItemLayout.html#af0e3d3f85f2f562578b78ca14f76be2b",
+"structchartplus_1_1kernel_1_1RenkoOptions.html#a71e36acf2c7284b81bf4553d9a0a3ad5",
+"structchartplus_1_1kernel_1_1VolumeProfileStats.html#a7f19156353d4fe6613b1abb617763493",
+"structchartplus_1_1utilities_1_1ContourSegment2D.html"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

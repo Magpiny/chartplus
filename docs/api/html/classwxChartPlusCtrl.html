@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;1.9.2</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.2.3</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -231,7 +231,7 @@ Friends</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Flagship interactive, HiDPI wxWidgets custom control rendering any <span class="tt">IChartBase</span> kernel. </p>
-<p>Supports all 26 ChartPlus chart types with zero kernel coupling, two-step <span class="tt"><a class="el" href="#a979d5507d799b03c20b2f9cd15c8156e" title="Two-step window creation method for subclassing, XRC handlers, and form builders.">Create()</a></span>, XRC loading, retained-bitmap + transient-overlay compositing, vector printing, clipboard snapshot copy, and one-call SVG/PDF/PNG export with automatic Unicode TrueType font discovery.</p>
+<p>Supports all 33 ChartPlus chart views with zero kernel coupling, two-step <span class="tt"><a class="el" href="#a979d5507d799b03c20b2f9cd15c8156e" title="Two-step window creation method for subclassing, XRC handlers, and form builders.">Create()</a></span>, XRC loading, retained-bitmap + transient-overlay compositing, vector printing, clipboard snapshot copy, and one-call SVG/PDF/PNG export with automatic Unicode TrueType font discovery.</p>
 <dl class="section user"><dt>Thread Safety</dt><dd>All methods must be called from the main wxWidgets UI thread. Background worker threads should push telemetry into lock-free queues (<span class="tt">ds::SpscQueue</span>) and invoke <span class="tt"><a class="el" href="#a659427c183dc86ba6fa459013f360034" title="Marks cached geometry and bitmap layers dirty and schedules an asynchronous repaint.">RefreshChart()</a></span> via <span class="tt">wxEvtHandler::CallAfter()</span>. </dd></dl>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="a01ac2f708ca81fa745cf30df12e68c5c" name="a01ac2f708ca81fa745cf30df12e68c5c"></a>

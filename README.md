@@ -25,7 +25,7 @@
       <img src="https://img.shields.io/badge/Docs-magpiny.github.io%2Fchartplus-0284c7?style=flat&logo=readthedocs&logoColor=white" alt="Documentation" />
     </a>
     <a href="https://github.com/Magpiny/chartplus/releases">
-      <img src="https://img.shields.io/badge/Version-0.2.1-0b1f3a?style=flat" alt="Version 0.2.1" />
+      <img src="https://img.shields.io/badge/Version-0.2.3-0b1f3a?style=flat" alt="Version 0.2.3" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-Apache%202.0-38bdf8?style=flat" alt="Apache 2.0 License" />
@@ -69,7 +69,7 @@ And because the whole engine is also exposed through a clean C ABI (`libchartplu
 
 ---
 
-## All 30 Charts — Fresh Out of the Box
+## All 33 Charts — Fresh Out of the Box
 
 Every chart below is rendered directly by ChartPlus and ships with its own **standalone 3-file example** in [`examples/`](examples/) that you can build and run in seconds.
 
@@ -271,6 +271,26 @@ Every chart below is rendered directly by ChartPlus and ships with its own **sta
       <sub>Multi-ring concentric hierarchy partition with automatic subtree rollups &amp; branch shading</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/sankey/"><img src="docs/assets/screenshots/sankey.png" alt="Sankey Flow Diagram" width="100%" /></a><br />
+      <strong>31. Directed Flow Sankey</strong> &middot; <a href="examples/sankey/"><code>examples/sankey</code></a><br />
+      <sub>Multi-stage flow conservation diagram with barycenter crossing minimization &amp; Bézier ribbons</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/treemap/"><img src="docs/assets/screenshots/treemap.png" alt="Squarified Treemap" width="100%" /></a><br />
+      <strong>32. Squarified Treemap</strong> &middot; <a href="examples/treemap/"><code>examples/treemap</code></a><br />
+      <sub>Space-filling hierarchical partition using Bruls–Huizing–van Wijk squarified layout &amp; headers</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/calendar_heatmap/"><img src="docs/assets/screenshots/calendar_heatmap.png" alt="Calendar Contribution Heatmap" width="100%" /></a><br />
+      <strong>33. Calendar Contribution Heatmap</strong> &middot; <a href="examples/calendar_heatmap/"><code>examples/calendar_heatmap</code></a><br />
+      <sub>Full-year Gregorian activity grid with leap-year validation, month headers &amp; intensity scale</sub>
+    </td>
+    <td align="center" width="50%"></td>
+  </tr>
 </table>
 
 ---
@@ -301,7 +321,7 @@ ctrl->SetChart(chart);
 
 Right out of the box, `wxChartPlusCtrl` gives your users smooth wheel zoom (`Ctrl`/`Alt` for axis-selective zoom), drag pan, hover crosshairs, clickable legend toggling, synchronized multi-chart groups (`WxChartSyncGroup`), native printing (`WxChartPrintout`), XRC support (`wxChartPlusXmlHandler`), and one-click export to **SVG**, **PDF**, and **PNG**.
 
-### Run Any of the 30 Examples
+### Run Any of the 33 Examples
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -326,9 +346,9 @@ You don't have to compile ChartPlus from source just to try it or ship it in you
 
 | Platform | Standalone Shared Library (C ABI / Bindings) | Full SDK Archive (Headers + Core + `libwxchartplus` + CMake) |
 | :--- | :--- | :--- |
-| **Linux (x86_64)** | `libchartplus-v0.2.1-linux-x86_64.so` | `chartplus-v0.2.1-linux-x86_64.tar.gz` |
-| **macOS (arm64)** | `libchartplus-v0.2.1-macos-arm64.dylib` | `chartplus-v0.2.1-macos-arm64.tar.gz` |
-| **Windows (x64)** | `chartplus-v0.2.1-windows-x64.dll` (+ `.lib`) | `chartplus-v0.2.1-windows-x64.zip` |
+| **Linux (x86_64)** | `libchartplus-v0.2.3-linux-x86_64.so` | `chartplus-v0.2.3-linux-x86_64.tar.gz` |
+| **macOS (arm64)** | `libchartplus-v0.2.3-macos-arm64.dylib` | `chartplus-v0.2.3-macos-arm64.tar.gz` |
+| **Windows (x64)** | `chartplus-v0.2.3-windows-x64.dll` (+ `.lib`) | `chartplus-v0.2.3-windows-x64.zip` |
 
 - **Calling from Python, Rust, Go, or C#?** Grab the standalone `.so`, `.dylib`, or `.dll` directly and load it through your language's FFI.
 - **Building a native C++ or wxWidgets app?** Unpack the full SDK archive and point CMake straight at it — no Boost or source build required:
@@ -336,7 +356,7 @@ You don't have to compile ChartPlus from source just to try it or ship it in you
 ```bash
 # Unpack the SDK and verify its checksum
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf chartplus-v0.2.1-linux-x86_64.tar.gz -C ./chartplus-sdk
+tar -xzf chartplus-v0.2.3-linux-x86_64.tar.gz -C ./chartplus-sdk
 
 # Build your app against the prebuilt SDK
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$PWD/chartplus-sdk"

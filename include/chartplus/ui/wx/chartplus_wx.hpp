@@ -18,8 +18,8 @@
 /// @details
 /// Including `<chartplus/ui/wx/chartplus_wx.hpp>` pulls in `wxChartPlusCtrl`,
 /// `wxChartPlusEvent`, `WxChartSyncGroup`, `WxChartPrintout`, `wxChartPlusXmlHandler`,
-/// `WxFontResolver`, `WxRenderer`, all 25 concrete ChartPlus chart kernels (covering all 26
-/// chart types including hollow Doughnut), and the SVG/PDF/PNG export pipeline.
+/// `WxFontResolver`, `WxRenderer`, all 31 concrete ChartPlus chart kernels (covering all 33
+/// chart views including hollow Doughnut and Live Telemetry), and the SVG/PDF/PNG export pipeline.
 ///
 /// To make wxWidgets developers feel immediately at home, this umbrella header also brings
 /// `wxChartPlusCtrl`, `wxChartPlusEvent`, `wxChartPlusXmlHandler`, `WxChartSyncGroup`,
@@ -33,6 +33,7 @@
 #include "chartplus/kernel/chart_bar_graph.hpp"
 #include "chartplus/kernel/chart_box_whisker.hpp"
 #include "chartplus/kernel/chart_bubble.hpp"
+#include "chartplus/kernel/chart_calendar_heatmap.hpp"
 #include "chartplus/kernel/chart_candlestick.hpp"
 #include "chartplus/kernel/chart_column_graph.hpp"
 #include "chartplus/kernel/chart_combo.hpp"
@@ -51,9 +52,11 @@
 #include "chartplus/kernel/chart_polar.hpp"
 #include "chartplus/kernel/chart_radar.hpp"
 #include "chartplus/kernel/chart_renko.hpp"
+#include "chartplus/kernel/chart_sankey.hpp"
 #include "chartplus/kernel/chart_scatter.hpp"
 #include "chartplus/kernel/chart_smith.hpp"
 #include "chartplus/kernel/chart_sunburst.hpp"
+#include "chartplus/kernel/chart_treemap.hpp"
 #include "chartplus/kernel/chart_violin.hpp"
 #include "chartplus/kernel/chart_volume_profile.hpp"
 #include "chartplus/kernel/chart_waterfall.hpp"

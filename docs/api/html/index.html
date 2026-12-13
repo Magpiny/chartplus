@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;1.9.2</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.2.3</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
   <div class="headertitle"><div class="title">ChartPlus &amp; libwxchartplus — Technical Reference </div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p>Welcome to the <b>ChartPlus</b> and <b>libwxchartplus</b> technical documentation. If you are looking for tutorials, screenshots of all 28 charts, or framework integration guides, return to the <a href="../../index.html"><b>Unified Documentation Hub</b></a>.</p>
+<div class="textblock"><p>Welcome to the <b>ChartPlus</b> and <b>libwxchartplus</b> technical documentation. If you are looking for tutorials, screenshots of all 33 charts, or framework integration guides, return to the <a href="../../index.html"><b>Unified Documentation Hub</b></a>.</p>
 <h1 class="doxsection"><a class="anchor" id="arch_overview"></a>
 Architecture at a Glance</h1>
 <p>ChartPlus is built around one simple idea: <b>chart math should never know what GUI toolkit is drawing it</b>. Every chart kernel compiles your data into a flat, backend-agnostic <span class="tt"><a class="el" href="classchartplus_1_1render_1_1FrameList.html" title="Self-contained, reusable command buffer representing one rendered frame.">chartplus::render::FrameList</a></span> containing contiguous command, vertex, and UTF-8 text arenas. Any <span class="tt"><a class="el" href="classchartplus_1_1render_1_1IRenderer.html" title="Pure abstract backend interface for executing 2D chart draw commands.">chartplus::render::IRenderer</a></span> backend — whether <span class="tt">WxRenderer</span> (wxWidgets), <span class="tt">SvgRenderer</span>, <span class="tt">PdfRenderer</span>, <span class="tt">RasterRenderer</span> (PNG), or your own Direct2D / SDL3 / Cocoa / Raylib / Qt adapter — simply replays that <span class="tt">FrameList</span>.</p>

@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;1.9.2</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.2.3</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -130,11 +130,15 @@ Include dependency graph for cp_status.h:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
+<tr class="memitem:CpAbiCapabilities" id="r_CpAbiCapabilities"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structCpAbiCapabilities.html">CpAbiCapabilities</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Runtime ABI capability and layout descriptor for foreign language bindings.  <a href="structCpAbiCapabilities.html#details">More...</a><br /></td></tr>
 <tr class="memitem:CpAbiVersion" id="r_CpAbiVersion"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structCpAbiVersion.html">CpAbiVersion</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Semantic version descriptor returned at runtime by <a class="el" href="#abf9b405dd41fc8590d2f7f509e46ef7b" title="CpGetAbiVersion">CpGetAbiVersion</a>.  <a href="structCpAbiVersion.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
+<tr class="memitem:a23e1973678edc5ab38aa95e5910dc69c" id="r_a23e1973678edc5ab38aa95e5910dc69c"><td class="memItemLeft">typedef struct CpAbiCapabilities&#160;</td><td class="memItemRight"><a class="el" href="#a23e1973678edc5ab38aa95e5910dc69c">CpAbiCapabilities</a></td></tr>
+<tr class="memdesc:a23e1973678edc5ab38aa95e5910dc69c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Runtime ABI capability and layout descriptor for foreign language bindings.  <br /></td></tr>
 <tr class="memitem:a43b0748182dbe4e9d4a2ffe4d2222c6f" id="r_a43b0748182dbe4e9d4a2ffe4d2222c6f"><td class="memItemLeft">typedef struct CpAbiVersion&#160;</td><td class="memItemRight"><a class="el" href="#a43b0748182dbe4e9d4a2ffe4d2222c6f">CpAbiVersion</a></td></tr>
 <tr class="memdesc:a43b0748182dbe4e9d4a2ffe4d2222c6f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Semantic version descriptor returned at runtime by <a class="el" href="#abf9b405dd41fc8590d2f7f509e46ef7b" title="CpGetAbiVersion">CpGetAbiVersion</a>.  <br /></td></tr>
 <tr class="memitem:ad7c613ec09a8f2f6e8a746683ab4cf55" id="r_ad7c613ec09a8f2f6e8a746683ab4cf55"><td class="memItemLeft">typedef enum <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad7c613ec09a8f2f6e8a746683ab4cf55">CpStatus</a></td></tr>
@@ -142,9 +146,19 @@ Typedefs</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
-<tr class="memitem:ac25a8103d9cc438916e42c3d947952ce" id="r_ac25a8103d9cc438916e42c3d947952ce"><td class="memItemLeft"><a class="el" href="#ac25a8103d9cc438916e42c3d947952ce">enum </a>&#160;</td><td class="memItemRight">{ <a class="el" href="#ac25a8103d9cc438916e42c3d947952cea64d3a16c436e419642dba4bf4449d24d">CP_ABI_VERSION_MAJOR</a> = 1
-, <a class="el" href="#ac25a8103d9cc438916e42c3d947952ceade1f07d30892d914f4b925935967776f">CP_ABI_VERSION_MINOR</a> = 9
-, <a class="el" href="#ac25a8103d9cc438916e42c3d947952cea4ccbed3278183e5bf7b4d53ae4708f03">CP_ABI_VERSION_PATCH</a> = 2
+<tr class="memitem:a2ae145af494cc440b47e4f4001176ea0" id="r_a2ae145af494cc440b47e4f4001176ea0"><td class="memItemLeft"><a class="el" href="#a2ae145af494cc440b47e4f4001176ea0">enum </a>&#160;</td><td class="memItemRight">{ <br />
+&#160;&#160;<a class="el" href="#a2ae145af494cc440b47e4f4001176ea0a35408595f6aacb1d34699eb35b03570c">CP_FEATURE_SVG_EXPORT</a> = 1U &lt;&lt; 0U
+, <a class="el" href="#a2ae145af494cc440b47e4f4001176ea0a428294d0785f005b6dbf6f6955a41acf">CP_FEATURE_PDF_EXPORT</a> = 1U &lt;&lt; 1U
+, <a class="el" href="#a2ae145af494cc440b47e4f4001176ea0a6a06603d1cb89b58f38920517520d314">CP_FEATURE_PNG_EXPORT</a> = 1U &lt;&lt; 2U
+, <a class="el" href="#a2ae145af494cc440b47e4f4001176ea0afa6519ab1664851b9f8dd9ffe9e01ee4">CP_FEATURE_TELEMETRY_SPSC</a> = 1U &lt;&lt; 3U
+, <br />
+&#160;&#160;<a class="el" href="#a2ae145af494cc440b47e4f4001176ea0a6f6ab36e4f419a5a5e1e8ab2bc190843">CP_FEATURE_LEGEND_TOGGLE</a> = 1U &lt;&lt; 4U
+<br />
+ }</td></tr>
+<tr class="memdesc:a2ae145af494cc440b47e4f4001176ea0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Feature capability flags reported by <a class="el" href="#a95a259ef147105d181b8a787790dbdc8" title="CpGetAbiCapabilities">CpGetAbiCapabilities</a>.  <a href="#a2ae145af494cc440b47e4f4001176ea0">More...</a><br /></td></tr>
+<tr class="memitem:ac25a8103d9cc438916e42c3d947952ce" id="r_ac25a8103d9cc438916e42c3d947952ce"><td class="memItemLeft"><a class="el" href="#ac25a8103d9cc438916e42c3d947952ce">enum </a>&#160;</td><td class="memItemRight">{ <a class="el" href="#ac25a8103d9cc438916e42c3d947952cea64d3a16c436e419642dba4bf4449d24d">CP_ABI_VERSION_MAJOR</a> = 0
+, <a class="el" href="#ac25a8103d9cc438916e42c3d947952ceade1f07d30892d914f4b925935967776f">CP_ABI_VERSION_MINOR</a> = 2
+, <a class="el" href="#ac25a8103d9cc438916e42c3d947952cea4ccbed3278183e5bf7b4d53ae4708f03">CP_ABI_VERSION_PATCH</a> = 3
  }</td></tr>
 <tr class="memdesc:ac25a8103d9cc438916e42c3d947952ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compile-time C ABI version constants encoded in the public headers.  <a href="#ac25a8103d9cc438916e42c3d947952ce">More...</a><br /></td></tr>
 <tr class="memitem:abdaee7a24fff5fcfaf5036ccac27617c" id="r_abdaee7a24fff5fcfaf5036ccac27617c"><td class="memItemLeft">enum &#160;</td><td class="memItemRight"><a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> { <br />
@@ -172,8 +186,12 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a3e2d187aee79981996cb26570833eddf" id="r_a3e2d187aee79981996cb26570833eddf"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a3e2d187aee79981996cb26570833eddf">CpCheckAbiCompatibility</a> (uint32_t expected_major, uint32_t expected_minor, uint32_t expected_struct_abi)</td></tr>
+<tr class="memdesc:a3e2d187aee79981996cb26570833eddf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Validates header/runtime ABI compatibility for foreign language bindings.  <br /></td></tr>
 <tr class="memitem:a956aa337271a68f515570547feecc497" id="r_a956aa337271a68f515570547feecc497"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> void <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a956aa337271a68f515570547feecc497">CpClearLastError</a> (void)</td></tr>
 <tr class="memdesc:a956aa337271a68f515570547feecc497"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clears the calling thread's stored diagnostic error message.  <br /></td></tr>
+<tr class="memitem:a95a259ef147105d181b8a787790dbdc8" id="r_a95a259ef147105d181b8a787790dbdc8"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a95a259ef147105d181b8a787790dbdc8">CpGetAbiCapabilities</a> (<a class="el" href="structCpAbiCapabilities.html">CpAbiCapabilities</a> *out_caps)</td></tr>
+<tr class="memdesc:a95a259ef147105d181b8a787790dbdc8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Populates runtime ABI capabilities, limits, and feature flags.  <br /></td></tr>
 <tr class="memitem:abf9b405dd41fc8590d2f7f509e46ef7b" id="r_abf9b405dd41fc8590d2f7f509e46ef7b"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="structCpAbiVersion.html">CpAbiVersion</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#abf9b405dd41fc8590d2f7f509e46ef7b">CpGetAbiVersion</a> (void)</td></tr>
 <tr class="memdesc:abf9b405dd41fc8590d2f7f509e46ef7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries the runtime binary version of the loaded <span class="tt">chartplus_ffi</span> library.  <br /></td></tr>
 <tr class="memitem:a705a9a2323bd919c4921e5fb2723bf84" id="r_a705a9a2323bd919c4921e5fb2723bf84"><td class="memItemLeft"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> const char *<a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a>&#160;</td><td class="memItemRight"><a class="el" href="#a705a9a2323bd919c4921e5fb2723bf84">CpGetLastErrorMessage</a> (void)</td></tr>
@@ -186,6 +204,23 @@ Functions</h2></td></tr>
 <p>Because C++ exceptions cannot unwind safely across <span class="tt">extern "C"</span> boundaries into Rust, Go, Python, or JVM runtimes, every Chartplus FFI entry point acts as a strict exception firewall and returns a <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617c" title="CpStatus">CpStatus</a> code. Whenever a call returns a value other than <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617ca1e128b8e8722ddb57f1b95c78a379cc2" title="CP_STATUS_OK">CP_STATUS_OK</a>, detailed context is recorded in thread-local storage and may be queried via <a class="el" href="#a705a9a2323bd919c4921e5fb2723bf84" title="CpGetLastErrorMessage">CpGetLastErrorMessage</a>.</p>
 <dl class="section user"><dt>Thread Safety</dt><dd>Error messages are stored per-thread (<span class="tt">thread_local</span>). Concurrent calls on separate threads never overwrite one another's diagnostic strings. </dd></dl>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Typedef Documentation</h2>
+<a id="a23e1973678edc5ab38aa95e5910dc69c" name="a23e1973678edc5ab38aa95e5910dc69c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a23e1973678edc5ab38aa95e5910dc69c">&#9670;&#160;</a></span>CpAbiCapabilities</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">typedef struct CpAbiCapabilities CpAbiCapabilities</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Runtime ABI capability and layout descriptor for foreign language bindings. </p>
+<p>Set <span class="tt">m_struct_size = sizeof(CpAbiCapabilities)</span> (or <span class="tt">0</span> to accept the current size) before calling <a class="el" href="#a95a259ef147105d181b8a787790dbdc8" title="CpGetAbiCapabilities">CpGetAbiCapabilities</a>. Fixed-width fields and trailing reserved slots ensure forward/backward binary compatibility across C++23/26/29 compiler upgrades. </p>
+
+</div>
+</div>
 <a id="a43b0748182dbe4e9d4a2ffe4d2222c6f" name="a43b0748182dbe4e9d4a2ffe4d2222c6f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a43b0748182dbe4e9d4a2ffe4d2222c6f">&#9670;&#160;</a></span>CpAbiVersion</h2>
 
@@ -220,6 +255,34 @@ Functions</h2></td></tr>
 </div>
 </div>
 <a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Enumeration Type Documentation</h2>
+<a id="a2ae145af494cc440b47e4f4001176ea0" name="a2ae145af494cc440b47e4f4001176ea0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2ae145af494cc440b47e4f4001176ea0">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Feature capability flags reported by <a class="el" href="#a95a259ef147105d181b8a787790dbdc8" title="CpGetAbiCapabilities">CpGetAbiCapabilities</a>. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a2ae145af494cc440b47e4f4001176ea0a35408595f6aacb1d34699eb35b03570c" name="a2ae145af494cc440b47e4f4001176ea0a35408595f6aacb1d34699eb35b03570c"></a>CP_FEATURE_SVG_EXPORT&#160;</td><td class="fielddoc"><p>Built-in SVG vector exporter available. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a2ae145af494cc440b47e4f4001176ea0a428294d0785f005b6dbf6f6955a41acf" name="a2ae145af494cc440b47e4f4001176ea0a428294d0785f005b6dbf6f6955a41acf"></a>CP_FEATURE_PDF_EXPORT&#160;</td><td class="fielddoc"><p>Built-in PDF 1.7 vector exporter available. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a2ae145af494cc440b47e4f4001176ea0a6a06603d1cb89b58f38920517520d314" name="a2ae145af494cc440b47e4f4001176ea0a6a06603d1cb89b58f38920517520d314"></a>CP_FEATURE_PNG_EXPORT&#160;</td><td class="fielddoc"><p>Built-in PNG raster exporter available. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a2ae145af494cc440b47e4f4001176ea0afa6519ab1664851b9f8dd9ffe9e01ee4" name="a2ae145af494cc440b47e4f4001176ea0afa6519ab1664851b9f8dd9ffe9e01ee4"></a>CP_FEATURE_TELEMETRY_SPSC&#160;</td><td class="fielddoc"><p>Lock-free SPSC queue &amp; RingBuffer available. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a2ae145af494cc440b47e4f4001176ea0a6f6ab36e4f419a5a5e1e8ab2bc190843" name="a2ae145af494cc440b47e4f4001176ea0a6f6ab36e4f419a5a5e1e8ab2bc190843"></a>CP_FEATURE_LEGEND_TOGGLE&#160;</td><td class="fielddoc"><p>Polymorphic CpChartSetLegendItemVisible available. </p>
+</td></tr>
+</table>
+
+</div>
+</div>
 <a id="ac25a8103d9cc438916e42c3d947952ce" name="ac25a8103d9cc438916e42c3d947952ce"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac25a8103d9cc438916e42c3d947952ce">&#9670;&#160;</a></span>anonymous enum</h2>
 
@@ -295,6 +358,44 @@ Functions</h2></td></tr>
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
+<a id="a3e2d187aee79981996cb26570833eddf" name="a3e2d187aee79981996cb26570833eddf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3e2d187aee79981996cb26570833eddf">&#9670;&#160;</a></span>CpCheckAbiCompatibility()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpCheckAbiCompatibility </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>expected_major</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>expected_minor</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>expected_struct_abi</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Validates header/runtime ABI compatibility for foreign language bindings. </p>
+<p>Succeeds (<span class="tt"><a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617ca1e128b8e8722ddb57f1b95c78a379cc2">CP_STATUS_OK</a></span>) when <span class="tt">runtime.m_major == expected_major</span>, <span class="tt">runtime.m_minor &gt;= expected_minor</span>, and <span class="tt">runtime.m_struct_abi == expected_struct_abi</span>.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">expected_major</td><td>Header <span class="tt"><a class="el" href="#ac25a8103d9cc438916e42c3d947952cea64d3a16c436e419642dba4bf4449d24d">CP_ABI_VERSION_MAJOR</a></span>. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">expected_minor</td><td>Minimum required <span class="tt"><a class="el" href="#ac25a8103d9cc438916e42c3d947952ceade1f07d30892d914f4b925935967776f">CP_ABI_VERSION_MINOR</a></span>. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">expected_struct_abi</td><td>Expected binary struct ABI revision (<span class="tt">1</span> for v0.2.x). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd><a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617ca1e128b8e8722ddb57f1b95c78a379cc2" title="CP_STATUS_OK">CP_STATUS_OK</a> if binary-compatible, or <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617ca6712f70b03a62f510b1dd8a5b1da8172" title="CP_STATUS_UNSUPPORTED_OPERATION">CP_STATUS_UNSUPPORTED_OPERATION</a>. </dd></dl>
+
+</div>
+</div>
 <a id="a956aa337271a68f515570547feecc497" name="a956aa337271a68f515570547feecc497"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a956aa337271a68f515570547feecc497">&#9670;&#160;</a></span>CpClearLastError()</h2>
 
@@ -312,6 +413,32 @@ Functions</h2></td></tr>
 
 <p>Clears the calling thread's stored diagnostic error message. </p>
 <dl class="section user"><dt>Thread Safety</dt><dd>Thread-safe (operates solely on calling thread's <span class="tt">thread_local</span> state). </dd></dl>
+
+</div>
+</div>
+<a id="a95a259ef147105d181b8a787790dbdc8" name="a95a259ef147105d181b8a787790dbdc8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a95a259ef147105d181b8a787790dbdc8">&#9670;&#160;</a></span>CpGetAbiCapabilities()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="cp__export_8h.html#ab2b9a0f83388dd13cf2b543ae9d1d178">CP_API</a> <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617c">CpStatus</a> <a class="el" href="cp__export_8h.html#ab62039c40228c17ce93079a4b4c6f78e">CP_CALL</a> CpGetAbiCapabilities </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structCpAbiCapabilities.html">CpAbiCapabilities</a> *</td>          <td class="paramname"><span class="paramname"><em>out_caps</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Populates runtime ABI capabilities, limits, and feature flags. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">out_caps</td><td>Destination descriptor (<span class="tt">m_struct_size</span> must be <span class="tt">0</span> or <span class="tt">sizeof(CpAbiCapabilities)</span>). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd><a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617ca1e128b8e8722ddb57f1b95c78a379cc2" title="CP_STATUS_OK">CP_STATUS_OK</a>, <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617cae9d3796064dd19b23606ec2d83ffdc1b" title="CP_STATUS_NULL_POINTER">CP_STATUS_NULL_POINTER</a>, or <a class="el" href="#abdaee7a24fff5fcfaf5036ccac27617ca0ef486606a6d28654f991f977618236d" title="CP_STATUS_INVALID_ARGUMENT">CP_STATUS_INVALID_ARGUMENT</a>. </dd></dl>
 
 </div>
 </div>

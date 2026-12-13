@@ -69,6 +69,9 @@ set(CHARTPLUS_WX_EXAMPLES
     funnel
     wind_rose
     sunburst
+    sankey
+    treemap
+    calendar_heatmap
     live_telemetry
     composite
 )

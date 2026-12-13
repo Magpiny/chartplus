@@ -8,7 +8,7 @@ var searchData=
   ['viewport_2ehpp_5',['viewport.hpp',['../viewport_8hpp.html',1,'']]],
   ['violingroup_6',['ViolinGroup',['../structchartplus_1_1kernel_1_1ViolinGroup.html',1,'chartplus::kernel']]],
   ['violinoptions_7',['ViolinOptions',['../structchartplus_1_1kernel_1_1ViolinOptions.html',1,'chartplus::kernel']]],
-  ['viridis_8',['VIRIDIS',['../namespacechartplus_1_1kernel.html#a084d5057709874476ac17de4815698a6a8dc3140c96a711433d2fc1e0c975e5d6',1,'chartplus::kernel::VIRIDIS'],['../namespacechartplus_1_1utilities.html#adca8a580726eb3f9db3528ee8ca4a76ca8dc3140c96a711433d2fc1e0c975e5d6',1,'chartplus::utilities::VIRIDIS']]],
+  ['viridis_8',['VIRIDIS',['../namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa8dc3140c96a711433d2fc1e0c975e5d6',1,'chartplus::kernel::VIRIDIS'],['../namespacechartplus_1_1kernel.html#a084d5057709874476ac17de4815698a6a8dc3140c96a711433d2fc1e0c975e5d6',1,'chartplus::kernel::VIRIDIS'],['../namespacechartplus_1_1utilities.html#adca8a580726eb3f9db3528ee8ca4a76ca8dc3140c96a711433d2fc1e0c975e5d6',1,'chartplus::utilities::VIRIDIS']]],
   ['volumeprofileanchor_9',['VolumeProfileAnchor',['../namespacechartplus_1_1kernel.html#afc85e15a7fb726c0e01e70c5441d3f05',1,'chartplus::kernel']]],
   ['volumeprofilebin_10',['VolumeProfileBin',['../structchartplus_1_1kernel_1_1VolumeProfileBin.html',1,'chartplus::kernel']]],
   ['volumeprofileoptions_11',['VolumeProfileOptions',['../structchartplus_1_1kernel_1_1VolumeProfileOptions.html',1,'chartplus::kernel']]],

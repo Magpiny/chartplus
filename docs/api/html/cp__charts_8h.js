@@ -73,6 +73,9 @@ var cp__charts_8h =
       [ "CP_CHART_COMPOSITE", "cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9ab5ded7d81069b6fc715668225f9f9eca", null ],
       [ "CP_CHART_WIND_ROSE", "cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9aca80992e2c8312bb27474146fac22529", null ],
       [ "CP_CHART_SUNBURST", "cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9af234e77e3971e0d513e8b1c589140543", null ],
+      [ "CP_CHART_SANKEY", "cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9a6087b8f7ef14d87ab652449c5871a982", null ],
+      [ "CP_CHART_TREEMAP", "cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9a61026786ea22153e22ce6a3bd383994f", null ],
+      [ "CP_CHART_CALENDAR_HEATMAP", "cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9adcba6c4517df87d98338f221e2349c66", null ],
       [ "CP_CHART_MAX_ENUM", "cp__charts_8h.html#a46ab7da01f08529d2e077b0f323173a9a545fb6264f939ec635f84c7c36568e5b", null ]
     ] ],
     [ "CpDecimationAlgorithm", "cp__charts_8h.html#aca6fb0f2ec3cbdaa6a6e18276886bd63", [

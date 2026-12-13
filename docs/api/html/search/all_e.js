@@ -2,7 +2,7 @@ var searchData=
 [
   ['observesample_0',['ObserveSample',['../classchartplus_1_1kernel_1_1LiveStreamBoundsTracker.html#a76f414f6f7bdbfb0225f76d0bf5781ee',1,'chartplus::kernel::LiveStreamBoundsTracker']]],
   ['observesamples_1',['ObserveSamples',['../classchartplus_1_1kernel_1_1LiveStreamBoundsTracker.html#a6e126027a59dd69a481ad82073fb19ac',1,'chartplus::kernel::LiveStreamBoundsTracker']]],
-  ['ocean_5fteal_2',['OCEAN_TEAL',['../namespacechartplus_1_1utilities.html#adca8a580726eb3f9db3528ee8ca4a76ca76af2fb502000a9b54647a7e8afc2ae8',1,'chartplus::utilities']]],
+  ['ocean_5fteal_2',['OCEAN_TEAL',['../namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa76af2fb502000a9b54647a7e8afc2ae8',1,'chartplus::kernel::OCEAN_TEAL'],['../namespacechartplus_1_1utilities.html#adca8a580726eb3f9db3528ee8ca4a76ca76af2fb502000a9b54647a7e8afc2ae8',1,'chartplus::utilities::OCEAN_TEAL']]],
   ['offset_3',['OFFSET',['../namespacechartplus_1_1kernel.html#a90d7597906a2c3bff9025fede09c5f8ea1b8a8605d2ff5670a215e55c6645e0d9',1,'chartplus::kernel']]],
   ['ohlc_5fbar_4',['OHLC_BAR',['../namespacechartplus_1_1kernel.html#a5301b02980a7be1f17933e4e6a443145a2f78bf1b6a59a40a5aaedf3888e05dc3',1,'chartplus::kernel']]],
   ['ohlcpoint_5',['OhlcPoint',['../structchartplus_1_1ds_1_1OhlcPoint.html',1,'chartplus::ds']]],

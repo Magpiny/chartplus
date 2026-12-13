@@ -16,7 +16,7 @@ var searchData=
   ['pixelheight_13',['PixelHeight',['../classchartplus_1_1exporter_1_1RasterRenderer.html#ab0fe31b599a5836333b97b9f83c2961a',1,'chartplus::exporter::RasterRenderer']]],
   ['pixels_14',['Pixels',['../classchartplus_1_1exporter_1_1RasterRenderer.html#a1ae333917d4c497f5a78dc0773738841',1,'chartplus::exporter::RasterRenderer']]],
   ['pixelwidth_15',['PixelWidth',['../classchartplus_1_1exporter_1_1RasterRenderer.html#ab0311f89cbda9fed8d919d4507f30bb7',1,'chartplus::exporter::RasterRenderer']]],
-  ['plasma_16',['PLASMA',['../namespacechartplus_1_1kernel.html#a084d5057709874476ac17de4815698a6a1e681943ea699639eb4b334489b28853',1,'chartplus::kernel::PLASMA'],['../namespacechartplus_1_1utilities.html#adca8a580726eb3f9db3528ee8ca4a76ca1e681943ea699639eb4b334489b28853',1,'chartplus::utilities::PLASMA']]],
+  ['plasma_16',['PLASMA',['../namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa1e681943ea699639eb4b334489b28853',1,'chartplus::kernel::PLASMA'],['../namespacechartplus_1_1kernel.html#a084d5057709874476ac17de4815698a6a1e681943ea699639eb4b334489b28853',1,'chartplus::kernel::PLASMA'],['../namespacechartplus_1_1utilities.html#adca8a580726eb3f9db3528ee8ca4a76ca1e681943ea699639eb4b334489b28853',1,'chartplus::utilities::PLASMA']]],
   ['png_17',['PNG',['../namespacechartplus_1_1exporter.html#a04bd8ec7ab55904e20d1d6f2881e4f3ea55505ba281b015ec31f03ccb151b2a34',1,'chartplus::exporter']]],
   ['png_5fencoder_2ehpp_18',['png_encoder.hpp',['../png__encoder_8hpp.html',1,'']]],
   ['png_5fexporter_2ehpp_19',['png_exporter.hpp',['../png__exporter_8hpp.html',1,'']]],

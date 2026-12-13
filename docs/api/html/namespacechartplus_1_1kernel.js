@@ -10,12 +10,15 @@ var namespacechartplus_1_1kernel =
     [ "BubbleOptions", "structchartplus_1_1kernel_1_1BubbleOptions.html", "structchartplus_1_1kernel_1_1BubbleOptions" ],
     [ "BubblePoint", "structchartplus_1_1kernel_1_1BubblePoint.html", "structchartplus_1_1kernel_1_1BubblePoint" ],
     [ "BubbleSeriesSpec", "structchartplus_1_1kernel_1_1BubbleSeriesSpec.html", "structchartplus_1_1kernel_1_1BubbleSeriesSpec" ],
+    [ "CalendarDaySample", "structchartplus_1_1kernel_1_1CalendarDaySample.html", "structchartplus_1_1kernel_1_1CalendarDaySample" ],
+    [ "CalendarHeatmapOptions", "structchartplus_1_1kernel_1_1CalendarHeatmapOptions.html", "structchartplus_1_1kernel_1_1CalendarHeatmapOptions" ],
     [ "CandlestickOptions", "structchartplus_1_1kernel_1_1CandlestickOptions.html", "structchartplus_1_1kernel_1_1CandlestickOptions" ],
     [ "CategoricalSeriesSpec", "structchartplus_1_1kernel_1_1CategoricalSeriesSpec.html", "structchartplus_1_1kernel_1_1CategoricalSeriesSpec" ],
     [ "ChartBarGraph", "classchartplus_1_1kernel_1_1ChartBarGraph.html", "classchartplus_1_1kernel_1_1ChartBarGraph" ],
     [ "ChartBase", "classchartplus_1_1kernel_1_1ChartBase.html", "classchartplus_1_1kernel_1_1ChartBase" ],
     [ "ChartBoxWhisker", "classchartplus_1_1kernel_1_1ChartBoxWhisker.html", "classchartplus_1_1kernel_1_1ChartBoxWhisker" ],
     [ "ChartBubble", "classchartplus_1_1kernel_1_1ChartBubble.html", "classchartplus_1_1kernel_1_1ChartBubble" ],
+    [ "ChartCalendarHeatmap", "classchartplus_1_1kernel_1_1ChartCalendarHeatmap.html", "classchartplus_1_1kernel_1_1ChartCalendarHeatmap" ],
     [ "ChartCandlestick", "classchartplus_1_1kernel_1_1ChartCandlestick.html", "classchartplus_1_1kernel_1_1ChartCandlestick" ],
     [ "ChartColumnGraph", "classchartplus_1_1kernel_1_1ChartColumnGraph.html", "classchartplus_1_1kernel_1_1ChartColumnGraph" ],
     [ "ChartCombo", "classchartplus_1_1kernel_1_1ChartCombo.html", "classchartplus_1_1kernel_1_1ChartCombo" ],
@@ -36,10 +39,12 @@ var namespacechartplus_1_1kernel =
     [ "ChartPolar", "classchartplus_1_1kernel_1_1ChartPolar.html", "classchartplus_1_1kernel_1_1ChartPolar" ],
     [ "ChartRadar", "classchartplus_1_1kernel_1_1ChartRadar.html", "classchartplus_1_1kernel_1_1ChartRadar" ],
     [ "ChartRenko", "classchartplus_1_1kernel_1_1ChartRenko.html", "classchartplus_1_1kernel_1_1ChartRenko" ],
+    [ "ChartSankey", "classchartplus_1_1kernel_1_1ChartSankey.html", "classchartplus_1_1kernel_1_1ChartSankey" ],
     [ "ChartScatter", "classchartplus_1_1kernel_1_1ChartScatter.html", "classchartplus_1_1kernel_1_1ChartScatter" ],
     [ "ChartSmith", "classchartplus_1_1kernel_1_1ChartSmith.html", "classchartplus_1_1kernel_1_1ChartSmith" ],
     [ "ChartSunburst", "classchartplus_1_1kernel_1_1ChartSunburst.html", "classchartplus_1_1kernel_1_1ChartSunburst" ],
     [ "ChartTheme", "structchartplus_1_1kernel_1_1ChartTheme.html", "structchartplus_1_1kernel_1_1ChartTheme" ],
+    [ "ChartTreemap", "classchartplus_1_1kernel_1_1ChartTreemap.html", "classchartplus_1_1kernel_1_1ChartTreemap" ],
     [ "ChartViolin", "classchartplus_1_1kernel_1_1ChartViolin.html", "classchartplus_1_1kernel_1_1ChartViolin" ],
     [ "ChartVolumeProfile", "classchartplus_1_1kernel_1_1ChartVolumeProfile.html", "classchartplus_1_1kernel_1_1ChartVolumeProfile" ],
     [ "ChartWaterfall", "classchartplus_1_1kernel_1_1ChartWaterfall.html", "classchartplus_1_1kernel_1_1ChartWaterfall" ],
@@ -88,6 +93,9 @@ var namespacechartplus_1_1kernel =
     [ "RenkoBrick", "structchartplus_1_1kernel_1_1RenkoBrick.html", "structchartplus_1_1kernel_1_1RenkoBrick" ],
     [ "RenkoOptions", "structchartplus_1_1kernel_1_1RenkoOptions.html", "structchartplus_1_1kernel_1_1RenkoOptions" ],
     [ "Ribbon3DQuad", "structchartplus_1_1kernel_1_1Ribbon3DQuad.html", "structchartplus_1_1kernel_1_1Ribbon3DQuad" ],
+    [ "SankeyLinkSpec", "structchartplus_1_1kernel_1_1SankeyLinkSpec.html", "structchartplus_1_1kernel_1_1SankeyLinkSpec" ],
+    [ "SankeyNodeSpec", "structchartplus_1_1kernel_1_1SankeyNodeSpec.html", "structchartplus_1_1kernel_1_1SankeyNodeSpec" ],
+    [ "SankeyOptions", "structchartplus_1_1kernel_1_1SankeyOptions.html", "structchartplus_1_1kernel_1_1SankeyOptions" ],
     [ "ScatterSeriesSpec", "structchartplus_1_1kernel_1_1ScatterSeriesSpec.html", "structchartplus_1_1kernel_1_1ScatterSeriesSpec" ],
     [ "SeriesSummaryStats", "structchartplus_1_1kernel_1_1SeriesSummaryStats.html", "structchartplus_1_1kernel_1_1SeriesSummaryStats" ],
     [ "SmithOptions", "structchartplus_1_1kernel_1_1SmithOptions.html", "structchartplus_1_1kernel_1_1SmithOptions" ],
@@ -95,6 +103,8 @@ var namespacechartplus_1_1kernel =
     [ "SmithTraceSpec", "structchartplus_1_1kernel_1_1SmithTraceSpec.html", "structchartplus_1_1kernel_1_1SmithTraceSpec" ],
     [ "SunburstNodeSpec", "structchartplus_1_1kernel_1_1SunburstNodeSpec.html", "structchartplus_1_1kernel_1_1SunburstNodeSpec" ],
     [ "SunburstOptions", "structchartplus_1_1kernel_1_1SunburstOptions.html", "structchartplus_1_1kernel_1_1SunburstOptions" ],
+    [ "TreemapNodeSpec", "structchartplus_1_1kernel_1_1TreemapNodeSpec.html", "structchartplus_1_1kernel_1_1TreemapNodeSpec" ],
+    [ "TreemapOptions", "structchartplus_1_1kernel_1_1TreemapOptions.html", "structchartplus_1_1kernel_1_1TreemapOptions" ],
     [ "ViolinGroup", "structchartplus_1_1kernel_1_1ViolinGroup.html", "structchartplus_1_1kernel_1_1ViolinGroup" ],
     [ "ViolinOptions", "structchartplus_1_1kernel_1_1ViolinOptions.html", "structchartplus_1_1kernel_1_1ViolinOptions" ],
     [ "VolumeProfileBin", "structchartplus_1_1kernel_1_1VolumeProfileBin.html", "structchartplus_1_1kernel_1_1VolumeProfileBin" ],
@@ -106,6 +116,13 @@ var namespacechartplus_1_1kernel =
     [ "WindRoseOptions", "structchartplus_1_1kernel_1_1WindRoseOptions.html", "structchartplus_1_1kernel_1_1WindRoseOptions" ],
     [ "IChartBase", "namespacechartplus_1_1kernel.html#a2db66e9d609fc214e9803f6cd28bfad8", null ],
     [ "LineChart", "namespacechartplus_1_1kernel.html#aeefce54d50a4057636b4bf434fd34113", null ],
+    [ "CalendarColorRamp", "namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385a", [
+      [ "GITHUB_GREEN", "namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa44cdab2599ae0f00626684fccbc1b401", null ],
+      [ "VIRIDIS", "namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa8dc3140c96a711433d2fc1e0c975e5d6", null ],
+      [ "PLASMA", "namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa1e681943ea699639eb4b334489b28853", null ],
+      [ "THERMAL", "namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa1e607b3f66de7f6e704f0334fc50fc7b", null ],
+      [ "OCEAN_TEAL", "namespacechartplus_1_1kernel.html#a9779717730e47add08d6890de0bf385aa76af2fb502000a9b54647a7e8afc2ae8", null ]
+    ] ],
     [ "CandleStyle", "namespacechartplus_1_1kernel.html#a5301b02980a7be1f17933e4e6a443145", [
       [ "CANDLESTICK", "namespacechartplus_1_1kernel.html#a5301b02980a7be1f17933e4e6a443145af9066ebec410f883c0bf3b20d8d044a5", null ],
       [ "OHLC_BAR", "namespacechartplus_1_1kernel.html#a5301b02980a7be1f17933e4e6a443145a2f78bf1b6a59a40a5aaedf3888e05dc3", null ]
@@ -196,6 +213,11 @@ var namespacechartplus_1_1kernel =
     [ "RenkoSizingMode", "namespacechartplus_1_1kernel.html#a23d6ee3ec8c9cb7ee131c748e460f212", [
       [ "FIXED_BRICK_SIZE", "namespacechartplus_1_1kernel.html#a23d6ee3ec8c9cb7ee131c748e460f212a2e791d1d63d9661a99a5564c4059ea3e", null ],
       [ "ATR_PERIOD", "namespacechartplus_1_1kernel.html#a23d6ee3ec8c9cb7ee131c748e460f212ae34f7940d891de26bfaba5809550b294", null ]
+    ] ],
+    [ "SankeyLinkColorMode", "namespacechartplus_1_1kernel.html#ad2c5f619aacab097ed6481592b28772a", [
+      [ "SOURCE", "namespacechartplus_1_1kernel.html#ad2c5f619aacab097ed6481592b28772aae60b4854b44ccfb2d92aa6f035171bb4", null ],
+      [ "TARGET", "namespacechartplus_1_1kernel.html#ad2c5f619aacab097ed6481592b28772aa730950ad798a77ad508aa9e2564d013f", null ],
+      [ "GRADIENT_MIDPOINT", "namespacechartplus_1_1kernel.html#ad2c5f619aacab097ed6481592b28772aaa344ed268cde57f3be3d2b01ffc6af3c", null ]
     ] ],
     [ "SmithInputMode", "namespacechartplus_1_1kernel.html#a0299f89c4b837e26d475c9d96508d0a6", [
       [ "NORMALIZED_IMPEDANCE", "namespacechartplus_1_1kernel.html#a0299f89c4b837e26d475c9d96508d0a6a6beeedfc034a36e8a73b64d4d630806f", null ],
