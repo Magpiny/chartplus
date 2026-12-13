@@ -176,6 +176,14 @@ template<typename GraphT, typename LinkT>
         }
     }
 
+    graph.m_in_links.resize(NODE_COUNT);
+    graph.m_out_links.resize(NODE_COUNT);
+    for (std::size_t l_idx = 0U; l_idx < graph.m_active_links.size(); ++l_idx) {
+        const auto &link = graph.m_active_links.at(l_idx);
+        graph.m_out_links.at(link.m_source_idx).push_back(l_idx);
+        graph.m_in_links.at(link.m_target_idx).push_back(l_idx);
+    }
+
     return graph;
 }
 
@@ -358,9 +366,9 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
     const double ORIGIN_X = PLOT.m_left + SIDE_PAD;
     const double ORIGIN_Y = PLOT.m_top + TOP_PAD;
 
-    // Filter non-empty columns
-    std::vector<std::vector<std::size_t>> columns;
-    columns.reserve(graph.m_layer_count);
+    // Reuse scratch buffers across frames (zero per-frame heap churn)
+    auto &columns = m_scratch.m_columns;
+    columns.clear();
     for (const auto &col : graph.m_layer_nodes) {
         if (!col.empty()) {
             columns.push_back(col);
@@ -392,18 +400,23 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
         return {};
     }
 
-    // Build incident link lookup for barycenter ordering
-    std::vector<std::vector<std::size_t>> in_links(NODE_COUNT);
-    std::vector<std::vector<std::size_t>> out_links(NODE_COUNT);
-    for (std::size_t l_idx = 0U; l_idx < graph.m_active_links.size(); ++l_idx) {
-        const auto &link = graph.m_active_links.at(l_idx);
-        out_links.at(link.m_source_idx).push_back(l_idx);
-        in_links.at(link.m_target_idx).push_back(l_idx);
+    auto &in_links = m_scratch.m_in_links_sorted;
+    auto &out_links = m_scratch.m_out_links_sorted;
+    in_links.resize(NODE_COUNT);
+    out_links.resize(NODE_COUNT);
+    for (std::size_t n_idx = 0U; n_idx < NODE_COUNT; ++n_idx) {
+        in_links.at(n_idx).assign(graph.m_in_links.at(n_idx).begin(),
+                                  graph.m_in_links.at(n_idx).end());
+        out_links.at(n_idx).assign(graph.m_out_links.at(n_idx).begin(),
+                                   graph.m_out_links.at(n_idx).end());
     }
 
-    std::vector<double> node_x(NODE_COUNT, 0.0);
-    std::vector<double> node_y(NODE_COUNT, 0.0);
-    std::vector<double> node_h(NODE_COUNT, 0.0);
+    auto &node_x = m_scratch.m_node_x;
+    auto &node_y = m_scratch.m_node_y;
+    auto &node_h = m_scratch.m_node_h;
+    node_x.assign(NODE_COUNT, 0.0);
+    node_y.assign(NODE_COUNT, 0.0);
+    node_h.assign(NODE_COUNT, 0.0);
 
     const double COL_STEP =
         (COL_COUNT > 1U) ? ((USABLE_W - NODE_W) / static_cast<double>(COL_COUNT - 1U)) : 0.0;
@@ -432,7 +445,8 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
     }
 
     // Iterative forward/backward barycenter sweeps to minimize ribbon crossings
-    std::vector<double> barycenter(NODE_COUNT, 0.0);
+    auto &barycenter = m_scratch.m_barycenter;
+    barycenter.assign(NODE_COUNT, 0.0);
     for (std::size_t iter = 0U; iter < m_options.m_layout_iterations; ++iter) {
         // Forward sweep (left to right)
         for (std::size_t col_idx = 1U; col_idx < COL_COUNT; ++col_idx) {
@@ -496,9 +510,12 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
 
     // Assign stacked vertical port offsets for each link
     const std::size_t ACTIVE_LINKS = graph.m_active_links.size();
-    std::vector<double> link_src_y0(ACTIVE_LINKS, 0.0);
-    std::vector<double> link_dst_y0(ACTIVE_LINKS, 0.0);
-    std::vector<double> link_thick(ACTIVE_LINKS, 0.0);
+    auto &link_src_y0 = m_scratch.m_link_src_y0;
+    auto &link_dst_y0 = m_scratch.m_link_dst_y0;
+    auto &link_thick = m_scratch.m_link_thick;
+    link_src_y0.assign(ACTIVE_LINKS, 0.0);
+    link_dst_y0.assign(ACTIVE_LINKS, 0.0);
+    link_thick.assign(ACTIVE_LINKS, 0.0);
 
     for (std::size_t n_idx = 0U; n_idx < NODE_COUNT; ++n_idx) {
         const double NODE_FLOW = graph.m_node_flow.at(n_idx);
@@ -523,7 +540,8 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
     }
 
     // Resolve node colors
-    std::vector<render::ColorRgba> node_colors(NODE_COUNT);
+    auto &node_colors = m_scratch.m_node_colors;
+    node_colors.resize(NODE_COUNT);
     for (std::size_t n_idx = 0U; n_idx < NODE_COUNT; ++n_idx) {
         node_colors.at(n_idx) =
             m_nodes.at(n_idx).m_custom_color.value_or(ctx.m_theme.SeriesColor(n_idx));
@@ -532,7 +550,8 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
     // 1. Emit smooth cubic-Bézier flow ribbons
     const auto LINK_ALPHA = static_cast<std::uint8_t>(
         std::clamp(std::lround(m_options.m_link_opacity * 255.0), 12L, 255L));
-    m_ribbon_scratch.resize((BEZIER_STEPS + 1U) * 2U);
+    auto &ribbon_scratch = m_scratch.m_ribbon;
+    ribbon_scratch.resize((BEZIER_STEPS + 1U) * 2U);
 
     for (std::size_t l_idx = 0U; l_idx < ACTIVE_LINKS; ++l_idx) {
         const auto &link = graph.m_active_links.at(l_idx);
@@ -554,14 +573,14 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
             const double T_VAL = static_cast<double>(step) / static_cast<double>(BEZIER_STEPS);
             const double PX = eval_cubic_bezier(X0, CX0, CX1, X1, T_VAL);
             const double TOP_Y = eval_cubic_bezier(SY0, SY0, DY0, DY0, T_VAL);
-            m_ribbon_scratch.at(step) = geometry::ScreenPoint{.m_x_coord = PX, .m_y_coord = TOP_Y};
+            ribbon_scratch.at(step) = geometry::ScreenPoint{.m_x_coord = PX, .m_y_coord = TOP_Y};
         }
         for (std::size_t step = 0U; step <= BEZIER_STEPS; ++step) {
             const std::size_t REV_STEP = BEZIER_STEPS - step;
             const double T_VAL = static_cast<double>(REV_STEP) / static_cast<double>(BEZIER_STEPS);
             const double PX = eval_cubic_bezier(X0, CX0, CX1, X1, T_VAL);
             const double BOT_Y = eval_cubic_bezier(SY1, SY1, DY1, DY1, T_VAL);
-            m_ribbon_scratch.at(BEZIER_STEPS + 1U + step) =
+            ribbon_scratch.at(BEZIER_STEPS + 1U + step) =
                 geometry::ScreenPoint{.m_x_coord = PX, .m_y_coord = BOT_Y};
         }
 
@@ -589,7 +608,7 @@ auto ChartSankey::RenderPlotContent(const ChartFrameContext &ctx, render::FrameL
             .m_color = render::ColorRgba::TRANSPARENT,
             .m_width = 0.0,
         };
-        if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{m_ribbon_scratch},
+        if (!frame.PushPolygon(std::span<const geometry::ScreenPoint>{ribbon_scratch},
                                RIBBON_FILL,
                                NO_STROKE)) {
             return std::unexpected(ChartError::RENDER_FAILURE);

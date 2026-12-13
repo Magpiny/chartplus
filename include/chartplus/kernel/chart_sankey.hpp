@@ -131,10 +131,27 @@ private:
         std::size_t m_layer_count = 0U;
         std::vector<std::vector<std::size_t>> m_layer_nodes;
         std::vector<ResolvedLink> m_active_links;
+        std::vector<std::vector<std::size_t>> m_in_links;
+        std::vector<std::vector<std::size_t>> m_out_links;
         std::vector<double> m_in_flow;
         std::vector<double> m_out_flow;
         std::vector<double> m_node_flow;
         std::vector<std::size_t> m_legend_node_indices;
+    };
+
+    struct LayoutScratch {
+        std::vector<std::vector<std::size_t>> m_columns;
+        std::vector<std::vector<std::size_t>> m_in_links_sorted;
+        std::vector<std::vector<std::size_t>> m_out_links_sorted;
+        std::vector<double> m_node_x;
+        std::vector<double> m_node_y;
+        std::vector<double> m_node_h;
+        std::vector<double> m_barycenter;
+        std::vector<double> m_link_src_y0;
+        std::vector<double> m_link_dst_y0;
+        std::vector<double> m_link_thick;
+        std::vector<render::ColorRgba> m_node_colors;
+        std::vector<geometry::ScreenPoint> m_ribbon;
     };
 
     void RebuildLegendEntries();
@@ -146,7 +163,7 @@ private:
     std::vector<SankeyLinkSpec> m_links;
     std::vector<LegendEntry> m_legend_entries;
     mutable std::optional<std::expected<CachedGraph, ChartError>> m_cached_graph;
-    mutable std::vector<geometry::ScreenPoint> m_ribbon_scratch;
+    mutable LayoutScratch m_scratch;
 };
 
 }  // namespace chartplus::kernel

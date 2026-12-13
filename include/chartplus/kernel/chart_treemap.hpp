@@ -96,6 +96,21 @@ protected:
     [[nodiscard]] bool ShouldRenderNumericYTicks() const noexcept override { return false; }
 
 private:
+    struct WeightedItem {
+        std::size_t m_node_idx = 0U;
+        double m_area = 0.0;
+    };
+
+    struct LaidOutTile {
+        std::size_t m_node_idx = 0U;
+        geometry::RectBounds m_rect{};
+    };
+
+    struct DepthScratch {
+        std::vector<WeightedItem> m_items;
+        std::vector<LaidOutTile> m_tiles;
+    };
+
     struct CachedTree {
         std::vector<std::size_t> m_roots;
         std::vector<std::vector<std::size_t>> m_children;
@@ -112,6 +127,7 @@ private:
     std::vector<TreemapNodeSpec> m_nodes;
     std::vector<LegendEntry> m_legend_entries;
     mutable std::optional<std::expected<CachedTree, ChartError>> m_cached_tree;
+    mutable std::vector<DepthScratch> m_depth_scratch;
 };
 
 }  // namespace chartplus::kernel

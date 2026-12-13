@@ -107,6 +107,11 @@ public:
     void DrawText(const render::DrawTextCmd &cmd, std::string_view label) override;
 
 private:
+    void ResetStateCache() noexcept;
+    void ApplyStroke(const render::StrokeStyle &stroke);
+    void ApplyFill(const render::FillStyle &fill);
+    void ApplyFont(double font_size_pt, render::ColorRgba color);
+
     wxGraphicsContext *m_context{
         nullptr,
     };
@@ -123,6 +128,15 @@ private:
     bool m_is_frame_active{
         false,
     };
+
+    // Per-frame graphics state cache to avoid redundant CreatePen/CreateBrush/CreateFont calls
+    bool m_has_cached_stroke{false};
+    bool m_has_cached_fill{false};
+    bool m_has_cached_font{false};
+    render::StrokeStyle m_cached_stroke{};
+    render::FillStyle m_cached_fill{};
+    double m_cached_font_pt{0.0};
+    render::ColorRgba m_cached_font_color{};
 };
 
 /// @brief RAII guard that attaches a wxGraphicsContext to WxRenderer and detaches on exit.

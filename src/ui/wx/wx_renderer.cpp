@@ -43,34 +43,31 @@ namespace {
     return wxPENSTYLE_SOLID;
 }
 
-void apply_stroke(wxGraphicsContext &graphics_ctx,
-                  const render::StrokeStyle &stroke,
-                  double dpi_scale) {
-    if (!stroke.IsVisible()) {
-        graphics_ctx.SetPen(wxNullGraphicsPen);
-        return;
-    }
-
-    const wxColour PEN_COLOR = to_wx_colour(stroke.m_color);
-    const double SCALED_WIDTH = stroke.m_width * dpi_scale;
-    const wxPenStyle PEN_STYLE = to_wx_pen_style(stroke.m_dash);
-
-    wxGraphicsPenInfo pen_info(PEN_COLOR, SCALED_WIDTH);
-    pen_info.Style(PEN_STYLE);
-    pen_info.Cap(wxCAP_ROUND);
-    pen_info.Join(wxJOIN_ROUND);
-
-    graphics_ctx.SetPen(graphics_ctx.CreatePen(pen_info));
+[[nodiscard]] constexpr bool colors_equal(render::ColorRgba lhs, render::ColorRgba rhs) noexcept {
+    return (lhs.m_red == rhs.m_red) && (lhs.m_green == rhs.m_green) && (lhs.m_blue == rhs.m_blue) &&
+           (lhs.m_alpha == rhs.m_alpha);
 }
 
-void apply_fill(wxGraphicsContext &graphics_ctx, const render::FillStyle &fill) {
-    if (!fill.IsVisible()) {
-        graphics_ctx.SetBrush(wxNullGraphicsBrush);
-        return;
+[[nodiscard]] constexpr bool strokes_equal(const render::StrokeStyle &lhs,
+                                           const render::StrokeStyle &rhs) noexcept {
+    const bool LHS_VIS = lhs.IsVisible();
+    const bool RHS_VIS = rhs.IsVisible();
+    if (!LHS_VIS && !RHS_VIS) {
+        return true;
     }
+    return LHS_VIS && RHS_VIS && colors_equal(lhs.m_color, rhs.m_color) &&
+           (lhs.m_width == rhs.m_width) && (lhs.m_dash == rhs.m_dash);
+}
 
-    const wxBrush RAW_BRUSH(to_wx_colour(fill.m_color), wxBRUSHSTYLE_SOLID);
-    graphics_ctx.SetBrush(graphics_ctx.CreateBrush(RAW_BRUSH));
+[[nodiscard]] constexpr bool fills_equal(const render::FillStyle &lhs,
+                                         const render::FillStyle &rhs) noexcept {
+    const bool LHS_VIS = lhs.IsVisible();
+    const bool RHS_VIS = rhs.IsVisible();
+    if (!LHS_VIS && !RHS_VIS) {
+        return true;
+    }
+    return LHS_VIS && RHS_VIS && (lhs.m_mode == rhs.m_mode) &&
+           colors_equal(lhs.m_color, rhs.m_color);
 }
 
 void append_circular_arc(wxGraphicsPath &path_obj,
@@ -165,18 +162,84 @@ void append_circular_arc(wxGraphicsPath &path_obj,
 
 }  // namespace
 
+void WxRenderer::ResetStateCache() noexcept {
+    m_has_cached_stroke = false;
+    m_has_cached_fill = false;
+    m_has_cached_font = false;
+}
+
+void WxRenderer::ApplyStroke(const render::StrokeStyle &stroke) {
+    if (m_has_cached_stroke && strokes_equal(m_cached_stroke, stroke)) {
+        return;
+    }
+    if (!stroke.IsVisible()) {
+        m_context->SetPen(wxNullGraphicsPen);
+    } else {
+        const wxColour PEN_COLOR = to_wx_colour(stroke.m_color);
+        const double SCALED_WIDTH = stroke.m_width * m_dpi_scale;
+        const wxPenStyle PEN_STYLE = to_wx_pen_style(stroke.m_dash);
+
+        wxGraphicsPenInfo pen_info(PEN_COLOR, SCALED_WIDTH);
+        pen_info.Style(PEN_STYLE);
+        pen_info.Cap(wxCAP_ROUND);
+        pen_info.Join(wxJOIN_ROUND);
+
+        m_context->SetPen(m_context->CreatePen(pen_info));
+    }
+    m_cached_stroke = stroke;
+    m_has_cached_stroke = true;
+}
+
+void WxRenderer::ApplyFill(const render::FillStyle &fill) {
+    if (m_has_cached_fill && fills_equal(m_cached_fill, fill)) {
+        return;
+    }
+    if (!fill.IsVisible()) {
+        m_context->SetBrush(wxNullGraphicsBrush);
+    } else {
+        const wxBrush RAW_BRUSH(to_wx_colour(fill.m_color), wxBRUSHSTYLE_SOLID);
+        m_context->SetBrush(m_context->CreateBrush(RAW_BRUSH));
+    }
+    m_cached_fill = fill;
+    m_has_cached_fill = true;
+}
+
+void WxRenderer::ApplyFont(double font_size_pt, render::ColorRgba color) {
+    if (m_has_cached_font && (m_cached_font_pt == font_size_pt) &&
+        colors_equal(m_cached_font_color, color)) {
+        return;
+    }
+    constexpr double PT_TO_DIP = 96.0 / 72.0;
+    const double FONT_SIZE_PX = font_size_pt * PT_TO_DIP * m_dpi_scale;
+    const wxString FACE_NAME =
+        m_font_face_name.empty()
+            ? wxString{}
+            : wxString::FromUTF8(m_font_face_name.data(), m_font_face_name.size());
+    const wxGraphicsFont GFX_FONT =
+        m_context->CreateFont(FONT_SIZE_PX, FACE_NAME, wxFONTFLAG_DEFAULT, to_wx_colour(color));
+    m_context->SetFont(GFX_FONT);
+    m_cached_font_pt = font_size_pt;
+    m_cached_font_color = color;
+    m_has_cached_font = true;
+}
+
 void WxRenderer::AttachContext(wxGraphicsContext *context) noexcept {
     m_context = context;
+    ResetStateCache();
 }
 
 void WxRenderer::DetachContext() noexcept {
     m_context = nullptr;
     m_is_frame_active = false;
+    ResetStateCache();
 }
 
 void WxRenderer::SetDpiScale(double dpi_scale) noexcept {
     if (std::isfinite(dpi_scale) && (dpi_scale > 0.0)) {
-        m_dpi_scale = dpi_scale;
+        if (m_dpi_scale != dpi_scale) {
+            m_dpi_scale = dpi_scale;
+            ResetStateCache();
+        }
     }
 }
 
@@ -185,7 +248,10 @@ void WxRenderer::SetAntialiasQuality(AntialiasQuality quality) noexcept {
 }
 
 void WxRenderer::SetFontFaceName(std::string font_face_name) {
-    m_font_face_name = std::move(font_face_name);
+    if (m_font_face_name != font_face_name) {
+        m_font_face_name = std::move(font_face_name);
+        m_has_cached_font = false;
+    }
 }
 
 auto WxRenderer::BeginFrame(const geometry::Viewport &viewport)
@@ -196,6 +262,7 @@ auto WxRenderer::BeginFrame(const geometry::Viewport &viewport)
 
     m_viewport = viewport;
     m_is_frame_active = true;
+    ResetStateCache();
 
     if (m_antialias_quality == AntialiasQuality::HIGH_QUALITY) {
         m_context->SetAntialiasMode(wxANTIALIAS_DEFAULT);
@@ -226,10 +293,8 @@ void WxRenderer::Clear(const render::ClearCmd &cmd) {
     }
 
     m_context->ResetClip();
-    m_context->SetPen(wxNullGraphicsPen);
-
-    const wxBrush CLEAR_BRUSH(to_wx_colour(cmd.m_color), wxBRUSHSTYLE_SOLID);
-    m_context->SetBrush(m_context->CreateBrush(CLEAR_BRUSH));
+    ApplyStroke(render::StrokeStyle{.m_color = render::ColorRgba::TRANSPARENT, .m_width = 0.0});
+    ApplyFill(render::FillStyle{.m_color = cmd.m_color, .m_mode = render::FillMode::SOLID});
 
     const double FULL_WIDTH = m_viewport.TotalWidth() * m_dpi_scale;
     const double FULL_HEIGHT = m_viewport.TotalHeight() * m_dpi_scale;
@@ -261,7 +326,7 @@ void WxRenderer::DrawLine(const render::DrawLineCmd &cmd) {
         return;
     }
 
-    apply_stroke(*m_context, cmd.m_stroke, m_dpi_scale);
+    ApplyStroke(cmd.m_stroke);
     m_context->StrokeLine(cmd.m_segment.m_start.m_x_coord * m_dpi_scale,
                           cmd.m_segment.m_start.m_y_coord * m_dpi_scale,
                           cmd.m_segment.m_end.m_x_coord * m_dpi_scale,
@@ -276,8 +341,8 @@ void WxRenderer::DrawRect(const render::DrawRectCmd &cmd) {
         return;
     }
 
-    apply_fill(*m_context, cmd.m_fill);
-    apply_stroke(*m_context, cmd.m_stroke, m_dpi_scale);
+    ApplyFill(cmd.m_fill);
+    ApplyStroke(cmd.m_stroke);
 
     m_context->DrawRectangle(cmd.m_rect.m_left * m_dpi_scale,
                              cmd.m_rect.m_top * m_dpi_scale,
@@ -293,8 +358,8 @@ void WxRenderer::DrawCircle(const render::DrawCircleCmd &cmd) {
         return;
     }
 
-    apply_fill(*m_context, cmd.m_fill);
-    apply_stroke(*m_context, cmd.m_stroke, m_dpi_scale);
+    ApplyFill(cmd.m_fill);
+    ApplyStroke(cmd.m_stroke);
 
     const double SCALED_RAD = cmd.m_radius * m_dpi_scale;
     const double DIAMETER = 2.0 * SCALED_RAD;
@@ -322,7 +387,7 @@ void WxRenderer::DrawPolyline(std::span<const geometry::ScreenPoint> points,
         path_obj.AddLineToPoint(vertex.m_x_coord * m_dpi_scale, vertex.m_y_coord * m_dpi_scale);
     }
 
-    apply_stroke(*m_context, stroke, m_dpi_scale);
+    ApplyStroke(stroke);
     m_context->StrokePath(path_obj);
 }
 
@@ -346,8 +411,8 @@ void WxRenderer::DrawPolygon(std::span<const geometry::ScreenPoint> points,
     }
     path_obj.CloseSubpath();
 
-    apply_fill(*m_context, fill);
-    apply_stroke(*m_context, stroke, m_dpi_scale);
+    ApplyFill(fill);
+    ApplyStroke(stroke);
     m_context->DrawPath(path_obj, wxWINDING_RULE);
 }
 
@@ -360,8 +425,8 @@ void WxRenderer::DrawArcSector(const render::DrawArcSectorCmd &cmd) {
     }
 
     const wxGraphicsPath SECTOR_PATH = build_arc_sector_path(*m_context, cmd, m_dpi_scale);
-    apply_fill(*m_context, cmd.m_fill);
-    apply_stroke(*m_context, cmd.m_stroke, m_dpi_scale);
+    ApplyFill(cmd.m_fill);
+    ApplyStroke(cmd.m_stroke);
     m_context->DrawPath(SECTOR_PATH, wxODDEVEN_RULE);
 }
 
@@ -371,20 +436,10 @@ void WxRenderer::DrawText(const render::DrawTextCmd &cmd, std::string_view label
         return;
     }
 
-    constexpr double PT_TO_DIP = 96.0 / 72.0;
     constexpr double DEG_TO_RAD = std::numbers::pi / 180.0;
     constexpr double ROTATION_EPS = 1.0e-5;
 
-    const double FONT_SIZE_PX = cmd.m_font_size_pt * PT_TO_DIP * m_dpi_scale;
-    const wxString FACE_NAME =
-        m_font_face_name.empty()
-            ? wxString{}
-            : wxString::FromUTF8(m_font_face_name.data(), m_font_face_name.size());
-    const wxGraphicsFont GFX_FONT = m_context->CreateFont(FONT_SIZE_PX,
-                                                          FACE_NAME,
-                                                          wxFONTFLAG_DEFAULT,
-                                                          to_wx_colour(cmd.m_color));
-    m_context->SetFont(GFX_FONT);
+    ApplyFont(cmd.m_font_size_pt, cmd.m_color);
 
     const wxString WX_LABEL = wxString::FromUTF8(label.data(), label.size());
     double text_width = 0.0;

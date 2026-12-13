@@ -25,7 +25,7 @@
       <img src="https://img.shields.io/badge/Docs-magpiny.github.io%2Fchartplus-0284c7?style=flat&logo=readthedocs&logoColor=white" alt="Documentation" />
     </a>
     <a href="https://github.com/Magpiny/chartplus/releases">
-      <img src="https://img.shields.io/badge/Version-0.2.3-0b1f3a?style=flat" alt="Version 0.2.3" />
+      <img src="https://img.shields.io/badge/Version-0.2.4-0b1f3a?style=flat" alt="Version 0.2.4" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-Apache%202.0-38bdf8?style=flat" alt="Apache 2.0 License" />
@@ -346,9 +346,9 @@ You don't have to compile ChartPlus from source just to try it or ship it in you
 
 | Platform | Standalone Shared Library (C ABI / Bindings) | Full SDK Archive (Headers + Core + `libwxchartplus` + CMake) |
 | :--- | :--- | :--- |
-| **Linux (x86_64)** | `libchartplus-v0.2.3-linux-x86_64.so` | `chartplus-v0.2.3-linux-x86_64.tar.gz` |
-| **macOS (arm64)** | `libchartplus-v0.2.3-macos-arm64.dylib` | `chartplus-v0.2.3-macos-arm64.tar.gz` |
-| **Windows (x64)** | `chartplus-v0.2.3-windows-x64.dll` (+ `.lib`) | `chartplus-v0.2.3-windows-x64.zip` |
+| **Linux (x86_64)** | `libchartplus-v0.2.4-linux-x86_64.so` | `chartplus-v0.2.4-linux-x86_64.tar.gz` |
+| **macOS (arm64)** | `libchartplus-v0.2.4-macos-arm64.dylib` | `chartplus-v0.2.4-macos-arm64.tar.gz` |
+| **Windows (x64)** | `chartplus-v0.2.4-windows-x64.dll` (+ `.lib`) | `chartplus-v0.2.4-windows-x64.zip` |
 
 - **Calling from Python, Rust, Go, or C#?** Grab the standalone `.so`, `.dylib`, or `.dll` directly and load it through your language's FFI.
 - **Building a native C++ or wxWidgets app?** Unpack the full SDK archive and point CMake straight at it — no Boost or source build required:
@@ -356,7 +356,7 @@ You don't have to compile ChartPlus from source just to try it or ship it in you
 ```bash
 # Unpack the SDK and verify its checksum
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf chartplus-v0.2.3-linux-x86_64.tar.gz -C ./chartplus-sdk
+tar -xzf chartplus-v0.2.4-linux-x86_64.tar.gz -C ./chartplus-sdk
 
 # Build your app against the prebuilt SDK
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$PWD/chartplus-sdk"

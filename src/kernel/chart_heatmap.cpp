@@ -15,6 +15,7 @@
 #include "chartplus/geometry/viewport.hpp"
 #include "chartplus/kernel/projection_3d.hpp"
 #include "chartplus/kernel/theme.hpp"
+#include "chartplus/utilities/color_ramp.hpp"
 #include "chartplus/utilities/sanitize.hpp"
 
 #include <algorithm>
@@ -29,88 +30,35 @@ namespace chartplus::kernel {
 
 namespace {
 
-constexpr std::size_t RAMP_STOP_COUNT = 5U;
-using ColorStopArray = std::array<render::ColorRgba, RAMP_STOP_COUNT>;
-
 struct ScalarRange {
     double m_min = 0.0;
     double m_max = 1.0;
 };
 
-[[nodiscard]] constexpr std::uint8_t lerp_channel(std::uint8_t start_val,
-                                                  std::uint8_t end_val,
-                                                  double ratio) noexcept {
-    const double BLENDED =
-        static_cast<double>(start_val) +
-        (ratio * (static_cast<double>(end_val) - static_cast<double>(start_val)));
-    return static_cast<std::uint8_t>(std::clamp(std::lround(BLENDED), 0L, 255L));
-}
-
-[[nodiscard]] constexpr render::ColorRgba lerp_rgba(render::ColorRgba start_color,
-                                                    render::ColorRgba end_color,
-                                                    double ratio) noexcept {
-    return render::ColorRgba::Rgba(lerp_channel(start_color.m_red, end_color.m_red, ratio),
-                                   lerp_channel(start_color.m_green, end_color.m_green, ratio),
-                                   lerp_channel(start_color.m_blue, end_color.m_blue, ratio),
-                                   lerp_channel(start_color.m_alpha, end_color.m_alpha, ratio));
-}
-
-[[nodiscard]] constexpr ColorStopArray select_ramp_stops(HeatmapColorRamp ramp) noexcept {
+[[nodiscard]] constexpr utilities::ColorRampPreset to_ramp_preset(HeatmapColorRamp ramp) noexcept {
     switch (ramp) {
         case HeatmapColorRamp::VIRIDIS:
-            return ColorStopArray{
-                render::ColorRgba::Rgb(68U, 1U, 84U),
-                render::ColorRgba::Rgb(59U, 82U, 139U),
-                render::ColorRgba::Rgb(33U, 145U, 140U),
-                render::ColorRgba::Rgb(94U, 201U, 98U),
-                render::ColorRgba::Rgb(253U, 231U, 37U),
-            };
+            return utilities::ColorRampPreset::VIRIDIS;
         case HeatmapColorRamp::PLASMA:
-            return ColorStopArray{
-                render::ColorRgba::Rgb(13U, 8U, 135U),
-                render::ColorRgba::Rgb(126U, 3U, 168U),
-                render::ColorRgba::Rgb(204U, 71U, 120U),
-                render::ColorRgba::Rgb(248U, 149U, 64U),
-                render::ColorRgba::Rgb(240U, 249U, 33U),
-            };
+            return utilities::ColorRampPreset::PLASMA;
         case HeatmapColorRamp::THERMAL:
-            return ColorStopArray{
-                render::ColorRgba::Rgb(16U, 16U, 24U),
-                render::ColorRgba::Rgb(128U, 18U, 36U),
-                render::ColorRgba::Rgb(220U, 78U, 24U),
-                render::ColorRgba::Rgb(250U, 186U, 38U),
-                render::ColorRgba::Rgb(255U, 252U, 224U),
-            };
+            return utilities::ColorRampPreset::THERMAL;
         case HeatmapColorRamp::DIVERGING_COOL_WARM:
-            return ColorStopArray{
-                render::ColorRgba::Rgb(44U, 105U, 176U),
-                render::ColorRgba::Rgb(146U, 187U, 226U),
-                render::ColorRgba::Rgb(244U, 244U, 242U),
-                render::ColorRgba::Rgb(235U, 142U, 118U),
-                render::ColorRgba::Rgb(180U, 34U, 46U),
-            };
+            return utilities::ColorRampPreset::DIVERGING_COOL_WARM;
     }
-    return select_ramp_stops(HeatmapColorRamp::VIRIDIS);
+    return utilities::ColorRampPreset::VIRIDIS;
 }
 
 [[nodiscard]] render::ColorRgba sample_color_ramp(HeatmapColorRamp ramp,
                                                   double normalized_t) noexcept {
-    const double CLAMPED_T = std::clamp(normalized_t, 0.0, 1.0);
-    const ColorStopArray STOPS = select_ramp_stops(ramp);
-    constexpr auto MAX_SEGMENT = static_cast<double>(RAMP_STOP_COUNT - 1U);
-    const double SCALED = CLAMPED_T * MAX_SEGMENT;
-    const std::size_t LOWER_IDX =
-        std::min(static_cast<std::size_t>(std::floor(SCALED)), RAMP_STOP_COUNT - 2U);
-    const double LOCAL_T = SCALED - static_cast<double>(LOWER_IDX);
-    return lerp_rgba(STOPS.at(LOWER_IDX), STOPS.at(LOWER_IDX + 1U), LOCAL_T);
+    const utilities::RgbaColor C = utilities::sample_color_ramp(to_ramp_preset(ramp), normalized_t);
+    return render::ColorRgba::Rgba(C.m_red, C.m_green, C.m_blue, C.m_alpha);
 }
 
 [[nodiscard]] render::ColorRgba contrasting_label_color(render::ColorRgba bg_color) noexcept {
-    const double LUMINANCE = (0.299 * static_cast<double>(bg_color.m_red)) +
-                             (0.587 * static_cast<double>(bg_color.m_green)) +
-                             (0.114 * static_cast<double>(bg_color.m_blue));
-    return (LUMINANCE >= 145.0) ? render::ColorRgba::Rgb(18U, 22U, 30U)
-                                : render::ColorRgba::Rgb(245U, 247U, 250U);
+    const utilities::RgbaColor FG = utilities::contrasting_text_color(
+        utilities::RgbaColor{bg_color.m_red, bg_color.m_green, bg_color.m_blue, 255U});
+    return render::ColorRgba::Rgba(FG.m_red, FG.m_green, FG.m_blue, FG.m_alpha);
 }
 
 [[nodiscard]] bool are_matrix_values_finite(std::span<const double> values) noexcept {

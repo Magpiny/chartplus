@@ -29,16 +29,6 @@ namespace {
 
 constexpr std::size_t MAX_TREEMAP_DEPTH = 16U;
 
-struct WeightedItem {
-    std::size_t m_node_idx = 0U;
-    double m_area = 0.0;
-};
-
-struct LaidOutTile {
-    std::size_t m_node_idx = 0U;
-    geometry::RectBounds m_rect{};
-};
-
 [[nodiscard]] render::ColorRgba shade_for_depth(render::ColorRgba base,
                                                 std::size_t depth) noexcept {
     if (depth == 0U) {
@@ -79,9 +69,10 @@ struct LaidOutTile {
     return std::max((W2 * row_max) / S2, S2 / (W2 * row_min));
 }
 
-void squarify_items(std::span<const WeightedItem> sorted_items,
+template<typename ItemT, typename TileT>
+void squarify_items(std::span<const ItemT> sorted_items,
                     geometry::RectBounds bounds,
-                    std::vector<LaidOutTile> &out_tiles) {
+                    std::vector<TileT> &out_tiles) {
     out_tiles.clear();
     if (sorted_items.empty() || (bounds.m_width <= 0.0) || (bounds.m_height <= 0.0)) {
         return;
@@ -127,7 +118,7 @@ void squarify_items(std::span<const WeightedItem> sorted_items,
                 const double TILE_H = (k + 1U == idx)
                                           ? std::max(0.0, (rem.m_top + rem.m_height) - cursor_y)
                                           : (rem.m_height * FRAC);
-                out_tiles.push_back(LaidOutTile{
+                out_tiles.push_back(TileT{
                     .m_node_idx = sorted_items[k].m_node_idx,
                     .m_rect =
                         geometry::RectBounds{
@@ -149,7 +140,7 @@ void squarify_items(std::span<const WeightedItem> sorted_items,
                 const double TILE_W = (k + 1U == idx)
                                           ? std::max(0.0, (rem.m_left + rem.m_width) - cursor_x)
                                           : (rem.m_width * FRAC);
-                out_tiles.push_back(LaidOutTile{
+                out_tiles.push_back(TileT{
                     .m_node_idx = sorted_items[k].m_node_idx,
                     .m_rect =
                         geometry::RectBounds{
@@ -415,6 +406,10 @@ auto ChartTreemap::RenderPlotContent(const ChartFrameContext &ctx, render::Frame
 
     std::array<char, 64U> val_buf{};
 
+    if (m_depth_scratch.size() <= tree.m_max_depth) {
+        m_depth_scratch.resize(tree.m_max_depth + 1U);
+    }
+
     auto render_group = [&](auto &self,
                             std::span<const std::size_t> child_indices,
                             geometry::RectBounds region,
@@ -424,9 +419,9 @@ auto ChartTreemap::RenderPlotContent(const ChartFrameContext &ctx, render::Frame
             return {};
         }
 
+        auto &items = m_depth_scratch.at(depth).m_items;
+        items.clear();
         double total_val = 0.0;
-        std::vector<WeightedItem> items;
-        items.reserve(child_indices.size());
         for (const std::size_t N_IDX : child_indices) {
             const double VAL = tree.m_totals.at(N_IDX);
             if (m_nodes.at(N_IDX).m_visible && (VAL > 0.0)) {
@@ -447,9 +442,8 @@ auto ChartTreemap::RenderPlotContent(const ChartFrameContext &ctx, render::Frame
             item.m_area = (item.m_area / total_val) * REGION_AREA;
         }
 
-        std::vector<LaidOutTile> tiles;
-        tiles.reserve(items.size());
-        squarify_items(items, region, tiles);
+        auto &tiles = m_depth_scratch.at(depth).m_tiles;
+        squarify_items(std::span<const WeightedItem>{items}, region, tiles);
 
         for (std::size_t t_idx = 0U; t_idx < tiles.size(); ++t_idx) {
             const std::size_t N_IDX = tiles.at(t_idx).m_node_idx;

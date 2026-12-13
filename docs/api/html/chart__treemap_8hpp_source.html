@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.2.3</span>
+   <div id="projectname">ChartPlus &amp; libwxchartplus<span id="projectnumber">&#160;0.2.4</span>
    </div>
    <div id="projectbrief">UI-Agnostic C++23 Charting Engine &amp; Flagship wxWidgets Control</div>
   </td>
@@ -208,26 +208,42 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('chart__treemap
 <div class="line"><a id="l00096" name="l00096"></a><span class="lineno"><a class="line" href="classchartplus_1_1kernel_1_1ChartTreemap.html#ae5e2ed52353f070d90961cb0531f32d9">   96</a></span>    [[nodiscard]] <span class="keywordtype">bool</span> <a class="code hl_function" href="classchartplus_1_1kernel_1_1ChartTreemap.html#ae5e2ed52353f070d90961cb0531f32d9">ShouldRenderNumericYTicks</a>() const noexcept<span class="keyword"> override </span>{ <span class="keywordflow">return</span> <span class="keyword">false</span>; }</div>
 <div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span> </div>
 <div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <span class="keyword">struct </span>CachedTree {</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>        std::vector&lt;std::size_t&gt; m_roots;</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>        std::vector&lt;std::vector&lt;std::size_t&gt;&gt; m_children;</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>        std::vector&lt;double&gt; m_totals;</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        std::vector&lt;std::size_t&gt; m_depths;</div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>        std::size_t m_max_depth = 0U;</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>        <span class="keywordtype">double</span> m_grand_total = 0.0;</div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    };</div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span> </div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <span class="keywordtype">void</span> RebuildLegendEntries();</div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    [[nodiscard]] <span class="keyword">auto</span> EnsureResolvedTree() const -&gt; std::expected&lt;const CachedTree *, <a class="code hl_enumeration" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a>&gt;;</div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span> </div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    TreemapOptions m_options;</div>
-<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    std::vector&lt;TreemapNodeSpec&gt; m_nodes;</div>
-<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    std::vector&lt;LegendEntry&gt; m_legend_entries;</div>
-<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    mutable std::optional&lt;std::expected&lt;CachedTree, <a class="code hl_enumeration" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a>&gt;&gt; m_cached_tree;</div>
-<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>};</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <span class="keyword">struct </span>WeightedItem {</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>        std::size_t m_node_idx = 0U;</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>        <span class="keywordtype">double</span> m_area = 0.0;</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    };</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span> </div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="keyword">struct </span>LaidOutTile {</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>        std::size_t m_node_idx = 0U;</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>        <a class="code hl_struct" href="structchartplus_1_1geometry_1_1RectBounds.html">geometry::RectBounds</a> m_rect{};</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    };</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span> </div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    <span class="keyword">struct </span>DepthScratch {</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        std::vector&lt;WeightedItem&gt; m_items;</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>        std::vector&lt;LaidOutTile&gt; m_tiles;</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    };</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span> </div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="keyword">struct </span>CachedTree {</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>        std::vector&lt;std::size_t&gt; m_roots;</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>        std::vector&lt;std::vector&lt;std::size_t&gt;&gt; m_children;</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>        std::vector&lt;double&gt; m_totals;</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>        std::vector&lt;std::size_t&gt; m_depths;</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>        std::size_t m_max_depth = 0U;</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>        <span class="keywordtype">double</span> m_grand_total = 0.0;</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    };</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span> </div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    <span class="keywordtype">void</span> RebuildLegendEntries();</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    [[nodiscard]] <span class="keyword">auto</span> EnsureResolvedTree() const -&gt; std::expected&lt;const CachedTree *, <a class="code hl_enumeration" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a>&gt;;</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span> </div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    TreemapOptions m_options;</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    std::vector&lt;TreemapNodeSpec&gt; m_nodes;</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    std::vector&lt;LegendEntry&gt; m_legend_entries;</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>    mutable std::optional&lt;std::expected&lt;CachedTree, <a class="code hl_enumeration" href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">ChartError</a>&gt;&gt; m_cached_tree;</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>    mutable std::vector&lt;DepthScratch&gt; m_depth_scratch;</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>};</div>
 </div>
-<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span> </div>
-<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>}  <span class="comment">// namespace chartplus::kernel</span></div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span> </div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>}  <span class="comment">// namespace chartplus::kernel</span></div>
 <div class="ttc" id="achart__base_8hpp_html"><div class="ttname"><a href="chart__base_8hpp.html">chart_base.hpp</a></div></div>
 <div class="ttc" id="aclasschartplus_1_1kernel_1_1ChartBase_html_a1a353fcb8d4c2fa504f8c88756f32e39"><div class="ttname"><a href="classchartplus_1_1kernel_1_1ChartBase.html#a1a353fcb8d4c2fa504f8c88756f32e39">chartplus::kernel::ChartBase::ChartBase</a></div><div class="ttdeci">ChartBase(ChartConfig config=ChartConfig{}) noexcept</div></div>
 <div class="ttc" id="aclasschartplus_1_1kernel_1_1ChartTreemap_html_a2ba94305734704861df2787b608b62c2"><div class="ttname"><a href="classchartplus_1_1kernel_1_1ChartTreemap.html#a2ba94305734704861df2787b608b62c2">chartplus::kernel::ChartTreemap::SetNodes</a></div><div class="ttdeci">auto SetNodes(std::span&lt; const TreemapNodeSpec &gt; nodes) -&gt; std::expected&lt; void, ChartError &gt;</div><div class="ttdoc">Replaces the entire node list atomically after validating all nodes.</div></div>
@@ -252,6 +268,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('chart__treemap
 <div class="ttc" id="anamespacechartplus_1_1kernel_html"><div class="ttname"><a href="namespacechartplus_1_1kernel.html">chartplus::kernel</a></div><div class="ttdef"><b>Definition</b> axis_scale.hpp:24</div></div>
 <div class="ttc" id="anamespacechartplus_1_1kernel_html_ad9b0a315166fd2307fe3cf86b1df32a0"><div class="ttname"><a href="namespacechartplus_1_1kernel.html#ad9b0a315166fd2307fe3cf86b1df32a0">chartplus::kernel::ChartError</a></div><div class="ttdeci">ChartError</div><div class="ttdoc">Error codes returned during chart frame generation.</div><div class="ttdef"><b>Definition</b> chart_base.hpp:34</div></div>
 <div class="ttc" id="anamespacechartplus_1_1render_html"><div class="ttname"><a href="namespacechartplus_1_1render.html">chartplus::render</a></div><div class="ttdef"><b>Definition</b> draw_commands.hpp:24</div></div>
+<div class="ttc" id="astructchartplus_1_1geometry_1_1RectBounds_html"><div class="ttname"><a href="structchartplus_1_1geometry_1_1RectBounds.html">chartplus::geometry::RectBounds</a></div><div class="ttdoc">Axis-aligned rectangle in screen/pixel coordinates.</div><div class="ttdef"><b>Definition</b> viewport.hpp:61</div></div>
 <div class="ttc" id="astructchartplus_1_1kernel_1_1ChartConfig_html"><div class="ttname"><a href="structchartplus_1_1kernel_1_1ChartConfig.html">chartplus::kernel::ChartConfig</a></div><div class="ttdoc">Visual and structural configuration shared across all Chartplus charts.</div><div class="ttdef"><b>Definition</b> chart_base.hpp:85</div></div>
 <div class="ttc" id="astructchartplus_1_1kernel_1_1ChartFrameContext_html"><div class="ttname"><a href="structchartplus_1_1kernel_1_1ChartFrameContext.html">chartplus::kernel::ChartFrameContext</a></div><div class="ttdoc">Resolved per-frame layout, transforms, and theme passed to chart kernels.</div><div class="ttdef"><b>Definition</b> chart_base.hpp:108</div></div>
 <div class="ttc" id="astructchartplus_1_1kernel_1_1TreemapNodeSpec_html"><div class="ttname"><a href="structchartplus_1_1kernel_1_1TreemapNodeSpec.html">chartplus::kernel::TreemapNodeSpec</a></div><div class="ttdoc">Single hierarchical node in a ChartTreemap tree.</div><div class="ttdef"><b>Definition</b> chart_treemap.hpp:30</div></div>
